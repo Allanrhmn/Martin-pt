@@ -774,7 +774,9 @@ a.btn { text-decoration: none; }
 .client-card { border-radius: var(--r-lg); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .client-main { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; border-radius: 12px; }
 .client-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.client-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.client-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.client-actions .btn.del { color: var(--muted); }
+.client-actions .btn.del:hover { color: var(--danger); background: var(--danger-soft); }
 .client-actions .btn { padding-inline: 6px; flex-direction: column; gap: 2px; min-height: 54px; border-radius: 14px; font-size: 0.78rem; position: relative; }
 .client-actions .btn .badge { position: absolute; top: 4px; right: 6px; }
 .client-actions > .small { grid-column: span 1; align-self: center; font-size: 0.7rem; text-align: center; }
@@ -1244,8 +1246,9 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .theme-swatch em { position: absolute; right: 10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; }
 
 /* Martin og citater side om side */
-.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
-.duo .about-strip { margin: 0; }
+.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; border-radius: 26px; overflow: hidden; padding: 0; }
+.duo .about-strip { margin: 0; border-radius: 0; }
+.duo .quote-card { border-radius: 0; }
 .quote-card { background: var(--accent); color: var(--accent-ink); border-radius: 26px; padding: clamp(22px, 4vw, 36px); display: flex; align-items: center; overflow: hidden; min-height: 200px; }
 .quote-card .quotes { width: 100%; }
 .quote-card .quotes blockquote { font-size: clamp(1.6rem, 3vw, 2.4rem); max-width: none; }

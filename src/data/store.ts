@@ -160,6 +160,14 @@ export function update<T>(fn: (draft: Db) => T): T {
   return result
 }
 
+/** Fjern en slettet kunde fra spejlet uden at sende noget til Supabase (databasen har allerede slettet alt). */
+export function removeClientLocal(id: string) {
+  const next: Db = { ...db, profiles: db.profiles.filter((p) => p.id !== id) }
+  for (const d of DOCS) (next as any)[d.key] = (db[d.key] as AnyDoc[]).filter((x) => x.clientId !== id)
+  db = next
+  emit()
+}
+
 // ---------- Læsning ----------
 
 const toProfile = (r: any): Profile => ({ id: r.id, role: r.role, name: r.name, email: r.email, phone: r.phone, photo: r.photo ?? undefined, createdAt: r.created_at })

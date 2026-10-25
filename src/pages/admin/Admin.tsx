@@ -8,7 +8,7 @@ import { Avatar, ConfirmButton, Empty, Field, NumInput, ReadinessChip, useToast 
 import { Icon } from '../../components/icons'
 import { ChatThread, VideoCallButton } from '../../components/shared'
 import { dayLong, daysAgo, relative, startOfDay, time, uid } from '../../lib/util'
-import { ClientDetail } from './ClientDetail'
+import { ClientDetail, DeleteClientButton } from './ClientDetail'
 import { ExerciseLibrary, ProgramEditorPage, TemplateList } from './Library'
 import { MyProfile } from './MyProfile'
 import { AboutContent } from '../public/Public'
@@ -189,7 +189,7 @@ function ClientList() {
                       Besked
                       {!!unread && <span className="badge">{unread}</span>}
                     </button>
-                    <VideoCallButton clientId={c.id} me="trainer" label="Video" />
+                    {db.trainer.videoLink && <VideoCallButton clientId={c.id} me="trainer" label="Video" />}
                     <button className="btn ghost sm" onClick={() => nav(`admin/kunder/${c.id}/log`)}>
                       <Icon name="chart" size={16} />
                       Log
@@ -198,6 +198,7 @@ function ClientList() {
                       <Icon name="clipboard" size={16} />
                       Program
                     </button>
+                    <DeleteClientButton clientId={c.id} name={c.name} className="btn ghost sm del" />
                   </div>
                 </article>
               )

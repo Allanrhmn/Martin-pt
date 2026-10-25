@@ -1,6 +1,6 @@
 // Alle handlinger, appen kan udføre på data. Navnene svarer til det,
 // der senere bliver Supabase-kald (insert/update/delete på de samme tabeller).
-import { flush, getDb, refreshBusy, update } from './store'
+import { flush, getDb, refreshBusy, removeClientLocal, update } from './store'
 import { supabase } from '../lib/supabase'
 import type {
   AvailabilityWindow,
@@ -76,6 +76,16 @@ export async function deleteMyAccount(): Promise<Result> {
   const { error } = await supabase.rpc('delete_my_account')
   if (error) return { ok: false, error: 'Kontoen kunne ikke slettes. Skriv til din træner.' }
   await supabase.auth.signOut()
+  return { ok: true }
+}
+
+/** Træneren sletter en kunde. Konto og alle kundens data forsvinder. */
+export async function deleteClient(id: string): Promise<Result> {
+  await flush()
+  const { error } = await supabase.rpc('delete_client', { target: id })
+  if (error) return { ok: false, error: 'Kunden kunne ikke slettes. Prøv igen.' }
+  removeClientLocal(id)
+  void refreshBusy()
   return { ok: true }
 }
 

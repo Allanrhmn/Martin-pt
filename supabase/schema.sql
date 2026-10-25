@@ -124,6 +124,19 @@ begin
   delete from auth.users where id = auth.uid();
 end $$;
 
+-- Træneren sletter en kunde med alt indhold.
+create or replace function public.delete_client(target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_trainer() then
+    raise exception 'Kun træneren kan slette kunder';
+  end if;
+  if not exists (select 1 from public.profiles where id = target and role = 'client') then
+    raise exception 'Kunden findes ikke';
+  end if;
+  delete from auth.users where id = target;
+end $$;
+
 -- ---------- Row Level Security ----------
 
 alter table public.profiles enable row level security;
@@ -173,6 +186,8 @@ create policy "public_read" on public.app_config for select to anon, authenticat
 grant execute on function public.has_trainer() to anon, authenticated;
 grant execute on function public.busy_slots(timestamptz, timestamptz) to anon, authenticated;
 revoke execute on function public.delete_my_account() from anon;
+revoke execute on function public.delete_client(uuid) from public, anon;
+grant execute on function public.delete_client(uuid) to authenticated;
 
 -- ---------- Realtime ----------
 alter publication supabase_realtime add table

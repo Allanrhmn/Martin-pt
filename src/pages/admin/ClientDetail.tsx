@@ -21,13 +21,58 @@ import {
   giveFeedback,
   readinessScore,
   unreadForTrainer,
+  deleteClient,
 } from '../../data/api'
 import type { BookingKind, NutritionPlan } from '../../data/types'
-import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, MG, Sparkline, Tabs, useToast } from '../../components/ui'
+import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, MG, Modal, Sparkline, Tabs, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalLine, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, duration, relative, time, uid } from '../../lib/util'
 import { exerciseTrend, fmtKg, trendLabel, weeklySetsByGroup, weeklyVolume } from '../../lib/training'
+
+/** Knap og bekræftelse til at slette en kunde for altid */
+export function DeleteClientButton({ clientId, name, className = 'btn quiet sm' }: { clientId: string; name: string; className?: string }) {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const { nav } = useRouter()
+  const toast = useToast()
+  const close = () => !busy && (setOpen(false), setErr(''))
+  async function run() {
+    setBusy(true)
+    const r = await deleteClient(clientId)
+    setBusy(false)
+    if (!r.ok) return setErr(r.error ?? 'Kunden kunne ikke slettes.')
+    setOpen(false)
+    toast(`${name} er slettet`)
+    nav('admin/kunder')
+  }
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)}>
+        <Icon name="trash" size={16} />
+        Slet
+      </button>
+      {open && (
+        <Modal
+          title="Slet kunde"
+          onClose={close}
+          footer={
+            <>
+              <button className="btn ghost" onClick={close} disabled={busy}>Fortryd</button>
+              <button className="btn danger" onClick={run} disabled={busy}>{busy ? 'Sletter …' : 'Slet for altid'}</button>
+            </>
+          }
+        >
+          <p>
+            Vil du slette <b>{name}</b>? Login, program, træningslog, kost, mål, noter, beskeder og møder bliver slettet. Det kan ikke fortrydes.
+          </p>
+          {err && <p className="small" style={{ color: 'var(--danger)' }}>{err}</p>}
+        </Modal>
+      )}
+    </>
+  )
+}
 
 type Tab = 'profil' | 'program' | 'log' | 'kost' | 'maal' | 'noter' | 'beskeder' | 'moder'
 
@@ -74,6 +119,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
             <Icon name="chart" size={16} />
             Feedback
           </button>
+          <DeleteClientButton clientId={clientId} name={c.name} />
         </div>
       </div>
       <Tabs tabs={tabs} value={tab} onChange={(t) => nav(`admin/kunder/${clientId}/${t}`)} />
