@@ -1184,14 +1184,19 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 
 /* Trustpilot */
 .tp-row { margin-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.tp-row .trustpilot-widget { width: 100%; max-width: 420px; }
-.tp-link { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 600; transition: transform 0.18s var(--ease-out), background 0.2s; }
-.tp-link:hover { background: var(--surface-3); }
+.tp-link {
+  display: inline-flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 18px; text-decoration: none; color: var(--ink);
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); transition: transform 0.2s var(--ease-out), border-color 0.2s;
+}
+.tp-link:hover { border-color: #00b67a; transform: translateY(-2px); }
 .tp-link:active { transform: scale(0.97); }
-.tp-star { display: grid; place-items: center; width: 24px; height: 24px; background: #00b67a; color: #fff; font-size: 15px; line-height: 1; }
-.quotes { cursor: pointer; user-select: none; -webkit-user-select: none; }
-.quotes blockquote { filter: blur(6px); transition: opacity 0.7s var(--ease-out), transform 0.8s var(--ease-out), filter 0.7s var(--ease-out); }
-.quotes blockquote.on { filter: none; }
+.tp-star { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #00b67a; color: #fff; flex: none; }
+.tp-text { display: flex; flex-direction: column; text-align: left; line-height: 1.2; }
+.tp-text b { font-size: 1rem; }
+.tp-text span { font-size: 0.82rem; color: var(--muted); }
+.tp-arrow { color: var(--muted); transition: transform 0.2s var(--ease-out); }
+.tp-link:hover .tp-arrow { transform: translateX(3px); color: #00b67a; }
 
 /* ===================== Farvetemaer ===================== */
 /* Mørke temaer bygger på "Rød nat" og skifter kun baggrund, flader og accent. */
