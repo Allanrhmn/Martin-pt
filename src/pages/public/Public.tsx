@@ -198,10 +198,6 @@ function Home() {
       <section className="hero photo home-hero">
         <div className="photo-bg" style={bg(photos.hero)} aria-hidden="true" />
         <div className="wrap">
-          <span className="kicker">
-            <span className="dot" />
-            Personlig træning i {site.city}
-          </span>
           <h1>
             {site.heroTitle} <em>{site.heroAccent}</em>
           </h1>
@@ -216,7 +212,6 @@ function Home() {
             </button>
           </div>
         </div>
-        <span className="scroll-hint" aria-hidden="true" />
       </section>
 
       <section className="section">
@@ -235,7 +230,6 @@ function Home() {
                 </span>
                 <span className="ot-text">
                   <b>{o.title}</b>
-                  <span>{o.tagline}</span>
                 </span>
                 <Icon name="arrow-right" size={20} />
               </button>
@@ -279,18 +273,12 @@ function Home() {
               </div>
             ))}
           </div>
-          <div className="tp-row reveal">
-            <span className="small muted">
-              Har du trænet med {site.trainerName}?
-            </span>
-            <TrustBox />
-          </div>
-          <div className="cta-band reveal">
-            <h3>Klar?</h3>
+          <div className="cta-row reveal">
             <button className="btn lg" onClick={() => nav("tilmeld")}>
               Tilmeld dig
               <Icon name="arrow-right" size={20} />
             </button>
+            <TrustBox />
           </div>
         </div>
       </section>
@@ -304,13 +292,6 @@ function Offers() {
     <section className="hero about">
       <div className="wrap stack-lg">
         <div className="stack" style={{ gap: 10, maxWidth: "62ch" }}>
-          <span
-            className="kicker"
-            style={{ marginBottom: 0, alignSelf: "flex-start" }}
-          >
-            <span className="dot" />
-            Personlig træning
-          </span>
           <h1>Hvad tilbyder jeg</h1>
           <p className="muted">
             Jeg træner med dig ud fra det, du vil opnå. De fleste forløb blander
@@ -331,10 +312,7 @@ function Offers() {
                 </span>
               </div>
               <div className="offer-body stack">
-                <div>
-                  <h2>{o.title}</h2>
-                  <p className="offer-tag">{o.tagline}</p>
-                </div>
+                <h2>{o.title}</h2>
                 {o.text.map((t) => (
                   <p key={t}>{t}</p>
                 ))}
@@ -356,12 +334,7 @@ function Offers() {
           ))}
         </div>
         <div className="offer-cta glass">
-          <div>
-            <h3>Klar til at komme i gang?</h3>
-            <p className="muted">
-              Udfyld et kort skema, og book et opstartsmøde med mig.
-            </p>
-          </div>
+          <p>Udfyld et kort skema, og book et opstartsmøde med mig.</p>
           <button className="btn lg" onClick={() => nav("tilmeld")}>
             Tilmeld og book
             <Icon name="arrow-right" size={20} />
@@ -391,11 +364,7 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
         <div className="about-head glass">
           <Avatar name={site.trainerName} photo={t.photo} size={168} />
           <div className="stack" style={{ gap: 10, minWidth: 0 }}>
-            <span
-              className="kicker"
-              style={{ marginBottom: 0, alignSelf: "flex-start" }}
-            >
-              <span className="dot" />
+            <span className="small muted">
               {t.title} i {site.city}
             </span>
             <h1>Hej, jeg hedder {site.trainerName}</h1>
@@ -415,10 +384,6 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
                   <span className="small muted">år som træner</span>
                 </span>
               )}
-              <span className="stat">
-                <b>{t.specialties.length}</b>
-                <span className="small muted">specialer</span>
-              </span>
             </div>
           </div>
         </div>

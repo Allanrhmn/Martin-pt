@@ -162,12 +162,14 @@ function Overview({ me }: { me: Profile }) {
             </section>
           ) : (
             <section className="photo-card" style={bg(photos.signup)}>
-              <div className="top-row">
-                <span className="chip photo-glass">
-                  <Icon name="calendar" size={16} />
-                  {meeting ? `${meeting.kind} ${relative(meeting.start)}` : 'Velkommen'}
-                </span>
-              </div>
+              {meeting && (
+                <div className="top-row">
+                  <span className="chip photo-glass">
+                    <Icon name="calendar" size={16} />
+                    {`${meeting.kind} ${relative(meeting.start)}`}
+                  </span>
+                </div>
+              )}
               <div className="photo-body">
                 <h2>{meeting ? 'Dit program er på vej' : 'Book dit opstartsmøde'}</h2>
                 <div className="row">
