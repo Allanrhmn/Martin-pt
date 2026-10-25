@@ -181,24 +181,23 @@ function Home() {
         </div>
       </section>
 
-      <section className="quote-band reveal">
-        <div className="wrap">
-          <QuoteCarousel quotes={site.quotes} />
-        </div>
-      </section>
-
       <section className="section">
-        <div className="wrap about-strip reveal glass">
-          <Avatar name={site.trainerName} photo={t.photo} size={132} />
-          <div className="stack" style={{ gap: 10, minWidth: 0 }}>
-            <span className="small muted">{t.title}</span>
-            <h2>Hej, jeg hedder {site.trainerName}</h2>
-            <div>
-              <button className="btn ghost" onClick={() => nav('om')}>
-                Mere om mig
-                <Icon name="arrow-right" size={16} />
-              </button>
+        <div className="wrap duo">
+          <div className="about-strip reveal glass">
+            <Avatar name={site.trainerName} photo={t.photo} size={132} />
+            <div className="stack" style={{ gap: 10, minWidth: 0 }}>
+              <span className="small muted">{t.title}</span>
+              <h2>Hej, jeg hedder {site.trainerName}</h2>
+              <div>
+                <button className="btn ghost" onClick={() => nav('om')}>
+                  Mere om mig
+                  <Icon name="arrow-right" size={16} />
+                </button>
+              </div>
             </div>
+          </div>
+          <div className="quote-card reveal d1">
+            <QuoteCarousel quotes={site.quotes} />
           </div>
         </div>
       </section>
