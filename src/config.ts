@@ -2,7 +2,7 @@
 
 export const site = {
   businessName: 'EnergizeMe',
-  domain: 'energizeme.dk',
+  domain: 'www.energizeme.dk',
   trainerName: 'Martin',
   email: 'martinlund09@outlook.com',
   phone: '41 44 04 47',
