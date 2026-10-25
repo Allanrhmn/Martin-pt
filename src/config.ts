@@ -1,11 +1,11 @@
 // Tekster og kontaktoplysninger til den offentlige side.
-// Alt herinde er eksempeltekst og skal skiftes ud med Martins egne.
+// Kontaktoplysninger og tekster på den offentlige side.
 
 export const site = {
   businessName: 'Martin PT',
   trainerName: 'Martin',
-  email: 'kontakt@martinpt.dk',
-  phone: '12 34 56 78',
+  email: 'martinlund09@outlook.com',
+  phone: '41 44 04 47',
   city: 'Odense',
   heroTitle: 'Styrketræning lagt til rette',
   /** Vises i accentfarve efter heroTitle */
