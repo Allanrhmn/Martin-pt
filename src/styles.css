@@ -1156,3 +1156,28 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .side .brand .logo { height: 22px !important; width: 141px !important; }
 .boot .logo { height: 34px !important; width: 218px !important; animation: boot-pulse 1.2s ease-in-out infinite; }
 .pub-footer .brand .logo { height: 18px !important; width: 115px !important; }
+
+/* Citat-karrusel */
+.quote-band { background: var(--accent); color: #fff; padding-block: clamp(44px, 8vw, 88px); overflow: hidden; }
+.quotes { position: relative; }
+.quotes-track { display: grid; align-items: center; }
+.quotes blockquote {
+  grid-area: 1 / 1; margin: 0; font-family: var(--display); font-weight: 800; text-transform: uppercase;
+  font-size: clamp(2rem, 6vw, 4.2rem); line-height: 1.02; max-width: 20ch;
+  opacity: 0; transform: translateX(40px); transition: opacity 0.6s var(--ease-out), transform 0.7s var(--ease-out); pointer-events: none;
+}
+.quotes blockquote.prev { transform: translateX(-40px); }
+.quotes blockquote.on { opacity: 1; transform: none; pointer-events: auto; }
+.quotes-dots { display: flex; gap: 8px; margin-top: 26px; }
+.quotes-dots button { all: unset; cursor: pointer; width: 44px; height: 24px; display: flex; align-items: center; }
+.quotes-dots span { display: block; width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.35); position: relative; overflow: hidden; }
+.quotes-dots button[aria-selected='true'] span { background: rgba(255, 255, 255, 0.35); }
+.quotes-dots button[aria-selected='true'] span::after { content: ''; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: quote-fill linear both; animation-duration: inherit; }
+.quotes-dots button[aria-selected='true'] span:not([style])::after { animation: none; }
+@keyframes quote-fill { from { transform: scaleX(0); } }
+/* På "Om mig" i mindre udgave og i accentfarve */
+.about-quotes .quotes blockquote { font-size: clamp(1.3rem, 2.8vw, 1.8rem); font-weight: 700; color: var(--accent-text); max-width: 32ch; text-transform: none; line-height: 1.2; }
+.about-quotes .quotes-dots { margin-top: 12px; }
+.about-quotes .quotes-dots span { background: var(--surface-3); }
+.about-quotes .quotes-dots button[aria-selected='true'] span::after { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .quotes blockquote { transition: none; } }

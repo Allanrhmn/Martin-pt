@@ -9,6 +9,7 @@ import { Avatar, Logo, CopyText, Field, YesNo } from '../../components/ui'
 import { bg, img, photos } from '../../lib/images'
 import { Icon } from '../../components/icons'
 import { Credits } from '../../components/Credits'
+import { QuoteCarousel } from '../../components/QuoteCarousel'
 import { CookieNotice, Cookies, Privacy, Refund, Terms, openCookieSettings } from './Legal'
 import { SlotPicker, plusDays } from '../../components/shared'
 import { dayLong, duration, time } from '../../lib/util'
@@ -176,13 +177,18 @@ function Home() {
         </div>
       </section>
 
+      <section className="quote-band reveal">
+        <div className="wrap">
+          <QuoteCarousel quotes={site.quotes} />
+        </div>
+      </section>
+
       <section className="section">
         <div className="wrap about-strip reveal glass">
           <Avatar name={site.trainerName} photo={t.photo} size={132} />
           <div className="stack" style={{ gap: 10, minWidth: 0 }}>
             <span className="small muted">{t.title}</span>
             <h2>Hej, jeg hedder {site.trainerName}</h2>
-            {t.quote && <p className="about-quote">“{t.quote}”</p>}
             <div>
               <button className="btn ghost" onClick={() => nav('om')}>
                 Mere om mig
@@ -298,7 +304,7 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
               {t.title} i {site.city}
             </span>
             <h1>Hej, jeg hedder {site.trainerName}</h1>
-            {t.quote && <p className="about-quote">“{t.quote}”</p>}
+            <div className="about-quotes"><QuoteCarousel quotes={t.quote && !site.quotes.includes(t.quote) ? [t.quote, ...site.quotes] : site.quotes} /></div>
             <div className="row" style={{ gap: 18 }}>
               {t.yearsExperience != null && (
                 <span className="stat">

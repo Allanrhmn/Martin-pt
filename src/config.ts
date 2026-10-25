@@ -16,6 +16,12 @@ export const site = {
   heroText: 'Personlig træning, kost og opfølgning. Lavet til dig.',
   aboutTitle: 'Om mig',
   // Teksten om Martin, billede, specialer og videolink rettes under "Min profil" i admin.
+  /** Citater i karrusellen på forsiden og “Om mig” */
+  quotes: [
+    'Du skal ikke være i form for at starte. Du skal starte for at komme i form.',
+    'En dag … eller dag 1. Invester i dig selv!',
+    'Den bedste træning er den, du møder op til.',
+  ],
   steps: [
     { title: 'Tilmeld dig', text: 'Fortæl om dine mål. Det tager 5 minutter.' },
     { title: 'Opstartsmøde', text: 'Vi mødes, og du får dit program.' },
