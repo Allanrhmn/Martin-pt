@@ -11,6 +11,7 @@ import { Icon } from '../../components/icons'
 import { Credits } from '../../components/Credits'
 import { QuoteCarousel } from '../../components/QuoteCarousel'
 import { TrustBox } from '../../components/TrustBox'
+import { ThemeButton } from '../../components/ThemePicker'
 import { CookieNotice, Cookies, Privacy, Refund, Terms, openCookieSettings } from './Legal'
 import { SlotPicker, plusDays } from '../../components/shared'
 import { dayLong, duration, time } from '../../lib/util'
@@ -42,11 +43,13 @@ export function PublicSite() {
                 {label}
               </button>
             ))}
+            <ThemeButton className="icon-btn sm" />
             <button className="btn ghost sm" onClick={() => nav('login')}>
               Log ind
             </button>
           </nav>
           <div className="pub-mobile">
+            <ThemeButton />
             <button className="btn ghost sm" onClick={() => go('login')}>
               Log ind
             </button>

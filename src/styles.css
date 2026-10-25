@@ -61,7 +61,7 @@
 }
 
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
+  :root:not([data-theme]) {
     --bg: #f3f1f0;
     --surface: rgba(255, 255, 255, 0.58);
     --surface-solid: #ffffff;
@@ -107,7 +107,7 @@
     color-scheme: light;
   }
 }
-:root[data-theme='light'] {
+:root[data-theme='light'], :root[data-theme='sand'] {
   --bg: #f3f1f0;
   --surface: rgba(255, 255, 255, 0.58);
   --surface-solid: #ffffff;
@@ -827,9 +827,9 @@ a.btn { text-decoration: none; }
 .client-card .client-actions { margin-top: auto; }
 
 /* Øvelsestegninger (Workout Guide): hvide stregtegninger på mørk flade, 3 billeder i én fil */
-:root { --body-base: #3a3434; --body-sec: rgba(229, 38, 43, 0.45); }
-:root[data-theme='light'] { --body-base: #d9d3d2; }
-@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) { --body-base: #d9d3d2; } }
+:root { --body-base: #3a3434; --body-sec: color-mix(in srgb, var(--accent) 45%, transparent); }
+:root[data-theme='light'], :root[data-theme='sand'] { --body-base: #d9d3d2; }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) { --body-base: #d9d3d2; } }
 .ex-art { display: block; flex: none; border-radius: 14px; background-color: #161212; background-repeat: no-repeat; background-size: 300% 100%; background-position-x: 0; }
 .ex-art.photo { object-fit: cover; }
 .ex-art.anim { animation: ex-frames 2.4s step-end infinite; }
@@ -939,9 +939,9 @@ a.btn { text-decoration: none; }
 .tabs button { scroll-snap-align: start; }
 .bottom-nav .badge { font-size: 0.75rem; min-width: 20px; height: 20px; }
 .bubble time { font-size: 0.75rem; }
-:root { --ring-1: #ff3b46; --ring-2: #ffb547; --ring-3: #f6f3f2; }
-:root[data-theme='light'] { --ring-3: #151212; }
-@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) { --ring-3: #151212; } }
+:root { --ring-1: var(--accent-text); --ring-2: #ffb547; --ring-3: #f6f3f2; }
+:root[data-theme='light'], :root[data-theme='sand'] { --ring-3: #151212; }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) { --ring-3: #151212; } }
 .ring-legend { display: flex; flex-direction: column; padding-left: 12px; border-left: 4px solid var(--c); }
 .ring-legend b { font-family: var(--display); font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .week-card .mini-stats { gap: 10px; }
@@ -958,7 +958,7 @@ a.btn { text-decoration: none; }
 .rest-input input { min-width: 0; flex: 1 1 auto; width: 100%; }
 .unit-toggle { display: inline-flex; flex: none; border: 1px solid var(--glass-edge); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
 .unit-toggle button { padding: 0 8px; min-height: 40px; font-size: 0.78rem; font-weight: 600; color: var(--muted); background: none; border: 0; cursor: pointer; }
-.unit-toggle button[aria-pressed='true'] { background: var(--accent); color: #fff; }
+.unit-toggle button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
 
 .exname-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .exname-top .ex-art { width: 64px; height: 64px; }
@@ -975,7 +975,7 @@ a.btn { text-decoration: none; }
 .offer { display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; padding: 0; }
 .offer-photo { position: relative; aspect-ratio: 16 / 10; background-size: cover; background-position: center; }
 .offer-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.55)); }
-.offer-ico { position: absolute; left: 16px; bottom: -20px; z-index: 1; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--accent); color: #fff; box-shadow: 0 6px 18px rgba(229,38,43,.4); }
+.offer-ico { position: absolute; left: 16px; bottom: -20px; z-index: 1; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
 .offer-body { padding: 30px 20px 22px; flex: 1; }
 .offer-body h2 { font-size: 1.6rem; margin: 0; }
 .offer-tag { color: var(--accent-text); font-weight: 600; margin: 2px 0 0; }
@@ -1158,7 +1158,7 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .pub-footer .brand .logo { height: 18px !important; width: 115px !important; }
 
 /* Citat-karrusel */
-.quote-band { background: var(--accent); color: #fff; padding-block: clamp(44px, 8vw, 88px); overflow: hidden; }
+.quote-band { background: var(--accent); color: var(--accent-ink); padding-block: clamp(44px, 8vw, 88px); overflow: hidden; }
 .quotes { position: relative; }
 .quotes-track { display: grid; align-items: center; }
 .quotes blockquote {
@@ -1192,3 +1192,48 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .quotes { cursor: pointer; user-select: none; -webkit-user-select: none; }
 .quotes blockquote { filter: blur(6px); transition: opacity 0.7s var(--ease-out), transform 0.8s var(--ease-out), filter 0.7s var(--ease-out); }
 .quotes blockquote.on { filter: none; }
+
+/* ===================== Farvetemaer ===================== */
+/* Mørke temaer bygger på "Rød nat" og skifter kun baggrund, flader og accent. */
+:root[data-theme='bordeaux'] {
+  --bg: #13070b; --surface: rgba(48, 18, 28, 0.5); --surface-solid: #1d0b11; --glass-strong: rgba(30, 12, 18, 0.82);
+  --ink: #fbf0f3; --muted: #bfa1aa;
+  --amb-1: rgba(255, 77, 109, 0.22); --amb-2: rgba(255, 160, 120, 0.07); --amb-3: rgba(120, 10, 40, 0.3);
+  --accent: #ff4d6d; --accent-ink: #ffffff; --accent-text: #ff7d93; --accent-soft: rgba(255, 77, 109, 0.16); --inverse: #13070b;
+}
+:root[data-theme='lime'] {
+  --bg: #0b0c0a; --surface: rgba(30, 33, 28, 0.55); --surface-solid: #141612; --glass-strong: rgba(20, 22, 18, 0.82);
+  --ink: #f2f5ec; --muted: #a3a99a;
+  --amb-1: rgba(198, 244, 50, 0.13); --amb-2: rgba(60, 220, 190, 0.06); --amb-3: rgba(120, 160, 20, 0.12);
+  --accent: #c6f432; --accent-ink: #11140a; --accent-text: #d4ff4a; --accent-soft: rgba(198, 244, 50, 0.14); --inverse: #0b0c0a;
+}
+:root[data-theme='smaragd'] {
+  --bg: #06110d; --surface: rgba(16, 40, 31, 0.5); --surface-solid: #0b1a14; --glass-strong: rgba(10, 26, 20, 0.84);
+  --ink: #eefaf4; --muted: #94b3a5;
+  --amb-1: rgba(46, 230, 166, 0.16); --amb-2: rgba(180, 255, 120, 0.05); --amb-3: rgba(10, 110, 80, 0.24);
+  --accent: #2ee6a6; --accent-ink: #04140e; --accent-text: #5cf0bc; --accent-soft: rgba(46, 230, 166, 0.14); --inverse: #06110d;
+}
+:root[data-theme='guld'] {
+  --bg: #0b0a08; --surface: rgba(36, 31, 24, 0.55); --surface-solid: #16130f; --glass-strong: rgba(22, 19, 14, 0.84);
+  --ink: #f8f3ea; --muted: #b3a891;
+  --amb-1: rgba(242, 184, 75, 0.16); --amb-2: rgba(255, 120, 60, 0.05); --amb-3: rgba(140, 90, 20, 0.2);
+  --accent: #f2b84b; --accent-ink: #1a1206; --accent-text: #f7c869; --accent-soft: rgba(242, 184, 75, 0.15); --inverse: #0b0a08;
+}
+/* Sand er et lyst tema og bygger på "Rød dag" */
+:root[data-theme='sand'] {
+  --bg: #f2ece3; --surface: rgba(255, 252, 247, 0.6); --surface-solid: #fffaf3; --glass-strong: rgba(252, 247, 239, 0.88);
+  --ink: #1d1712; --muted: #6b5f53; --line: rgba(60, 40, 20, 0.1); --surface-2: rgba(60, 40, 20, 0.05); --surface-3: rgba(60, 40, 20, 0.09);
+  --amb-1: rgba(232, 89, 12, 0.14); --amb-2: rgba(200, 160, 90, 0.12); --amb-3: rgba(255, 170, 90, 0.14);
+  --accent: #e8590c; --accent-ink: #ffffff; --accent-text: #c2410c; --accent-soft: #fde4d3; --inverse: #1d1712;
+}
+
+/* Temavælger */
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.theme-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface-2); transition: transform 0.18s var(--ease-out), border-color 0.2s; }
+.theme-opt:active { transform: scale(0.96); }
+.theme-opt[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.theme-opt b { font-size: 0.9rem; }
+.theme-swatch { position: relative; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(127, 127, 127, 0.2); }
+.theme-swatch i { position: absolute; left: 10px; bottom: 10px; width: 46%; height: 10px; border-radius: 6px; }
+.theme-swatch i + i { bottom: 26px; width: 26%; opacity: 0.5; }
+.theme-swatch em { position: absolute; right: 10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; }
