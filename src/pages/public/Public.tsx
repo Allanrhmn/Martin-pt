@@ -5,7 +5,7 @@ import { EXPERIENCE_OPTIONS, GOAL_OPTIONS, INJURY_AREAS, PLACE_OPTIONS, SESSION_
 import { createTrainer, hasTrainer, login, sendPasswordReset, signup } from '../../data/api'
 import { useDb } from '../../data/store'
 import type { Experience } from '../../data/types'
-import { Avatar, BrandMark, CopyText, Field, YesNo } from '../../components/ui'
+import { Avatar, Logo, CopyText, Field, YesNo } from '../../components/ui'
 import { bg, img, photos } from '../../lib/images'
 import { Icon } from '../../components/icons'
 import { Credits } from '../../components/Credits'
@@ -32,8 +32,7 @@ export function PublicSite() {
       <header className="pub-header">
         <div className="wrap">
           <button className="brand" onClick={() => nav('')}>
-            <BrandMark />
-            {site.businessName}
+            <Logo />
           </button>
           <nav className="pub-nav" aria-label="Hovedmenu">
             {links.map(([p, label]) => (
@@ -80,8 +79,7 @@ export function PublicSite() {
         <div className="wrap foot-grid">
           <div className="stack" style={{ gap: 6 }}>
             <button className="brand" onClick={() => nav('')}>
-              <BrandMark />
-              {site.businessName}
+              <Logo />
             </button>
             <span>{site.trainerName} · Personlig træner · {site.city}</span>
             {site.cvr && <span>CVR {site.cvr}</span>}

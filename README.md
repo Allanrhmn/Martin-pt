@@ -1,4 +1,4 @@
-# Martin PT
+# EnergizeMe (energizeme.dk)
 
 Webapp til en personlig træner. Træneren styrer kunder, programmer, kost, mål, noter, kalender og beskeder. Kunden ser kun sit eget.
 

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { RouterProvider } from './router'
 import { endPasswordRecovery, usePasswordRecovery, useSession, useStatus } from './data/store'
 import { setNewPassword } from './data/api'
-import { Field, Modal, ToastProvider, useToast, BrandMark } from './components/ui'
+import { Field, Modal, ToastProvider, useToast, Logo } from './components/ui'
 import { PublicSite } from './pages/public/Public'
 import { AdminApp } from './pages/admin/Admin'
 import { ClientApp } from './pages/client/Client'
@@ -57,7 +57,7 @@ function NewPassword() {
 function Loading() {
   return (
     <div className="boot" role="status" aria-label="Indlæser">
-      <BrandMark />
+      <Logo />
     </div>
   )
 }

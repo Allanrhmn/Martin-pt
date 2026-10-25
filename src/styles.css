@@ -331,12 +331,6 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 .tabs button[aria-selected='true'] { color: var(--accent-ink); background: var(--accent); }
 .tabs button[aria-selected='true'] .badge { background: var(--accent-ink); color: var(--accent); }
 
-/* ---------- Demo-bjælke ---------- */
-  background: var(--accent); color: var(--accent-ink); font-size: 0.82rem; font-weight: 600;
-  padding-block: 6px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
-}
-
 /* ---------- Offentlig side ---------- */
 .pub-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -1154,3 +1148,11 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .cookie-cat > span { display: flex; flex-direction: column; }
 .cookie-cat input { width: 22px; height: 22px; accent-color: var(--accent); }
 @media (max-width: 480px) { .cookie-btns .btn { flex: 1 1 auto; } }
+
+/* Logo: hvid tekst-logo som maske, så farven følger temaet */
+.logo { display: inline-block; flex: none; background: currentColor; -webkit-mask: url('/img/logo.png') no-repeat left center / contain; mask: url('/img/logo.png') no-repeat left center / contain; }
+.brand { color: var(--ink); }
+.brand:hover .logo { background: var(--accent-text); }
+.side .brand .logo { height: 22px !important; width: 141px !important; }
+.boot .logo { height: 34px !important; width: 218px !important; animation: boot-pulse 1.2s ease-in-out infinite; }
+.pub-footer .brand .logo { height: 18px !important; width: 115px !important; }

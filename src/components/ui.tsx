@@ -4,6 +4,7 @@ import { cls, initials } from '../lib/util'
 import { createPortal } from 'react-dom'
 import { BAR_KG, plateColor, platesPerSide } from '../lib/training'
 import { Icon } from './icons'
+import { site } from '../config'
 
 // ---------- Toast ----------
 
@@ -220,6 +221,11 @@ export function PlateBar({ total }: { total: number }) {
       </span>
     </div>
   )
+}
+
+/** EnergizeMe-logoet. Farven følger teksten (hvid i mørkt tema, mørk i lyst). */
+export function Logo({ height = 20 }: { height?: number }) {
+  return <span className="logo" role="img" aria-label={site.businessName} style={{ height, width: height * 6.4 }} />
 }
 
 export function BrandMark() {

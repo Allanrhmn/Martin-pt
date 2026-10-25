@@ -691,7 +691,7 @@ function exportMyData(db: Db, me: Profile) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
-  a.download = 'mine-data-martin-pt.json'
+  a.download = 'mine-data-energizeme.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }

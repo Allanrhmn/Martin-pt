@@ -1,7 +1,8 @@
 // Kontaktoplysninger og tekster på den offentlige side.
 
 export const site = {
-  businessName: 'Martin PT',
+  businessName: 'EnergizeMe',
+  domain: 'energizeme.dk',
   trainerName: 'Martin',
   email: 'martinlund09@outlook.com',
   phone: '41 44 04 47',

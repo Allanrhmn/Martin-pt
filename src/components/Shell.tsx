@@ -2,9 +2,8 @@ import React, { useState } from 'react'
 import { useRouter } from '../router'
 import { logout } from '../data/api'
 import type { Profile } from '../data/types'
-import { site } from '../config'
 import { useTheme } from '../lib/theme'
-import { Avatar, BrandMark, Modal } from './ui'
+import { Avatar, Logo, Modal } from './ui'
 import { Icon } from './icons'
 
 export interface NavItem {
@@ -38,8 +37,7 @@ export function Shell({ me, items, base, children }: { me: Profile; items: NavIt
     <div className="shell">
       <aside className="side">
         <button className="brand" onClick={() => go('')}>
-          <BrandMark />
-          {site.businessName}
+          <Logo />
         </button>
         <nav aria-label="Menu">
           {items.map((it) => (
@@ -71,8 +69,7 @@ export function Shell({ me, items, base, children }: { me: Profile; items: NavIt
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <header className="mobile-top">
           <button className="brand" onClick={() => go('')}>
-            <BrandMark />
-            {site.businessName}
+            <Logo />
           </button>
           <div className="row" style={{ gap: 8 }}>
             <button className="icon-btn" onClick={toggle} aria-label={isDark ? 'Skift til lyst tema' : 'Skift til mørkt tema'}>
