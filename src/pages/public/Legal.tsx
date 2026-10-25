@@ -39,9 +39,10 @@ export function Privacy() {
       </ul>
 
       <h2>Hvem der ser dine data</h2>
-      <p>Kun du og {site.trainerName}. Vi sælger eller deler ikke dine oplysninger. Vi bruger to databehandlere:</p>
+      <p>Kun du og {site.trainerName}. Vi sælger eller deler ikke dine oplysninger. Vi bruger disse tjenester:</p>
       <ul>
         <li>Supabase: database og login. Data ligger på servere i EU (Irland).</li>
+        <li>Trustpilot: viser anmeldelser på forsiden, men kun hvis du siger ja til statistikcookies.</li>
         <li>Vercel: drift af hjemmesiden. Eventuel overførsel til USA sker på grundlag af EU-Kommissionens standardkontraktbestemmelser eller EU-US Data Privacy Framework.</li>
       </ul>
 
@@ -69,7 +70,7 @@ export function Privacy() {
 export function Cookies() {
   return (
     <LegalPage title="Cookies">
-      <p>Nødvendige cookies bruges altid, så login og indstillinger virker. Statistik- og marketingcookies bruges kun, hvis du har sagt ja. I dag bruger siden ingen af dem.</p>
+      <p>Nødvendige cookies bruges altid, så login og indstillinger virker. Andre cookies bruges kun, hvis du har sagt ja. Siger du ja til statistik, viser vi Trustpilots anmeldelsesboks, som sætter sine egne cookies. Vi bruger ingen marketingcookies i dag.</p>
       <p>
         <button className="btn ghost sm" onClick={openCookieSettings}>Skift dit cookie-valg</button>
       </p>
@@ -78,6 +79,7 @@ export function Cookies() {
         <div><span>sb-…-auth-token</span><span>Holder dig logget ind (Supabase)</span><span>Til du logger ud</span></div>
         <div><span>martinpt.theme</span><span>Husker lyst eller mørkt tema</span><span>Gemmes i browseren</span></div>
         <div><span>martinpt.cookies</span><span>Husker dit cookie-valg</span><span>12 måneder</span></div>
+        <div><span>Trustpilot (kun ved ja til statistik)</span><span>Viser anmeldelser fra Trustpilot. Se Trustpilots cookiepolitik</span><span>Op til 12 måneder</span></div>
       </div>
       <p>Skrifttyperne hentes fra vores egen server, så din IP-adresse ikke sendes til Google. Du kan slette det gemte i din browsers indstillinger. Så bliver du logget ud.</p>
     </LegalPage>
@@ -166,9 +168,9 @@ export function Refund() {
 }
 
 const KEY = 'martinpt.cookies'
-type Consent = { necessary: true; statistics: boolean; marketing: boolean; date: string; version: 1 }
+export type Consent = { necessary: true; statistics: boolean; marketing: boolean; date: string; version: 1 }
 
-function readConsent(): Consent | null {
+export function readConsent(): Consent | null {
   try {
     const raw = localStorage.getItem(KEY)
     const c = raw ? (JSON.parse(raw) as Consent) : null
@@ -234,7 +236,7 @@ export function CookieNotice() {
             <input type="checkbox" checked disabled />
           </label>
           <label className="cookie-cat">
-            <span><b>Statistik</b><span className="small muted">Hvordan siden bliver brugt</span></span>
+            <span><b>Statistik</b><span className="small muted">Trustpilot-anmeldelser</span></span>
             <input type="checkbox" checked={stats} onChange={(e) => setStats(e.target.checked)} />
           </label>
           <label className="cookie-cat">

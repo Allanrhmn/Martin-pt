@@ -1181,3 +1181,11 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .about-quotes .quotes-dots span { background: var(--surface-3); }
 .about-quotes .quotes-dots button[aria-selected='true'] span::after { background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .quotes blockquote { transition: none; } }
+
+/* Trustpilot */
+.tp-row { margin-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.tp-row .trustpilot-widget { width: 100%; max-width: 420px; }
+.tp-link { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 600; transition: transform 0.18s var(--ease-out), background 0.2s; }
+.tp-link:hover { background: var(--surface-3); }
+.tp-link:active { transform: scale(0.97); }
+.tp-star { display: grid; place-items: center; width: 24px; height: 24px; background: #00b67a; color: #fff; font-size: 15px; line-height: 1; }

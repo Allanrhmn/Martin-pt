@@ -10,6 +10,7 @@ import { bg, img, photos } from '../../lib/images'
 import { Icon } from '../../components/icons'
 import { Credits } from '../../components/Credits'
 import { QuoteCarousel } from '../../components/QuoteCarousel'
+import { TrustBox } from '../../components/TrustBox'
 import { CookieNotice, Cookies, Privacy, Refund, Terms, openCookieSettings } from './Legal'
 import { SlotPicker, plusDays } from '../../components/shared'
 import { dayLong, duration, time } from '../../lib/util'
@@ -210,6 +211,10 @@ function Home() {
                 <p className="muted">{s.text}</p>
               </div>
             ))}
+          </div>
+          <div className="tp-row reveal">
+            <span className="small muted">Har du trænet med {site.trainerName}?</span>
+            <TrustBox />
           </div>
           <div className="cta-band reveal">
             <h3>Klar?</h3>
