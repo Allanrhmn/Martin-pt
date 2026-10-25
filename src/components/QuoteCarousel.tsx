@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 
-/** Citater, der skifter af sig selv. Kan swipes på telefon og stoppes med musen. */
+/** Citater, der skifter af sig selv. Tryk eller swipe for næste. Står stille, mens musen er over. */
 export function QuoteCarousel({ quotes, interval = 5500 }: { quotes: string[]; interval?: number }) {
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -20,6 +20,8 @@ export function QuoteCarousel({ quotes, interval = 5500 }: { quotes: string[]; i
       role="region"
       aria-roledescription="karrusel"
       aria-label="Citater"
+      onClick={() => go(1)}
+      title={n > 1 ? 'Tryk for næste' : undefined}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => (touch.current = e.touches[0]!.clientX)}
@@ -37,15 +39,6 @@ export function QuoteCarousel({ quotes, interval = 5500 }: { quotes: string[]; i
           </blockquote>
         ))}
       </div>
-      {n > 1 && (
-        <div className="quotes-dots" role="tablist" aria-label="Vælg citat">
-          {quotes.map((q, k) => (
-            <button key={q} role="tab" aria-selected={k === i} aria-label={`Citat ${k + 1} af ${n}`} onClick={() => setI(k)}>
-              <span style={k === i && !paused ? { animationDuration: `${interval}ms` } : undefined} />
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
