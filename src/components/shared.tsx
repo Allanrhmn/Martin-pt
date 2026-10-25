@@ -67,7 +67,7 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
         <VideoCallButton clientId={clientId} me={me} />
       </div>
       <div className="msgs">
-        {msgs.length === 0 && <Empty>Ingen beskeder endnu. Skriv den første herunder.</Empty>}
+        {msgs.length === 0 && <Empty>Ingen beskeder endnu.</Empty>}
         {msgs.map((m) => (
           <div key={m.id} className={`bubble ${m.from === me ? 'me' : 'them'}`}>
             <Linkify text={m.text} />
@@ -293,7 +293,7 @@ export function SlotPicker(props: { from: Date; days: number; value: string | nu
     }
     return [...m.entries()]
   }, [slots])
-  if (!byDay.length) return <Empty>Der er ingen ledige tider i perioden. Skriv til mig, så finder vi en tid.</Empty>
+  if (!byDay.length) return <Empty>Ingen ledige tider lige nu.</Empty>
   return (
     <div className="days">
       {byDay.map(([k, list]) => (
@@ -364,7 +364,7 @@ export function VolumeChart({ weeks }: { weeks: { start: Date; kg: number; sets:
           )
         })}
       </svg>
-      <figcaption className="small muted">Kilo løftet pr. uge (vægt × gentagelser). “t” er tons.</figcaption>
+      <figcaption className="small muted">Kilo løftet pr. uge</figcaption>
     </figure>
   )
 }

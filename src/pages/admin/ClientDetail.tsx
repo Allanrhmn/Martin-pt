@@ -98,7 +98,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
 function ProfileTab({ clientId }: { clientId: string }) {
   const db = useDb()
   const i = db.intakes.find((x) => x.clientId === clientId)
-  if (!i) return <Empty icon="note">Kunden har ikke udfyldt tilmeldingsskemaet.</Empty>
+  if (!i) return <Empty icon="note">Ingen tilmeldingssvar.</Empty>
   const rows: [string, string, React.ReactNode][] = [
     ['target', 'Mål', i.goals.join(', ')],
     ['trophy', 'Om 3 måneder vil kunden kunne', i.goalText || '–'],
@@ -230,7 +230,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
           <ProgramView program={prog} db={db} />
         </section>
       ) : (
-        <Empty>Kunden har ikke et aktivt program endnu.</Empty>
+        <Empty>Intet aktivt program.</Empty>
       )}
 
       {older.length > 0 && (

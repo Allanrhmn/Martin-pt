@@ -124,23 +124,17 @@ export function Workout({ me, logId }: { me: Profile; logId: string }) {
         {log.readiness && readinessScore(log.readiness) <= 2.5 && doneCount < 3 && (
           <div className="notice">
             <Icon name="heart" size={20} />
-            <span>Din dagsform er lav i dag. Gå gerne lidt ned i vægt, og stop hellere et sæt før end at presse på. {site.trainerName} kan se din dagsform.</span>
+            <span>Lav dagsform i dag. Gå lidt ned i vægt.</span>
           </div>
         )}
         {free && day.items.length === 0 && (
           <Empty icon="dumbbell">
-            Tilføj den første øvelse, du vil lave.
+            Tilføj din første øvelse.
             <button className="btn" onClick={() => setPicker(true)}>
               <Icon name="plus" size={18} />
               Tilføj øvelse
             </button>
           </Empty>
-        )}
-        {doneCount === 0 && day.items.length > 0 && (
-          <div className="guide">
-            <Icon name="check" size={18} />
-            <span>Ret vægt og reps, hvis du lavede noget andet, og tryk på fluebenet, når sættet er lavet. Pausen starter af sig selv.</span>
-          </div>
         )}
         <ScrollToCurrent id={currentId} />
         {itemIds.map((iid, idx) => {

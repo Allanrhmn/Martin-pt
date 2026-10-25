@@ -1,4 +1,3 @@
-// Tekster og kontaktoplysninger til den offentlige side.
 // Kontaktoplysninger og tekster på den offentlige side.
 
 export const site = {
@@ -7,17 +6,19 @@ export const site = {
   email: 'martinlund09@outlook.com',
   phone: '41 44 04 47',
   city: 'Odense',
-  heroTitle: 'Styrketræning lagt til rette',
+  /** Udfyldes, når Martin har et CVR-nummer. Vises i bunden af siden. */
+  cvr: '',
+  address: '',
+  heroTitle: 'Bliv stærkere',
   /** Vises i accentfarve efter heroTitle */
-  heroAccent: 'for dig',
-  heroText:
-    'Du får et program, der passer til dit mål, din hverdag og din krop. Jeg følger med i, hvordan det går, og justerer undervejs.',
+  heroAccent: 'med en plan',
+  heroText: 'Personlig træning, kost og opfølgning. Lavet til dig.',
   aboutTitle: 'Om mig',
   // Teksten om Martin, billede, specialer og videolink rettes under "Min profil" i admin.
   steps: [
-    { title: 'Tilmeld dig', text: 'Udfyld dine oplysninger og fortæl om dine mål, din træning og eventuelle skader. Det tager cirka fem minutter.' },
-    { title: 'Opstartsmøde', text: 'Du vælger en tid cirka en uge frem. Så har jeg nået at lave et udkast til dit program.' },
-    { title: 'Træn efter planen', text: 'Dit program og din kostvejledning ligger på din profil. Skriv til mig, når du har brug for det.' },
+    { title: 'Tilmeld dig', text: 'Fortæl om dine mål. Det tager 5 minutter.' },
+    { title: 'Opstartsmøde', text: 'Vi mødes, og du får dit program.' },
+    { title: 'Træn', text: 'Alt ligger i appen. Jeg følger med.' },
   ],
 }
 

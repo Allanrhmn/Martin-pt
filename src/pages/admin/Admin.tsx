@@ -153,7 +153,7 @@ function ClientList() {
   const list = clients(db).filter((c) => (c.name + c.email).toLowerCase().includes(q.toLowerCase()))
   return (
     <>
-      <PageHead title="Kunder" sub="Nye kunder kommer automatisk her, når de har tilmeldt sig." />
+      <PageHead title="Kunder" />
       <div className="stack">
         <input id="client-search" placeholder="Søg på navn eller e-mail" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 360 }} />
         {list.length === 0 ? (
@@ -227,7 +227,6 @@ function Calendar() {
     <>
       <PageHead
         title="Kalender"
-        sub="Kunderne kan selv booke i dine faste ledige tider."
         actions={
           <button className="btn ghost" onClick={() => setEditing(!editing)}>
             <Icon name={editing ? 'x' : 'clock'} size={18} />

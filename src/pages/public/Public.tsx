@@ -9,12 +9,18 @@ import { Avatar, BrandMark, CopyText, Field, YesNo } from '../../components/ui'
 import { bg, img, photos } from '../../lib/images'
 import { Icon } from '../../components/icons'
 import { Credits } from '../../components/Credits'
+import { CookieNotice, Cookies, Privacy, Refund, Terms, openCookieSettings } from './Legal'
 import { SlotPicker, plusDays } from '../../components/shared'
 import { dayLong, duration, time } from '../../lib/util'
 
 export function PublicSite() {
   const { parts, nav } = useRouter()
   const page = parts[0] ?? ''
+  const [menu, setMenu] = useState(false)
+  const go = (p: string) => {
+    setMenu(false)
+    nav(p)
+  }
   const links: [string, string][] = [
     ['', 'Start'],
     ['om', 'Om mig'],
@@ -39,120 +45,174 @@ export function PublicSite() {
               Log ind
             </button>
           </nav>
+          <div className="pub-mobile">
+            <button className="btn ghost sm" onClick={() => go('login')}>
+              Log ind
+            </button>
+            <button className="icon-btn" aria-label={menu ? 'Luk menu' : 'Åbn menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+              <Icon name={menu ? 'x' : 'menu'} />
+            </button>
+          </div>
         </div>
+        {menu && (
+          <nav className="pub-drawer wrap" aria-label="Menu">
+            {links.map(([p, label]) => (
+              <button key={p} aria-current={page === p ? 'page' : undefined} onClick={() => go(p)}>
+                {label}
+                <Icon name="arrow-right" size={18} />
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
       <main style={{ flex: 1 }}>
-        {!['om', 'tilbud', 'tilmeld', 'login'].includes(page) && <Home />}
+        {!['om', 'tilbud', 'tilmeld', 'login', 'privatliv', 'cookies', 'betingelser', 'refusion'].includes(page) && <Home />}
         {page === 'om' && <About />}
         {page === 'tilbud' && <Offers />}
+        {page === 'privatliv' && <Privacy />}
+        {page === 'cookies' && <Cookies />}
+        {page === 'betingelser' && <Terms />}
+        {page === 'refusion' && <Refund />}
         {page === 'tilmeld' && <Signup />}
         {page === 'login' && <Login />}
       </main>
       <footer className="pub-footer">
-        <div className="wrap row-between">
-          <span>
-            {site.businessName} · {site.city}
-          </span>
-          <span className="mono">{site.email}</span>
+        <div className="wrap foot-grid">
+          <div className="stack" style={{ gap: 6 }}>
+            <button className="brand" onClick={() => nav('')}>
+              <BrandMark />
+              {site.businessName}
+            </button>
+            <span>{site.trainerName} · Personlig træner · {site.city}</span>
+            {site.cvr && <span>CVR {site.cvr}</span>}
+            {site.address && <span>{site.address}</span>}
+          </div>
+          <div className="stack" style={{ gap: 6 }}>
+            <a href={`mailto:${site.email}`}>{site.email}</a>
+            <a href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a>
+          </div>
+          <div className="stack" style={{ gap: 6 }}>
+            <button className="linkbtn" onClick={() => nav('betingelser')}>Handelsbetingelser</button>
+            <button className="linkbtn" onClick={() => nav('refusion')}>Fortrydelse og refusion</button>
+            <button className="linkbtn" onClick={() => nav('privatliv')}>Privatlivspolitik</button>
+            <button className="linkbtn" onClick={() => nav('cookies')}>Cookiepolitik</button>
+            <button className="linkbtn" onClick={openCookieSettings}>Cookie-indstillinger</button>
+          </div>
         </div>
         <div className="wrap">
           <Credits />
         </div>
       </footer>
+      <CookieNotice />
+      <Reveal page={page} />
     </>
   )
 }
 
+/** Sætter klassen "in" på .reveal-elementer, når de kommer ind på skærmen */
+function Reveal({ page }: { page: string }) {
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal:not(.in)')
+    if (!('IntersectionObserver' in window)) return els.forEach((e) => e.classList.add('in'))
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('in')
+            io.unobserve(e.target)
+          }
+        }),
+      { rootMargin: '0px 0px -8% 0px' },
+    )
+    els.forEach((e) => io.observe(e))
+    return () => io.disconnect()
+  }, [page])
+  return null
+}
+
 function Home() {
   const { nav } = useRouter()
-  const features: [string, string, string][] = [
-    ['dumbbell', 'Træningsprogram', 'Øvelser, sæt, reps, vægt og video til teknikken. Du logger dine løft undervejs.'],
-    ['food', 'Kostvejledning', 'Dit daglige mål og forslag til måltider.'],
-    ['target', 'Mål og noter', 'Dine mål og mine noter fra træningerne.'],
-    ['chat', 'Booking og beskeder', 'Book tider i min kalender og skriv direkte til mig.'],
-  ]
+  const db = useDb()
+  const t = db.trainer
   return (
     <>
-      <section className="hero photo">
+      <section className="hero photo home-hero">
         <div className="photo-bg" style={bg(photos.hero)} aria-hidden="true" />
-        <div className="wrap hero-grid">
-          <div>
-            <span className="kicker">
-              <span className="dot" />
-              Personlig træning i {site.city}
-            </span>
-            <h1>
-              {site.heroTitle} <em>{site.heroAccent}</em>
-            </h1>
-            <p className="lead">{site.heroText}</p>
-            <div className="row">
-              <button className="btn lg" onClick={() => nav('tilmeld')}>
-                Tilmeld dig og book opstartsmøde
+        <div className="wrap">
+          <span className="kicker">
+            <span className="dot" />
+            Personlig træning i {site.city}
+          </span>
+          <h1>
+            {site.heroTitle} <em>{site.heroAccent}</em>
+          </h1>
+          <p className="lead">{site.heroText}</p>
+          <div className="row">
+            <button className="btn lg" onClick={() => nav('tilmeld')}>
+              Kom i gang
+              <Icon name="arrow-right" size={20} />
+            </button>
+            <button className="btn ghost lg" onClick={() => nav('tilbud')}>
+              Se hvad jeg tilbyder
+            </button>
+          </div>
+        </div>
+        <span className="scroll-hint" aria-hidden="true" />
+      </section>
+
+      <section className="section">
+        <div className="wrap">
+          <h2 className="reveal">Træning til dit mål</h2>
+          <div className="offer-teasers">
+            {OFFERS.map((o, i) => (
+              <button key={o.id} className={`offer-teaser reveal d${i + 1}`} style={bg(img(o.photo))} onClick={() => nav('tilbud')}>
+                <span className="offer-ico"><Icon name={o.icon} size={22} /></span>
+                <span className="ot-text">
+                  <b>{o.title}</b>
+                  <span>{o.tagline}</span>
+                </span>
                 <Icon name="arrow-right" size={20} />
               </button>
-              <button className="btn ghost lg" onClick={() => nav('om')}>
-                Om mig
-              </button>
-            </div>
-          </div>
-          <div className="sheet" aria-label="Eksempel på et træningsprogram">
-            <div className="sheet-head">
-              <div>
-                <p className="small" style={{ fontWeight: 600, opacity: 0.7 }}>Uge 3 af 6</p>
-                <h3>Dag A · Helkrop</h3>
-              </div>
-              <span className="icon-btn inverse" aria-hidden="true">
-                <Icon name="play" size={18} />
-              </span>
-            </div>
-            {[
-              ['Goblet squat', 'Ben', '3 × 10', '16 kg'],
-              ['Skråbænkpres', 'Bryst', '3 × 10', '2 × 12 kg'],
-              ['Lat pulldown', 'Ryg', '3 × 10–12', '35 kg'],
-              ['Hip thrust', 'Baller og hofter', '3 × 12', '40 kg'],
-              ['Planke', 'Core', '3 × 30 sek.', 'Kropsvægt'],
-            ].map(([n, g, rx, kg], i) => (
-              <div className="sheet-row" key={n}>
-                <span className="n">{i + 1}</span>
-                <b>{n}</b>
-                <span className="rx">{rx}</span>
-                <span className="small muted">{g}</span>
-                <span className="small muted" style={{ textAlign: 'right' }}>{kg}</span>
-              </div>
             ))}
           </div>
         </div>
       </section>
+
+      <section className="section">
+        <div className="wrap about-strip reveal glass">
+          <Avatar name={site.trainerName} photo={t.photo} size={132} />
+          <div className="stack" style={{ gap: 10, minWidth: 0 }}>
+            <span className="small muted">{t.title}</span>
+            <h2>Hej, jeg hedder {site.trainerName}</h2>
+            {t.quote && <p className="about-quote">“{t.quote}”</p>}
+            <div>
+              <button className="btn ghost" onClick={() => nav('om')}>
+                Mere om mig
+                <Icon name="arrow-right" size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="section">
         <div className="wrap">
-          <h2>Sådan kommer du i gang</h2>
+          <h2 className="reveal">Sådan starter du</h2>
           <div className="steps">
             {site.steps.map((s, i) => (
-              <div className="step" key={s.title}>
+              <div className={`step reveal d${i + 1}`} key={s.title}>
                 <span className="step-n">{String(i + 1).padStart(2, '0')}</span>
                 <h3>{s.title}</h3>
                 <p className="muted">{s.text}</p>
               </div>
             ))}
           </div>
-        </div>
-      </section>
-      <section className="section">
-        <div className="wrap">
-          <h2>Det får du på din profil</h2>
-          <p className="muted" style={{ maxWidth: '52ch', marginTop: 8 }}>
-            Når du er tilmeldt, logger du ind og finder alt samlet ét sted.
-          </p>
-          <div className="features">
-            {features.map(([icon, t, d]) => (
-              <div className="feature" key={t}>
-                <span className="tile-ico accent"><Icon name={icon} /></span>
-                <div>
-                  <h4>{t}</h4>
-                  <p className="small muted" style={{ marginTop: 4 }}>{d}</p>
-                </div>
-              </div>
-            ))}
+          <div className="cta-band reveal">
+            <h3>Klar?</h3>
+            <button className="btn lg" onClick={() => nav('tilmeld')}>
+              Tilmeld dig
+              <Icon name="arrow-right" size={20} />
+            </button>
           </div>
         </div>
       </section>
@@ -177,7 +237,7 @@ function Offers() {
         </div>
         <div className="offer-grid">
           {OFFERS.map((o) => (
-            <article key={o.id} className="offer glass">
+            <article key={o.id} className="offer glass reveal">
               <div className="offer-photo" style={bg(img(o.photo))} aria-hidden="true">
                 <span className="offer-ico"><Icon name={o.icon} size={22} /></span>
               </div>
@@ -186,16 +246,20 @@ function Offers() {
                   <h2>{o.title}</h2>
                   <p className="offer-tag">{o.tagline}</p>
                 </div>
-                <p>{o.text}</p>
-                <div>
-                  <h3 className="small-head">Det får du</h3>
+                {o.text.map((t) => (
+                  <p key={t}>{t}</p>
+                ))}
+                <div className="offer-gets">
+                  <h3 className="small-head">Hvad får du ud af forløbet?</h3>
                   <ul className="checks">
                     {o.includes.map((x) => (
-                      <li key={x}><Icon name="check" size={16} />{x}</li>
+                      <li key={x.title}>
+                        <Icon name="check" size={16} />
+                        <span><b>{x.title}.</b> {x.text}</span>
+                      </li>
                     ))}
                   </ul>
                 </div>
-                <p className="offer-for"><b>Passer til:</b> {o.forWho}</p>
               </div>
             </article>
           ))}
@@ -404,7 +468,7 @@ function CreateTrainer({ onDone }: { onDone: () => void }) {
       }}
     >
       <p className="label">Første gang: opret trænerkontoen</p>
-      <p className="small muted">Den første konto, der oprettes her, bliver træner. Bagefter forsvinder denne boks.</p>
+      <p className="small muted">Kun første gang.</p>
       <Field label="Navn">
         <input id="tr-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
       </Field>
@@ -464,7 +528,7 @@ function Signup() {
     if (step === 3) {
       if (f.hasInjury === null) return 'Svar ja eller nej til spørgsmålet om skader.'
       if (f.hasInjury && f.injuryAreas.length === 0 && !f.injuries.trim()) return 'Vælg hvor det gør ondt, eller skriv det kort.'
-      if (!f.consentData) return 'Du skal give samtykke til, at jeg gemmer dine oplysninger.'
+      if (!f.consentData) return 'Sæt flueben ved handelsbetingelserne for at fortsætte.'
       if (f.hasInjury && !f.consentHealth) return 'Du skal give samtykke til, at jeg gemmer oplysningerne om din skade.'
     }
     return ''
@@ -499,6 +563,7 @@ function Signup() {
         injuryAreas: f.hasInjury ? f.injuryAreas : [],
         injuries: f.hasInjury ? f.injuries : '',
         consentData: f.consentData,
+        termsAcceptedAt: new Date().toISOString(),
         consentHealth: !!f.hasInjury && f.consentHealth,
       },
     })
@@ -649,7 +714,7 @@ function Signup() {
             </div>
             <div className="q-block">
               <h3>Hvor vil du træne?</h3>
-              <p className="small muted">Vælg gerne flere, hvis du vil blande træning i centret med træning derhjemme.</p>
+              <p className="small muted">Vælg gerne flere.</p>
               <div className="opts">
                 {PLACE_OPTIONS.map(([pl, icon]) => {
                   const on = f.trainingPlaces.includes(pl)
@@ -675,7 +740,7 @@ function Signup() {
                 <h3 style={{ maxWidth: '30ch' }}>Har du skader eller smerter, jeg skal tage hensyn til?</h3>
                 <YesNo name="Skader eller smerter" value={f.hasInjury} onChange={(v) => set('hasInjury', v)} />
               </div>
-              <p className="small muted">Også gamle skader. Du behøver ikke kende en diagnose, bare skriv det med dine egne ord.</p>
+              <p className="small muted">Også gamle skader.</p>
             </div>
             {f.hasInjury && (
               <>
@@ -700,12 +765,12 @@ function Signup() {
               <h3>Samtykke</h3>
               <label className="check">
                 <input id="su-c1" type="checkbox" checked={f.consentData} onChange={(e) => set('consentData', e.target.checked)} />
-                <span>Jeg giver samtykke til, at {site.trainerName} gemmer mine kontaktoplysninger, mål og træningsdata. Jeg kan altid få dem udleveret eller slettet.</span>
+                <span>Jeg accepterer <a href="/betingelser" target="_blank" rel="noreferrer">handelsbetingelserne</a> og har læst <a href="/privatliv" target="_blank" rel="noreferrer">privatlivspolitikken</a>.</span>
               </label>
               {f.hasInjury && (
                 <label className="check">
                   <input id="su-c2" type="checkbox" checked={f.consentHealth} onChange={(e) => set('consentHealth', e.target.checked)} />
-                  <span>Jeg giver samtykke til, at {site.trainerName} gemmer oplysningerne om min skade. Det er kun {site.trainerName}, der kan se dem.</span>
+                  <span>Jeg giver udtrykkeligt samtykke til, at {site.trainerName} gemmer oplysningerne om min skade. Jeg kan trække samtykket tilbage.</span>
                 </label>
               )}
             </div>

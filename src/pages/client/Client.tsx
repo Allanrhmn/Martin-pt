@@ -43,7 +43,7 @@ export function ClientApp({ me }: { me: Profile }) {
       {section === 'book' && <Booking me={me} />}
       {section === 'beskeder' && (
         <>
-          <PageHead title="Beskeder" sub={`Skriv til ${site.trainerName}. Du får svar her.`} />
+          <PageHead title="Beskeder" />
           <section className="panel tight">
             <ChatThread
               clientId={me.id}
@@ -103,19 +103,6 @@ function Overview({ me }: { me: Profile }) {
   const minutesGoal = target * (intake?.sessionMinutes ?? 60)
   const avgSets = nxt ? Math.round(nxt.prog.days.reduce((n, d) => n + d.items.reduce((m, it) => m + it.sets, 0), 0) / nxt.prog.days.length) : 12
   const setsGoal = target * avgSets
-  const hasNutrition = db.nutrition.some((n) => n.clientId === me.id)
-  const steps: { title: string; text: string; icon: string; done: boolean; action?: { label: string; to: string } }[] = [
-    { title: 'Profil oprettet', text: 'Dine svar er sendt til ' + site.trainerName + '.', icon: 'user', done: true },
-    {
-      title: 'Opstartsmøde',
-      text: meeting ? `${meeting.kind} ${relative(meeting.start)}` : 'Vælg en tid, der passer dig.',
-      icon: 'calendar',
-      done: !!meeting,
-      action: { label: 'Book', to: 'kunde/book' },
-    },
-    { title: 'Dit program', text: nxt ? 'Klar til dig.' : `${site.trainerName} laver det inden mødet.`, icon: 'dumbbell', done: !!nxt },
-    { title: 'Kostvejledning', text: hasNutrition ? 'Ligger under Kost.' : 'Kommer efter opstartsmødet.', icon: 'food', done: hasNutrition },
-  ]
   const quick = [
     { label: 'Program', icon: 'dumbbell', to: 'kunde/program' },
     { label: 'Kost', icon: 'food', to: 'kunde/kost' },
@@ -174,29 +161,31 @@ function Overview({ me }: { me: Profile }) {
               </div>
             </section>
           ) : (
-            <section className="panel stack">
-              <div className="row-between">
-                <h3>Kom godt i gang</h3>
-                <span className="pill accent">{steps.filter((x) => x.done).length} af {steps.length}</span>
+            <section className="photo-card" style={bg(photos.signup)}>
+              <div className="top-row">
+                <span className="chip photo-glass">
+                  <Icon name="calendar" size={16} />
+                  {meeting ? `${meeting.kind} ${relative(meeting.start)}` : 'Velkommen'}
+                </span>
               </div>
-              <ul className="checklist">
-                {steps.map((st) => (
-                  <li key={st.title} className={st.done ? 'done' : ''}>
-                    <span className="tick">{st.done ? <Icon name="check" size={16} /> : <Icon name={st.icon} size={16} />}</span>
-                    <span className="grow">
-                      <b className="ttl" style={{ display: 'block' }}>{st.title}</b>
-                      <span className="small muted">{st.text}</span>
-                    </span>
-                    {st.action && !st.done && (
-                      <button className="btn sm" onClick={() => nav(st.action!.to)}>
-                        {st.action.label}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <div className="photo-body">
+                <h2>{meeting ? 'Dit program er på vej' : 'Book dit opstartsmøde'}</h2>
+                <div className="row">
+                  {!meeting && (
+                    <button className="btn lg" onClick={() => nav('kunde/book')}>
+                      <Icon name="calendar" size={18} />
+                      Book tid
+                    </button>
+                  )}
+                  <button className={`btn lg ${meeting ? '' : 'photo-glass'}`} onClick={() => nav(`kunde/pas/${startFreeWorkout(me.id)}`)}>
+                    <Icon name="plus" size={18} />
+                    Frit pas
+                  </button>
+                </div>
+              </div>
             </section>
           )}
+          {done.length > 0 && (
           <section className="panel stack">
             <div className="row-between">
               <h3>Denne uge</h3>
@@ -230,11 +219,9 @@ function Overview({ me }: { me: Profile }) {
                 </div>
               </div>
             </div>
-            <p className="small muted">
-              {thisWeek >= target ? 'Ugens mål er nået. Godt gået.' : `${target - thisWeek} pas tilbage for at lukke ringene.`}
-              {meeting ? ` Næste møde: ${relative(meeting.start)}.` : ''}
-            </p>
+            {thisWeek >= target && <p className="small muted">Ugens mål er nået.</p>}
           </section>
+          )}
         </div>
 
         <div className="quick">
@@ -320,7 +307,7 @@ function MyProgram({ me }: { me: Profile }) {
       <>
         <PageHead title="Program" />
         <Empty icon="dumbbell">
-          Du har ikke fået et program endnu. {site.trainerName} lægger det ind før jeres opstartsmøde.
+          Dit program er på vej.
           <button className="btn ghost" onClick={() => nav(`kunde/pas/${startFreeWorkout(me.id)}`)}>
             <Icon name="plus" size={18} />
             Start et frit pas
@@ -342,10 +329,6 @@ function MyProgram({ me }: { me: Profile }) {
         }
       />
       <div className="stack-lg">
-        <div className="guide">
-          <Icon name="play" size={18} />
-          <span>Vælg en dag for at se øvelserne. Tryk på “Start pas”, når du står klar i centret, så logger du sæt for sæt.</span>
-        </div>
         <div className="day-grid">
           {prog.days.map((d, i) => (
             <button key={d.id} className="day-tile" style={bg(dayPhoto(d.name, i))} aria-pressed={sel.id === d.id} onClick={() => setOpen(d.id)}>
@@ -379,7 +362,7 @@ function MyNutrition({ me }: { me: Profile }) {
     <>
       <PageHead title="Kostvejledning" />
       <div className="food-banner" style={{ ...bg(photos.food[1]!), marginBottom: 20 }} role="img" aria-label="Skål med grøntsager, kikærter og avocado" />
-      {plan ? <NutritionView plan={plan} /> : <Empty>{site.trainerName} har ikke lagt en kostvejledning ind endnu.</Empty>}
+      {plan ? <NutritionView plan={plan} /> : <Empty>Ingen kostvejledning endnu.</Empty>}
     </>
   )
 }
@@ -389,10 +372,10 @@ function MyGoals({ me }: { me: Profile }) {
   const goals = db.goals.filter((g) => g.clientId === me.id).sort((a, b) => Number(a.done) - Number(b.done) || a.deadline.localeCompare(b.deadline))
   return (
     <>
-      <PageHead title="Mål" sub={`Målene sætter du sammen med ${site.trainerName}.`} />
+      <PageHead title="Mål" />
       <section className="panel tight">
         {goals.length === 0 ? (
-          <Empty>Ingen mål endnu. I sætter dem til opstartsmødet.</Empty>
+          <Empty>Ingen mål endnu.</Empty>
         ) : (
           <ul className="list">
             {goals.map((g) => (
@@ -444,7 +427,7 @@ function Booking({ me }: { me: Profile }) {
   useEffect(() => setSlot(null), [kind])
   return (
     <>
-      <PageHead title="Book tid" sub="Vælg en ledig tid. Du kan aflyse frem til 24 timer før." />
+      <PageHead title="Book tid" sub="Aflys senest 24 timer før." />
       <div className="grid-2">
         <section className="panel stack">
           <div className="toggle-group">
@@ -516,9 +499,10 @@ function Booking({ me }: { me: Profile }) {
 function Contact({ me }: { me: Profile }) {
   const db = useDb()
   const toast = useToast()
+  const { nav } = useRouter()
   return (
     <>
-      <PageHead title="Kontakt" sub={`Skriv i appen, tag et videokald eller send en mail til ${site.trainerName}.`} />
+      <PageHead title="Kontakt" />
       <section className="panel stack">
         <div className="row" style={{ gap: 14 }}>
           <Avatar name={site.trainerName} photo={db.trainer.photo} size={64} />
@@ -536,15 +520,20 @@ function Contact({ me }: { me: Profile }) {
         <span style={{ fontWeight: 600 }}>{site.phone}</span>
       </section>
       <section className="panel stack" style={{ marginTop: 16 }}>
-        <h3>Din profil og dine data</h3>
-        <p className="small muted">Du kan slette din profil når som helst. Alt, hvad du har logget og skrevet, bliver slettet med det samme og kan ikke hentes tilbage.</p>
-        <div>
+        <h3>Dine data</h3>
+        <p className="small muted">Sletning kan ikke fortrydes.</p>
+        <div className="row">
+          <button className="btn ghost sm" onClick={() => exportMyData(db, me)}>
+            <Icon name="download" size={16} />
+            Download mine data
+          </button>
           <ConfirmButton onConfirm={async () => {
             const r = await deleteMyAccount()
             if (!r.ok) toast(r.error)
           }} confirmText="Tryk igen for at slette alt">
             Slet min profil
           </ConfirmButton>
+          <button className="btn quiet sm" onClick={() => nav('privatliv')}>Privatlivspolitik</button>
         </div>
       </section>
     </>
@@ -560,9 +549,9 @@ function History({ me }: { me: Profile }) {
   }, [me.id])
   return (
     <>
-      <PageHead title="Historik" sub={`Dine gennemførte pas og feedback fra ${site.trainerName}.`} />
+      <PageHead title="Historik" />
       {logs.length === 0 ? (
-        <Empty icon="chart">Du har ikke logget nogen pas endnu. De dukker op her, når du trykker “Afslut pas”.</Empty>
+        <Empty icon="chart">Ingen pas endnu.</Empty>
       ) : (
         <div className="stack">
           {logs.map((l) => {
@@ -616,9 +605,9 @@ function Records({ me }: { me: Profile }) {
   const totalKg = done.reduce((n, l) => n + l.sets.reduce((m, x) => m + (x.done && x.weight && x.reps ? x.weight * x.reps : 0), 0), 0)
   return (
     <>
-      <PageHead title="Rekorder" sub="Dine bedste løft og hvor meget du har løftet." />
+      <PageHead title="Rekorder" />
       {done.length === 0 ? (
-        <Empty icon="trophy">Når du har logget dit første pas, kommer dine rekorder her.</Empty>
+        <Empty icon="trophy">Ingen rekorder endnu.</Empty>
       ) : (
         <div className="stack-lg">
           <div className="stat-tiles">
@@ -682,4 +671,27 @@ function Records({ me }: { me: Profile }) {
       )}
     </>
   )
+}
+
+/** GDPR: kunden kan hente alle sine data som én JSON-fil */
+function exportMyData(db: Db, me: Profile) {
+  const mine = <T extends { clientId?: string | null }>(xs: T[]) => xs.filter((x) => x.clientId === me.id)
+  const data = {
+    eksporteret: new Date().toISOString(),
+    profil: me,
+    tilmelding: mine(db.intakes),
+    programmer: mine(db.programs),
+    traeningslog: mine(db.logs),
+    kost: mine(db.nutrition),
+    maal: mine(db.goals),
+    noter: mine(db.notes),
+    bookinger: mine(db.bookings),
+    beskeder: mine(db.messages),
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'mine-data-martin-pt.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
 }

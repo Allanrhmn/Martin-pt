@@ -2,6 +2,14 @@ import React from 'react'
 
 // Ét ikonsæt med samme stregtykkelse overalt (24 × 24, streg 1,8).
 const P: Record<string, React.ReactNode> = {
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  download: (
+    <>
+      <path d="M12 4v11" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M5 20h14" />
+    </>
+  ),
   home: (
     <>
       <path d="M3 10.5 12 3l9 7.5" />

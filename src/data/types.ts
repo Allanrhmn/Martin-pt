@@ -31,6 +31,8 @@ export interface Intake {
   injuryAreas: string[]
   injuries: string
   consentData: boolean
+  /** Hvornår kunden accepterede handelsbetingelser og privatlivspolitik */
+  termsAcceptedAt?: string
   consentHealth: boolean
   createdAt: string
 }

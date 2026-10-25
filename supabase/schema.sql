@@ -59,6 +59,7 @@ create table public.app_config (
 
 -- ---------- Ny bruger ----------
 -- Navn, telefon, tilmeldingssvar og evt. opstartsmøde sendes med i signUp(options.data).
+-- Nye kunder starter uden beskeder eller andet indhold.
 -- Det virker også, når kunden først skal bekræfte sin e-mail.
 
 create or replace function public.handle_new_user() returns trigger
@@ -97,12 +98,6 @@ begin
       'status', 'booket', 'note', coalesce(meta->'booking'->>'note', ''), 'createdAt', now_txt));
   end if;
 
-  bid := gen_random_uuid()::text;
-  insert into public.messages (id, client_id, data)
-  values (bid, new.id, jsonb_build_object(
-    'id', bid, 'clientId', new.id::text, 'from', 'trainer',
-    'text', 'Hej ' || first_name || '. Tak for din tilmelding. Jeg kigger dine svar igennem og har et udkast til dit program klar til opstartsmødet. Skriv her, hvis du har spørgsmål inden da. Hilsen Martin',
-    'createdAt', now_txt, 'readByTrainer', true, 'readByClient', false));
   return new;
 end $$;
 

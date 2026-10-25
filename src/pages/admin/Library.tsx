@@ -47,7 +47,7 @@ export function ExerciseLibrary() {
     <>
       <PageHead
         title="Øvelser"
-        sub={`${db.exercises.length} øvelser med tegninger, delt op i muskelgrupper. Tilføj dit eget videolink og teknik-noter til de øvelser, du bruger.`}
+        sub={`${db.exercises.length} øvelser`}
         actions={
           <button className="btn" onClick={() => setEdit({ ...blankExercise(), group: group ?? 'Ben' })}>
             <Icon name="plus" size={18} />
@@ -116,7 +116,7 @@ export function ExerciseLibrary() {
             )}
             <p className="small muted">{list.length} øvelser</p>
             {list.length === 0 ? (
-              <Empty icon="search">Ingen øvelser matcher. Prøv et andet ord, eller opret din egen øvelse.</Empty>
+              <Empty icon="search">Ingen øvelser matcher.</Empty>
             ) : (
               <div className="ex-grid">
                 {list.slice(0, limit).map((e) => (
@@ -250,7 +250,6 @@ export function TemplateList() {
     <>
       <PageHead
         title="Programmer"
-        sub="Skabeloner bygger du én gang og kopierer til kunder. Kopien kan rettes, uden at skabelonen ændres."
         actions={
           <button
             className="btn"

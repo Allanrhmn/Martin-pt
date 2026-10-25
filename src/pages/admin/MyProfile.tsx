@@ -46,7 +46,6 @@ export function MyProfile() {
     <>
       <PageHead
         title="Min profil"
-        sub="Det her vises for kunderne på “Om mig” og i beskederne."
         actions={
           <button className="btn ghost" onClick={() => nav('admin/profil/vis')}>
             <Icon name="user" size={18} />
@@ -67,7 +66,6 @@ export function MyProfile() {
           <Avatar name={site.trainerName} photo={t.photo} size={140} />
           <div className="stack" style={{ gap: 10 }}>
             <h3>Profilbillede</h3>
-            <p className="small muted">Brug et billede, hvor man kan se dit ansigt tydeligt. Gerne i træningstøj eller i centret.</p>
             <div className="row">
               <button type="button" className="btn" onClick={() => file.current?.click()}>
                 <Icon name="plus" size={18} />
@@ -130,7 +128,6 @@ export function MyProfile() {
 
         <section className="panel stack">
           <h3>Videokald</h3>
-          <p className="small muted">Indsæt dit faste link fra Google Meet, Zoom eller Teams. Det bruges, når du eller en kunde trykker “Videokald”.</p>
           <Field label="Link til videokald">
             <input id="mp-video" type="url" value={t.videoLink} onChange={(e) => set('videoLink', e.target.value.trim())} placeholder="https://meet.google.com/…" />
           </Field>
