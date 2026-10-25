@@ -1,0 +1,370 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import type { Db, Exercise, Goal, NutritionPlan, Program, Role } from '../data/types'
+import { exerciseMap, freeSlots, markRead, sendMessage, startVideoCall } from '../data/api'
+import { useDb } from '../data/store'
+import { addDays, dateLong, dayLong, relative, startOfDay, time, duration } from '../lib/util'
+import { estimatedMinutes } from '../lib/training'
+import { Empty, MG, Modal, fmtRest } from './ui'
+import { Icon } from './icons'
+import { ExerciseArt, ExerciseInfo } from './exercise'
+
+// ---------- Chat ----------
+
+/** Knap der åbner trænerens faste videolink og lægger linket i chatten */
+export function VideoCallButton({ clientId, me, className = 'btn ghost sm', label = 'Videokald' }: { clientId: string; me: Role; className?: string; label?: string }) {
+  const db = useDb()
+  const link = db.trainer.videoLink
+  if (!link)
+    return me === 'trainer' ? (
+      <span className="small muted">Tilføj dit videolink under Min profil</span>
+    ) : null
+  return (
+    <a className={className} href={link} target="_blank" rel="noreferrer" onClick={() => startVideoCall(clientId, me)}>
+      <Icon name="video" size={18} />
+      {label}
+    </a>
+  )
+}
+
+/** Gør links i beskeder klikbare */
+function Linkify({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/\S+)/g)
+  return (
+    <>
+      {parts.map((p, i) =>
+        /^https?:\/\//.test(p) ? (
+          <a key={i} href={p} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'underline', overflowWrap: 'anywhere' }}>
+            {p}
+          </a>
+        ) : (
+          <React.Fragment key={i}>{p}</React.Fragment>
+        ),
+      )}
+    </>
+  )
+}
+
+export function ChatThread({ clientId, me, placeholder, title }: { clientId: string; me: Role; placeholder?: string; title?: React.ReactNode }) {
+  const db = useDb()
+  const msgs = db.messages.filter((m) => m.clientId === clientId).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const [text, setText] = useState('')
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    markRead(clientId, me)
+  }, [clientId, me, msgs.length])
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'nearest' })
+  }, [msgs.length, clientId])
+  const send = () => {
+    if (!text.trim()) return
+    sendMessage(clientId, me, text)
+    setText('')
+  }
+  return (
+    <div className="chat-pane">
+      <div className="chat-head">
+        <div className="grow" style={{ minWidth: 0 }}>{title}</div>
+        <VideoCallButton clientId={clientId} me={me} />
+      </div>
+      <div className="msgs">
+        {msgs.length === 0 && <Empty>Ingen beskeder endnu. Skriv den første herunder.</Empty>}
+        {msgs.map((m) => (
+          <div key={m.id} className={`bubble ${m.from === me ? 'me' : 'them'}`}>
+            <Linkify text={m.text} />
+            <time>{relative(m.createdAt)}</time>
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <form
+        className="composer"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send()
+        }}
+      >
+        <textarea
+          id={`chat-${clientId}`}
+          value={text}
+          rows={1}
+          placeholder={placeholder ?? 'Skriv en besked'}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              send()
+            }
+          }}
+        />
+        <button className="icon-btn accent" disabled={!text.trim()} aria-label="Send">
+          <Icon name="arrow-right" />
+        </button>
+      </form>
+    </div>
+  )
+}
+
+// ---------- Program (visning) ----------
+
+export function ProgramView({ program, db, action }: { program: Program; db: Db; action?: (dayId: string) => React.ReactNode }) {
+  const exs = exerciseMap(db)
+  return (
+    <div className="stack-lg">
+      {(program.description || program.progression) && (
+        <div className="stack" style={{ gap: 6 }}>
+          {program.description && <p className="pre">{program.description}</p>}
+          {program.progression && (
+            <p className="small muted">
+              <b>Progression:</b> {program.progression}
+            </p>
+          )}
+        </div>
+      )}
+      {program.days.map((day) => (
+        <section key={day.id} className="panel tight day-block">
+          <div className="panel-head">
+            <div>
+              <h3>{day.name}</h3>
+              <p className="small muted">
+                {day.items.length} øvelser · ca. {duration(estimatedMinutes(day))}
+              </p>
+            </div>
+            {action?.(day.id)}
+          </div>
+          <div className="table-scroll">
+            <table className="rx-table cards">
+              <thead>
+                <tr>
+                  <th>Øvelse</th>
+                  <th>Sæt × reps</th>
+                  <th>Vægt</th>
+                  <th>Pause</th>
+                </tr>
+              </thead>
+              <tbody>
+                {day.items.map((it) => {
+                  const ex = exs.get(it.exerciseId)
+                  return (
+                    <tr key={it.id}>
+                      <td>
+                        <div className="row" style={{ gap: 12, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+                          {ex && <ExerciseArt ex={ex} size={56} />}
+                          <div className="grow">
+                        <ExerciseCell ex={ex} />
+                        {it.note && <p className="small" style={{ marginTop: 4 }}>{it.note}</p>}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="n" data-label="Sæt × reps">
+                        {it.sets} × {it.reps}
+                      </td>
+                      <td className="n" data-label="Vægt">{it.load || '–'}</td>
+                      <td className="n" data-label="Pause">{fmtRest(it.restSec)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+export function ExerciseCell({ ex }: { ex?: Exercise; showNotes?: boolean }) {
+  const [open, setOpen] = useState(false)
+  if (!ex) return <span className="muted">Slettet øvelse</span>
+  return (
+    <div className="stack" style={{ gap: 3 }}>
+      <b>{ex.name}</b>
+      <span className="row" style={{ gap: 10 }}>
+        <MG group={ex.group} />
+        {ex.muscle && ex.muscle !== ex.group && <span className="small muted">{ex.muscle}</span>}
+        {ex.videoUrl && (
+          <a className="video-link" href={ex.videoUrl} target="_blank" rel="noreferrer">
+            <Icon name="video" size={16} />
+            Video
+          </a>
+        )}
+        <button className="btn quiet sm" type="button" onClick={() => setOpen(true)}>
+          <Icon name="note" size={15} />
+          Sådan gør du
+        </button>
+      </span>
+      {open && (
+        <Modal title={ex.name} onClose={() => setOpen(false)} wide>
+          <ExerciseInfo ex={ex} />
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+// ---------- Kost (visning) ----------
+
+export function NutritionView({ plan }: { plan: NutritionPlan }) {
+  const macros = [
+    ['Kalorier', plan.calories, 'kcal'],
+    ['Protein', plan.protein, 'g'],
+    ['Kulhydrat', plan.carbs, 'g'],
+    ['Fedt', plan.fat, 'g'],
+  ] as const
+  const hasMacros = macros.some(([, v]) => v != null)
+  return (
+    <div className="stack-lg">
+      {hasMacros && (
+        <div className="panel">
+          <p className="label" style={{ marginBottom: 10 }}>
+            Dagligt mål
+          </p>
+          <div className="stat-line">
+            {macros.map(([label, v, unit]) =>
+              v != null ? (
+                <div className="stat" key={label}>
+                  <b>
+                    {v.toLocaleString('da-DK')}
+                    <span className="small muted" style={{ fontFamily: 'var(--body)', fontStretch: '100%', fontWeight: 500 }}> {unit}</span>
+                  </b>
+                  <span className="small muted">{label}</span>
+                </div>
+              ) : null,
+            )}
+          </div>
+        </div>
+      )}
+      {plan.guidance && (
+        <div className="stack" style={{ gap: 6 }}>
+          <h3>Vejledning</h3>
+          <p className="pre" style={{ maxWidth: '65ch' }}>{plan.guidance}</p>
+        </div>
+      )}
+      {plan.meals.length > 0 && (
+        <div className="panel tight">
+          <div className="panel-head">
+            <h3>Måltider</h3>
+          </div>
+          <ul className="list">
+            {plan.meals.map((m) => (
+              <li key={m.id}>
+                <b>{m.name}</b>
+                <p className="muted">{m.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="small muted">Opdateret {dateLong(plan.updatedAt)}</p>
+    </div>
+  )
+}
+
+// ---------- Mål ----------
+
+export function GoalLine({ goal, right }: { goal: Goal; right?: React.ReactNode }) {
+  return (
+    <div className="row-between">
+      <div className="grow">
+        <b style={{ textDecoration: goal.done ? 'line-through' : undefined, color: goal.done ? 'var(--muted)' : undefined }}>{goal.title}</b>
+        <p className="small muted">
+          {goal.target && <span className="mono">{goal.target}</span>}
+          {goal.target && goal.deadline && ' · '}
+          {goal.deadline && `senest ${dateLong(goal.deadline)}`}
+        </p>
+      </div>
+      <div className="row">
+        {goal.done ? <span className="pill ok">Nået</span> : <span className="pill">I gang</span>}
+        {right}
+      </div>
+    </div>
+  )
+}
+
+// ---------- Tidsvælger ----------
+
+export function SlotPicker(props: { from: Date; days: number; value: string | null; onChange: (iso: string) => void; highlightFrom?: Date }) {
+  const db = useDb()
+  const slots = useMemo(() => freeSlots(db, props.from, props.days), [db, props.from, props.days])
+  const byDay = useMemo(() => {
+    const m = new Map<number, Date[]>()
+    for (const s of slots) {
+      const k = startOfDay(s).getTime()
+      m.set(k, [...(m.get(k) ?? []), s])
+    }
+    return [...m.entries()]
+  }, [slots])
+  if (!byDay.length) return <Empty>Der er ingen ledige tider i perioden. Skriv til mig, så finder vi en tid.</Empty>
+  return (
+    <div className="days">
+      {byDay.map(([k, list]) => (
+        <div className="day-slots" key={k}>
+          <div>
+            <b>{dayLong(new Date(k))}</b>
+            {props.highlightFrom && k === startOfDay(props.highlightFrom).getTime() && <p className="small" style={{ color: 'var(--accent-text)' }}>Anbefalet</p>}
+          </div>
+          <div className="slots">
+            {list.map((s) => (
+              <button key={s.toISOString()} type="button" className="slot" aria-pressed={props.value === s.toISOString()} onClick={() => props.onChange(s.toISOString())}>
+                {time(s)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export const weeksAhead = (db: Db) => db.settings.bookAheadWeeks * 7
+export const plusDays = (n: number) => addDays(new Date(), n)
+
+// ---------- Volumen pr. uge ----------
+
+/** Søjlediagram over løftet vægt pr. uge, med samme skala for alle søjler */
+export function VolumeChart({ weeks }: { weeks: { start: Date; kg: number; sets: number; sessions: number }[] }) {
+  const max = Math.max(1, ...weeks.map((w) => w.kg))
+  const nice = Math.ceil(max / 1000) * 1000 || 1000
+  const W = 560
+  const H = 180
+  const padL = 44
+  const padB = 26
+  const bw = (W - padL) / weeks.length
+  const y = (v: number) => H - padB - (v / nice) * (H - padB - 10)
+  const fmt = (v: number) => (v >= 1000 ? `${String(Math.round(v / 100) / 10).replace('.', ',')} t` : `${v} kg`)
+  const weekNo = (d: Date) => {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+    const day = t.getUTCDay() || 7
+    t.setUTCDate(t.getUTCDate() + 4 - day)
+    return Math.ceil(((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7)
+  }
+  const total = weeks[weeks.length - 1]!.kg
+  return (
+    <figure className="vol-chart" style={{ margin: 0 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Løftet vægt pr. uge. Denne uge ${fmt(total)}.`}>
+        {[0, 0.5, 1].map((f) => (
+          <g key={f}>
+            <line x1={padL} x2={W} y1={y(nice * f)} y2={y(nice * f)} stroke="var(--line)" />
+            <text x={padL - 6} y={y(nice * f) + 4} textAnchor="end" fontSize="11" fill="var(--muted)">
+              {fmt(nice * f)}
+            </text>
+          </g>
+        ))}
+        {weeks.map((w, i) => {
+          const x = padL + i * bw + bw * 0.18
+          const h = H - padB - y(w.kg)
+          const last = i === weeks.length - 1
+          return (
+            <g key={i}>
+              <title>{`Uge ${weekNo(w.start)}: ${w.kg.toLocaleString('da-DK')} kg, ${w.sets} sæt, ${w.sessions} pas`}</title>
+              <rect x={x} y={y(w.kg)} width={bw * 0.64} height={Math.max(0, h)} rx="5" fill={last ? 'var(--accent)' : 'var(--body-sec)'} />
+              <text x={x + bw * 0.32} y={H - 8} textAnchor="middle" fontSize="11" fill={last ? 'var(--ink)' : 'var(--muted)'} fontWeight={last ? 700 : 400}>
+                {`U${weekNo(w.start)}`}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
+      <figcaption className="small muted">Kilo løftet pr. uge (vægt × gentagelser). “t” er tons.</figcaption>
+    </figure>
+  )
+}

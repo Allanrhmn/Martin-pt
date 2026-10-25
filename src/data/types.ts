@@ -1,0 +1,248 @@
+// Datamodellen. Hver type svarer til én tabel i supabase/schema.sql,
+// så det lokale lager kan skiftes ud med Supabase uden at ændre felterne.
+
+export type Role = 'trainer' | 'client'
+
+export interface Profile {
+  id: string
+  role: Role
+  name: string
+  email: string
+  phone: string
+  /** Profilbillede (sti eller URL). Bliver til avatar_url i Supabase. */
+  photo?: string
+  createdAt: string
+}
+
+export type Experience = 'Ny til styrketræning' | 'Lidt erfaring' | 'Erfaren'
+
+export interface Intake {
+  clientId: string
+  goals: string[]
+  /** Hvad kunden vil kunne om 3 måneder, med egne ord */
+  goalText: string
+  /** Hvad har gjort det svært at holde fast før */
+  obstacles: string
+  daysPerWeek: number
+  sessionMinutes: number
+  experience: Experience
+  trainingPlaces: string[]
+  hasInjury: boolean
+  injuryAreas: string[]
+  injuries: string
+  consentData: boolean
+  consentHealth: boolean
+  createdAt: string
+}
+
+export const MUSCLE_GROUPS = [
+  'Bryst',
+  'Ryg',
+  'Skuldre',
+  'Arme',
+  'Ben',
+  'Baller og hofter',
+  'Core',
+  'Kondition',
+  'Udstrækning',
+] as const
+export type MuscleGroup = (typeof MUSCLE_GROUPS)[number]
+
+/** Øvelse fra det fælles bibliotek (Workout Guide + free-exercise-db) */
+export interface LibraryExercise {
+  id: string
+  /** Navn på tegningen i public/ex */
+  slug: string
+  name: string
+  group: MuscleGroup
+  /** Primær muskel på dansk, fx "Forlår" */
+  muscle: string
+  secondary: string[]
+  /** Muskler til kropsfiguren (react-body-highlighter) */
+  body: string[]
+  bodySecondary: string[]
+  equipment: string
+  type: string
+  level: string
+  /** Trin-for-trin-instruktion (engelsk) */
+  steps: string[]
+}
+
+export interface Exercise extends Partial<Omit<LibraryExercise, 'id' | 'name' | 'group' | 'equipment'>> {
+  id: string
+  name: string
+  group: MuscleGroup
+  equipment: string
+  /** Trænerens eget videolink */
+  videoUrl: string
+  /** Trænerens egne teknik-noter */
+  notes: string
+}
+
+export interface ProgramItem {
+  id: string
+  exerciseId: string
+  sets: number
+  reps: string
+  load: string
+  restSec: number
+  note: string
+}
+
+export interface ProgramDay {
+  id: string
+  name: string
+  items: ProgramItem[]
+}
+
+export interface Program {
+  id: string
+  name: string
+  description: string
+  isTemplate: boolean
+  clientId: string | null
+  fromTemplateId: string | null
+  weeks: number
+  progression: string
+  days: ProgramDay[]
+  active: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Meal {
+  id: string
+  name: string
+  text: string
+}
+
+export interface NutritionPlan {
+  clientId: string
+  calories: number | null
+  protein: number | null
+  carbs: number | null
+  fat: number | null
+  guidance: string
+  meals: Meal[]
+  updatedAt: string
+}
+
+export interface Goal {
+  id: string
+  clientId: string
+  title: string
+  target: string
+  deadline: string
+  done: boolean
+  createdAt: string
+}
+
+export interface Note {
+  id: string
+  clientId: string
+  text: string
+  shared: boolean
+  createdAt: string
+}
+
+/** Ugedag: 1 = mandag … 7 = søndag. Tider som "HH:MM". */
+export interface AvailabilityWindow {
+  id: string
+  weekday: number
+  start: string
+  end: string
+}
+
+export type BookingKind = 'Opstartsmøde' | 'Træning' | 'Opfølgning' | 'Videokald'
+
+export interface Booking {
+  id: string
+  clientId: string
+  start: string
+  minutes: number
+  kind: BookingKind
+  status: 'booket' | 'aflyst'
+  note: string
+  createdAt: string
+}
+
+export interface Message {
+  id: string
+  clientId: string
+  from: Role
+  text: string
+  createdAt: string
+  readByTrainer: boolean
+  readByClient: boolean
+}
+
+/** Ét logget sæt. weight er kg pr. stang/håndvægt, reps er gentagelser eller sekunder ved tidsøvelser. */
+export interface LoggedSet {
+  itemId: string
+  exerciseId: string
+  setNo: number
+  weight: number | null
+  reps: number | null
+  done: boolean
+}
+
+export interface WorkoutLog {
+  id: string
+  clientId: string
+  programId: string
+  dayId: string
+  dayName: string
+  startedAt: string
+  finishedAt: string | null
+  sets: LoggedSet[]
+  comment: string
+  /** Kundens dagsform før passet, 1-5 */
+  readiness?: Readiness
+  /** Trænerens feedback på passet */
+  feedback?: { text: string; createdAt: string; read: boolean }
+}
+
+export interface Readiness {
+  sleep: number
+  energy: number
+  soreness: number
+}
+
+/** Trænerens egen profil, som vises på "Om mig" */
+export interface TrainerProfile {
+  photo: string
+  title: string
+  quote: string
+  bio: string
+  specialties: string[]
+  education: string[]
+  yearsExperience: number | null
+  instagram: string
+  /** Fast link til videokald, fx Google Meet, Zoom eller Teams */
+  videoLink: string
+}
+
+export interface Settings {
+  slotMinutes: number
+  bookAheadWeeks: number
+  minNoticeHours: number
+}
+
+export interface Db {
+  version: number
+  profiles: Profile[]
+  intakes: Intake[]
+  exercises: Exercise[]
+  programs: Program[]
+  nutrition: NutritionPlan[]
+  goals: Goal[]
+  notes: Note[]
+  availability: AvailabilityWindow[]
+  bookings: Booking[]
+  messages: Message[]
+  logs: WorkoutLog[]
+  trainer: TrainerProfile
+  settings: Settings
+  /** Optagne tider fra alle kunder (uden navne), så man ikke kan dobbeltbooke */
+  busy: { start: string; minutes: number }[]
+}

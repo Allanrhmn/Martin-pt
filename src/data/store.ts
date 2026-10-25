@@ -1,0 +1,279 @@
+// Data-laget. Skærmene læser fra et lokalt spejl af databasen (db), så alt
+// føles hurtigt. Hver ændring via update() sammenlignes med det forrige spejl,
+// og de rækker, der er ændret, sendes til Supabase lidt efter.
+// Ændringer fra andre (fx en ny besked) kommer ind via Realtime.
+import { useSyncExternalStore } from 'react'
+import type { Db, Profile } from './types'
+import { DEFAULT_AVAILABILITY, DEFAULT_SETTINGS, DEFAULT_TRAINER, libraryExercises } from './defaults'
+import { supabase } from '../lib/supabase'
+
+type DocKey = 'intakes' | 'exercises' | 'programs' | 'nutrition' | 'goals' | 'notes' | 'bookings' | 'messages' | 'logs'
+type AnyDoc = { id?: string; clientId?: string | null }
+
+/** Samling i appen → tabel i Supabase. Kost og tilmelding har kundens id som nøgle. */
+const DOCS: { key: DocKey; table: string; id: (x: any) => string }[] = [
+  { key: 'intakes', table: 'intakes', id: (x) => x.clientId },
+  { key: 'exercises', table: 'exercises', id: (x) => x.id },
+  { key: 'programs', table: 'programs', id: (x) => x.id },
+  { key: 'nutrition', table: 'nutrition', id: (x) => x.clientId },
+  { key: 'goals', table: 'goals', id: (x) => x.id },
+  { key: 'notes', table: 'notes', id: (x) => x.id },
+  { key: 'bookings', table: 'bookings', id: (x) => x.id },
+  { key: 'messages', table: 'messages', id: (x) => x.id },
+  { key: 'logs', table: 'logs', id: (x) => x.id },
+]
+const CONFIG = ['trainer', 'settings', 'availability'] as const
+
+function emptyDb(): Db {
+  return {
+    version: 1,
+    profiles: [],
+    intakes: [],
+    exercises: libraryExercises(),
+    programs: [],
+    nutrition: [],
+    goals: [],
+    notes: [],
+    availability: DEFAULT_AVAILABILITY,
+    bookings: [],
+    messages: [],
+    logs: [],
+    trainer: DEFAULT_TRAINER,
+    settings: DEFAULT_SETTINGS,
+    busy: [],
+  }
+}
+
+let db: Db = emptyDb()
+let userId: string | null = null
+/** 'loading' indtil vi ved, om nogen er logget ind, og data er hentet */
+let status: 'loading' | 'ready' = 'loading'
+let recovery = false
+const listeners = new Set<() => void>()
+
+function emit() {
+  listeners.forEach((l) => l())
+}
+function subscribe(l: () => void) {
+  listeners.add(l)
+  return () => listeners.delete(l)
+}
+
+export const getDb = () => db
+export const useDb = () => useSyncExternalStore(subscribe, () => db)
+export const useStatus = () => useSyncExternalStore(subscribe, () => status)
+export const usePasswordRecovery = () => useSyncExternalStore(subscribe, () => recovery)
+export function endPasswordRecovery() {
+  recovery = false
+  emit()
+}
+
+export function useSession(): Profile | null {
+  const id = useSyncExternalStore(subscribe, () => userId)
+  const d = useDb()
+  return id ? d.profiles.find((p) => p.id === id) ?? null : null
+}
+
+// ---------- Fejl ----------
+
+export function reportError(msg: string) {
+  window.dispatchEvent(new CustomEvent('app-error', { detail: msg }))
+}
+
+// ---------- Skrivning ----------
+
+type Pending = { table: string; id: string; row: Record<string, unknown> | null }
+const queue = new Map<string, Pending>()
+/** Rækker, vi selv har ændret for nylig. Realtime-ekko for dem ignoreres. */
+const recent = new Map<string, number>()
+let timer: number | undefined
+
+function enqueue(p: Pending) {
+  const k = `${p.table}:${p.id}`
+  queue.set(k, p)
+  recent.set(k, Date.now())
+  window.clearTimeout(timer)
+  timer = window.setTimeout(flush, 350)
+}
+
+let flushing: Promise<void> = Promise.resolve()
+export function flush() {
+  window.clearTimeout(timer)
+  const batch = [...queue.values()]
+  queue.clear()
+  if (!batch.length) return flushing
+  flushing = flushing.then(async () => {
+    for (const p of batch) {
+      const q = p.row
+        ? p.table === 'profiles'
+          ? supabase.from('profiles').update(p.row).eq('id', p.id)
+          : supabase.from(p.table).upsert(p.row)
+        : supabase.from(p.table).delete().eq('id', p.id)
+      const { error } = await q
+      recent.set(`${p.table}:${p.id}`, Date.now())
+      if (error) {
+        console.error(p.table, error)
+        reportError('Ændringen kunne ikke gemmes. Tjek din forbindelse og prøv igen.')
+      }
+    }
+  })
+  return flushing
+}
+window.addEventListener('beforeunload', () => void flush())
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void flush())
+
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
+const LIB_IDS = new Set(libraryExercises().map((e) => e.id))
+
+function diff(prev: Db, next: Db) {
+  for (const d of DOCS) {
+    const before = new Map((prev[d.key] as AnyDoc[]).map((x) => [d.id(x), x]))
+    const after = new Map((next[d.key] as AnyDoc[]).map((x) => [d.id(x), x]))
+    for (const [id, x] of after) {
+      if (!same(before.get(id), x)) enqueue({ table: d.table, id, row: { id, client_id: x.clientId ?? null, data: x, updated_at: new Date().toISOString() } })
+    }
+    for (const id of before.keys()) {
+      if (after.has(id)) continue
+      // En slettet biblioteksøvelse gemmes som "slettet", ellers dukker den op igen
+      if (d.key === 'exercises' && LIB_IDS.has(id)) enqueue({ table: 'exercises', id, row: { id, client_id: null, data: { id, deleted: true } } })
+      else enqueue({ table: d.table, id, row: null })
+    }
+  }
+  for (const k of CONFIG) {
+    if (!same(prev[k], next[k])) enqueue({ table: 'app_config', id: k, row: { id: k, data: next[k], updated_at: new Date().toISOString() } })
+  }
+  const before = new Map(prev.profiles.map((p) => [p.id, p]))
+  for (const p of next.profiles) {
+    const b = before.get(p.id)
+    if (b && !same(b, p)) enqueue({ table: 'profiles', id: p.id, row: { name: p.name, email: p.email, phone: p.phone, photo: p.photo ?? null } })
+  }
+}
+
+/** Kør en ændring på en kopi af data, vis den med det samme og gem den i Supabase. */
+export function update<T>(fn: (draft: Db) => T): T {
+  const draft = structuredClone(db)
+  const result = fn(draft)
+  const prev = db
+  db = draft
+  emit()
+  diff(prev, draft)
+  return result
+}
+
+// ---------- Læsning ----------
+
+const toProfile = (r: any): Profile => ({ id: r.id, role: r.role, name: r.name, email: r.email, phone: r.phone, photo: r.photo ?? undefined, createdAt: r.created_at })
+
+function mergeExercises(rows: any[]) {
+  const own = new Map(rows.map((r) => [r.id as string, r.data]))
+  const lib = libraryExercises()
+    .filter((e) => !own.get(e.id)?.deleted)
+    .map((e) => (own.has(e.id) ? { ...e, ...own.get(e.id) } : e))
+  const extra = rows.filter((r) => !LIB_IDS.has(r.id) && !r.data.deleted).map((r) => r.data)
+  return [...lib, ...extra]
+}
+
+async function loadPublic() {
+  const [{ data: cfg }, busy] = await Promise.all([supabase.from('app_config').select('id,data'), loadBusy()])
+  const next = { ...db, busy }
+  for (const r of cfg ?? []) (next as any)[r.id] = r.data
+  db = next
+}
+
+async function loadBusy() {
+  const from = new Date()
+  const to = new Date(Date.now() + 120 * 86400000)
+  const { data } = await supabase.rpc('busy_slots', { from_ts: from.toISOString(), to_ts: to.toISOString() })
+  return ((data as any[]) ?? []).map((r) => ({ start: new Date(r.start).toISOString(), minutes: r.minutes }))
+}
+
+async function loadAll() {
+  const results = await Promise.all([
+    supabase.from('profiles').select('*'),
+    ...DOCS.map((d) => supabase.from(d.table).select('id,data')),
+  ])
+  const err = results.find((r) => r.error)?.error
+  if (err) reportError('Kunne ikke hente dine data. Prøv at genindlæse siden.')
+  const next: Db = { ...db }
+  next.profiles = ((results[0].data as any[]) ?? []).map(toProfile)
+  DOCS.forEach((d, i) => {
+    const rows = (results[i + 1].data as any[]) ?? []
+    ;(next as any)[d.key] = d.key === 'exercises' ? mergeExercises(rows) : rows.map((r) => r.data)
+  })
+  db = next
+}
+
+// ---------- Realtime ----------
+
+let channel: ReturnType<typeof supabase.channel> | null = null
+
+function applyChange(table: string, ev: string, row: any, oldRow: any) {
+  const id = (row?.id ?? oldRow?.id) as string
+  if (!id) return
+  const last = recent.get(`${table}:${id}`) ?? 0
+  if (Date.now() - last < 4000 || queue.has(`${table}:${id}`)) return
+  const next: Db = { ...db }
+  if (table === 'profiles') {
+    next.profiles = ev === 'DELETE' ? db.profiles.filter((p) => p.id !== id) : [...db.profiles.filter((p) => p.id !== id), toProfile(row)]
+  } else if (table === 'app_config') {
+    if (ev !== 'DELETE') (next as any)[id] = row.data
+  } else {
+    const d = DOCS.find((x) => x.table === table)
+    if (!d) return
+    const list = (db[d.key] as AnyDoc[]).filter((x) => d.id(x) !== id)
+    if (ev !== 'DELETE' && !row.data?.deleted) {
+      if (d.key === 'exercises') {
+        const lib = libraryExercises().find((e) => e.id === id)
+        list.push(lib ? { ...lib, ...row.data } : row.data)
+      } else list.push(row.data)
+    }
+    ;(next as any)[d.key] = list
+  }
+  db = next
+  emit()
+  if (table === 'bookings') void loadBusy().then((busy) => ((db = { ...db, busy }), emit()))
+}
+
+function listen() {
+  channel?.unsubscribe()
+  channel = supabase
+    .channel('db')
+    .on('postgres_changes', { event: '*', schema: 'public' }, (p: any) => applyChange(p.table, p.eventType, p.new, p.old))
+    .subscribe()
+}
+
+// ---------- Login ----------
+
+async function onUser(id: string | null) {
+  if (id === userId && status === 'ready') return
+  status = 'loading'
+  emit()
+  userId = id
+  await loadPublic()
+  if (id) {
+    await loadAll()
+    listen()
+  } else {
+    channel?.unsubscribe()
+    channel = null
+    const keep = { trainer: db.trainer, settings: db.settings, availability: db.availability, busy: db.busy }
+    db = { ...emptyDb(), ...keep }
+  }
+  status = 'ready'
+  emit()
+}
+
+export async function refreshBusy() {
+  db = { ...db, busy: await loadBusy() }
+  emit()
+}
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    recovery = true
+    emit()
+  }
+  // Kald ikke Supabase direkte inde i lytteren (kan låse auth); vent et øjeblik
+  if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT')
+    window.setTimeout(() => void onUser(session?.user.id ?? null), 0)
+})

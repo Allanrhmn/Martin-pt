@@ -1,0 +1,714 @@
+import React, { useState } from 'react'
+import { useRouter } from '../../router'
+import { useDb } from '../../data/store'
+import {
+  activeProgram,
+  addNote,
+  assignTemplate,
+  book,
+  cancelBooking,
+  deleteGoal,
+  deleteNote,
+  emptyNutrition,
+  emptyProgram,
+  exerciseMap,
+  saveAsTemplate,
+  saveGoal,
+  saveNutrition,
+  saveProgram,
+  toggleGoal,
+  toggleNoteShared,
+  giveFeedback,
+  readinessScore,
+  unreadForTrainer,
+} from '../../data/api'
+import type { BookingKind, NutritionPlan } from '../../data/types'
+import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, MG, Sparkline, Tabs, useToast } from '../../components/ui'
+import { Icon } from '../../components/icons'
+import { VolumeChart, ChatThread, GoalLine, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
+import { dateLong, dayLong, duration, relative, time, uid } from '../../lib/util'
+import { exerciseTrend, fmtKg, trendLabel, weeklySetsByGroup, weeklyVolume } from '../../lib/training'
+
+type Tab = 'profil' | 'program' | 'log' | 'kost' | 'maal' | 'noter' | 'beskeder' | 'moder'
+
+export function ClientDetail({ clientId }: { clientId: string }) {
+  const db = useDb()
+  const { parts, nav } = useRouter()
+  const c = db.profiles.find((p) => p.id === clientId)
+  if (!c) return <Empty>Kunden findes ikke længere.</Empty>
+  const tab = (parts[3] as Tab) || 'profil'
+  const unread = unreadForTrainer(db, clientId)
+  const needFb = db.logs.filter((l) => l.clientId === clientId && l.finishedAt && !l.feedback && Date.now() - new Date(l.startedAt).getTime() < 7 * 86400000).length
+  const tabs: { id: Tab; label: string; count?: number }[] = [
+    { id: 'profil', label: 'Profil' },
+    { id: 'program', label: 'Program' },
+    { id: 'log', label: 'Træningslog', count: needFb },
+    { id: 'kost', label: 'Kost' },
+    { id: 'maal', label: 'Mål' },
+    { id: 'noter', label: 'Noter' },
+    { id: 'beskeder', label: 'Beskeder', count: unread },
+    { id: 'moder', label: 'Møder' },
+  ]
+  return (
+    <>
+      <button className="btn quiet sm back" onClick={() => nav('admin/kunder')}>
+        <Icon name="chevron-left" size={18} />
+        Alle kunder
+      </button>
+      <div className="client-head glass">
+        <Avatar name={c.name} photo={c.photo} size={72} />
+        <div className="grow" style={{ minWidth: 0 }}>
+          <h1>{c.name}</h1>
+          <span className="row small muted" style={{ gap: 14, marginTop: 4 }}>
+            <span className="row" style={{ gap: 6 }}><Icon name="mail" size={16} />{c.email}</span>
+            {c.phone && <span className="row" style={{ gap: 6 }}><Icon name="phone" size={16} />{c.phone}</span>}
+          </span>
+        </div>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn sm" onClick={() => nav(`admin/kunder/${clientId}/beskeder`)}>
+            <Icon name="chat" size={16} />
+            Skriv
+          </button>
+          <VideoCallButton clientId={clientId} me="trainer" />
+          <button className="btn ghost sm" onClick={() => nav(`admin/kunder/${clientId}/log`)}>
+            <Icon name="chart" size={16} />
+            Feedback
+          </button>
+        </div>
+      </div>
+      <Tabs tabs={tabs} value={tab} onChange={(t) => nav(`admin/kunder/${clientId}/${t}`)} />
+      <div style={{ marginTop: 20 }}>
+        {tab === 'profil' && <ProfileTab clientId={clientId} />}
+        {tab === 'program' && <ProgramTab clientId={clientId} />}
+        {tab === 'log' && <LogTab clientId={clientId} />}
+        {tab === 'kost' && <NutritionTab clientId={clientId} key={clientId} />}
+        {tab === 'maal' && <GoalsTab clientId={clientId} />}
+        {tab === 'noter' && <NotesTab clientId={clientId} />}
+        {tab === 'beskeder' && (
+          <section className="panel tight">
+            <ChatThread clientId={clientId} me="trainer" />
+          </section>
+        )}
+        {tab === 'moder' && <MeetingsTab clientId={clientId} />}
+      </div>
+    </>
+  )
+}
+
+function ProfileTab({ clientId }: { clientId: string }) {
+  const db = useDb()
+  const i = db.intakes.find((x) => x.clientId === clientId)
+  if (!i) return <Empty icon="note">Kunden har ikke udfyldt tilmeldingsskemaet.</Empty>
+  const rows: [string, string, React.ReactNode][] = [
+    ['target', 'Mål', i.goals.join(', ')],
+    ['trophy', 'Om 3 måneder vil kunden kunne', i.goalText || '–'],
+    ['alert', 'Det har gjort det svært før', i.obstacles || '–'],
+    ['calendar', 'Træning', `${i.daysPerWeek} gange om ugen, ${duration(i.sessionMinutes)} pr. gang`],
+    ['dumbbell', 'Erfaring', i.experience],
+    ['home', 'Vil træne', i.trainingPlaces.join(' og ')],
+  ]
+  return (
+    <div className="grid-2">
+      <section className="panel tight">
+        <div className="panel-head">
+          <h3>Mål og træning</h3>
+          <span className="small muted">Tilmeldt {dateLong(i.createdAt)}</span>
+        </div>
+        <ul className="list">
+          {rows.map(([icon, k, v]) => (
+            <li key={k} className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap', gap: 14 }}>
+              <span className="tile-ico"><Icon name={icon} size={18} /></span>
+              <div className="grow">
+                <p className="label">{k}</p>
+                <p className="pre">{v}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="panel tight" style={{ alignSelf: 'start' }}>
+        <div className="panel-head">
+          <h3>Skader</h3>
+          {i.hasInjury ? <span className="pill warn">Tag hensyn</span> : <span className="pill ok">Ingen skader</span>}
+        </div>
+        <ul className="list">
+          {!i.hasInjury && <li className="muted">Kunden har ikke nævnt skader eller smerter.</li>}
+          {i.hasInjury && (
+            <>
+              {i.injuryAreas.length > 0 && (
+                <li className="row" style={{ gap: 6 }}>
+                  {i.injuryAreas.map((a) => (
+                    <span key={a} className="pill warn">{a}</span>
+                  ))}
+                </li>
+              )}
+              {i.injuries && (
+                <li>
+                  <p className="label">Kundens beskrivelse</p>
+                  <p className="pre">{i.injuries}</p>
+                </li>
+              )}
+            </>
+          )}
+          <li className="small muted">Samtykke givet {dateLong(i.createdAt)}.</li>
+        </ul>
+      </section>
+    </div>
+  )
+}
+
+function ProgramTab({ clientId }: { clientId: string }) {
+  const db = useDb()
+  const { nav } = useRouter()
+  const toast = useToast()
+  const prog = activeProgram(db, clientId)
+  const templates = db.programs.filter((p) => p.isTemplate)
+  const [tpl, setTpl] = useState(templates[0]?.id ?? '')
+  const older = db.programs.filter((p) => p.clientId === clientId && !p.active).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const intake = db.intakes.find((x) => x.clientId === clientId)
+
+  const assign = () => {
+    const id = assignTemplate(tpl, clientId)
+    if (id) {
+      toast('Programmet er kopieret til kunden')
+      nav(`admin/programmer/${id}`)
+    }
+  }
+  const createNew = () => {
+    const p = emptyProgram(clientId)
+    p.name = 'Nyt program'
+    saveProgram(p)
+    nav(`admin/programmer/${p.id}`)
+  }
+
+  return (
+    <div className="stack-lg">
+      <section className="panel stack">
+        <h3>{prog ? 'Skift program' : 'Giv kunden et program'}</h3>
+        {intake && (
+          <p className="small muted">
+            Kunden vil træne {intake.daysPerWeek} gange om ugen · {intake.experience.toLowerCase()} · {intake.trainingPlaces.join(' og ').toLowerCase()}
+          </p>
+        )}
+        <div className="row">
+          <select id="tpl-pick" value={tpl} onChange={(e) => setTpl(e.target.value)} style={{ maxWidth: 340 }}>
+            {templates.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name} ({t.days.length} dage)
+              </option>
+            ))}
+          </select>
+          <button className="btn" disabled={!tpl} onClick={assign}>
+            Kopiér skabelon til kunden
+          </button>
+          <span className="muted small">eller</span>
+          <button className="btn ghost" onClick={createNew}>
+            Byg fra bunden
+          </button>
+        </div>
+      </section>
+
+      {prog ? (
+        <section className="stack">
+          <div className="row-between">
+            <div>
+              <p className="label">Aktivt program</p>
+              <h2>{prog.name}</h2>
+              <p className="small muted">
+                {prog.weeks} uger · opdateret {dateLong(prog.updatedAt)}
+              </p>
+            </div>
+            <div className="row">
+              <button className="btn ghost sm" onClick={() => (saveAsTemplate(prog.id), toast('Gemt som skabelon'))}>
+                Gem som skabelon
+              </button>
+              <button className="btn sm" onClick={() => nav(`admin/programmer/${prog.id}`)}>
+                Ret program
+              </button>
+            </div>
+          </div>
+          <ProgramView program={prog} db={db} />
+        </section>
+      ) : (
+        <Empty>Kunden har ikke et aktivt program endnu.</Empty>
+      )}
+
+      {older.length > 0 && (
+        <section className="panel tight">
+          <div className="panel-head">
+            <h3>Tidligere programmer</h3>
+          </div>
+          <ul className="list">
+            {older.map((p) => (
+              <li key={p.id} className="row-between">
+                <span>
+                  <b>{p.name}</b>
+                  <span className="small muted"> · {dateLong(p.createdAt)}</span>
+                </span>
+                <span className="row">
+                  <button className="btn ghost sm" onClick={() => (saveProgram({ ...p, active: true }), toast('Programmet er aktivt igen'))}>
+                    Gør aktivt
+                  </button>
+                  <button className="btn quiet sm" onClick={() => nav(`admin/programmer/${p.id}`)}>
+                    Åbn
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function LogTab({ clientId }: { clientId: string }) {
+  const db = useDb()
+  const exs = exerciseMap(db)
+  const prog = activeProgram(db, clientId)
+  const logs = db.logs.filter((l) => l.clientId === clientId && l.finishedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+  const [open, setOpen] = useState<string | null>(logs[0]?.id ?? null)
+  const progExercises = prog ? [...new Set(prog.days.flatMap((d) => d.items.map((i) => i.exerciseId)))] : []
+  const volume = weeklySetsByGroup(db.logs, clientId, (id) => exs.get(id)?.group)
+  const planned = new Map(prog?.days.flatMap((d) => d.items.map((i) => [i.id, i] as const)) ?? [])
+
+  if (!logs.length) return <Empty>Kunden har ikke logget nogen pas endnu.</Empty>
+  return (
+    <div className="stack-lg">
+      <div className="grid-2">
+        {progExercises.length > 0 && (
+          <section className="panel tight">
+            <div className="panel-head">
+              <h3>Udvikling pr. øvelse</h3>
+              <span className="small muted">estimeret 1RM</span>
+            </div>
+            <ul className="list">
+              {progExercises.map((id) => {
+                const ex = exs.get(id)
+                const t = exerciseTrend(db.logs, clientId, id)
+                if (!ex || !t.points.length) return null
+                const cls = t.trend === 'op' ? 'ok' : t.trend === 'ned' ? 'danger' : t.trend === 'stille' ? 'warn' : ''
+                return (
+                  <li key={id} className="trend-row">
+                    <span className="grow">
+                      <b className="small">{ex.name}</b>
+                      <span className="small muted mono" style={{ display: 'block' }}>
+                        {fmtKg(Math.round(t.points[t.points.length - 1]!))}
+                      </span>
+                    </span>
+                    <Sparkline points={t.points} />
+                    <span className={`pill ${cls}`} style={{ minWidth: 112, justifyContent: 'center' }}>{trendLabel[t.trend]}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+        <section className="panel tight">
+          <div className="panel-head">
+            <h3>Sæt pr. muskelgruppe</h3>
+            <span className="small muted">seneste 7 dage</span>
+          </div>
+          {volume.size === 0 ? (
+            <Empty>Ingen pas de sidste 7 dage.</Empty>
+          ) : (
+            <ul className="list">
+              {[...volume.entries()]
+                .sort((a, b) => b[1] - a[1])
+                .map(([g, n]) => (
+                  <li key={g} className="row-between">
+                    <MG group={g as never} />
+                    <span className="row" style={{ gap: 8 }}>
+                      <span style={{ display: 'inline-block', height: 6, width: n * 8, maxWidth: 160, borderRadius: 3, background: 'var(--accent-text)' }} />
+                      <span className="mono small">{n}</span>
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <section className="panel stack">
+        <h3>Løftet pr. uge</h3>
+        <VolumeChart weeks={weeklyVolume(db.logs, clientId, 8)} />
+      </section>
+      <section className="panel tight">
+        <div className="panel-head">
+          <h3>Pas</h3>
+          <span className="small muted">{logs.length} i alt</span>
+        </div>
+        <ul className="list">
+          {logs.map((l) => {
+            const mins = l.finishedAt ? Math.round((new Date(l.finishedAt).getTime() - new Date(l.startedAt).getTime()) / 60000) : 0
+            const itemIds = [...new Set(l.sets.map((s) => s.itemId))]
+            return (
+              <li key={l.id}>
+                <button className="rowlink" onClick={() => setOpen(open === l.id ? null : l.id)} aria-expanded={open === l.id}>
+                  <span className="tile-ico"><Icon name="dumbbell" /></span>
+                  <span className="grow">
+                    <b>{l.dayName}</b>
+                    <span className="small muted" style={{ display: 'block' }}>{relative(l.startedAt)} · {duration(mins)} · {l.sets.filter((s) => s.done).length} sæt</span>
+                    {l.readiness && (
+                      <span className="row" style={{ gap: 6, marginTop: 4 }}>
+                        <ReadinessChip score={readinessScore(l.readiness)} />
+                        <span className="small muted">Søvn {l.readiness.sleep} · energi {l.readiness.energy} · ømhed {l.readiness.soreness}</span>
+                      </span>
+                    )}
+                  </span>
+                  <Icon name={open === l.id ? 'arrow-up' : 'arrow-down'} size={18} className="muted" />
+                </button>
+                {open === l.id && (
+                  <div className="stack" style={{ marginTop: 10 }}>
+                    {l.comment && (
+                      <p className="notice info">
+                        <Icon name="chat" size={18} />
+                        <span>Kundens kommentar: “{l.comment}”</span>
+                      </p>
+                    )}
+                    <div className="table-scroll">
+                      <table className="rx-table cards two">
+                        <thead>
+                          <tr>
+                            <th>Øvelse</th>
+                            <th>Planlagt</th>
+                            <th>Faktisk</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {itemIds.map((iid) => {
+                            const sets = l.sets.filter((s) => s.itemId === iid)
+                            const p = planned.get(iid)
+                            const ex = exs.get(sets[0]!.exerciseId)
+                            return (
+                              <tr key={iid}>
+                                <td>{ex?.name ?? 'Slettet øvelse'}</td>
+                                <td className="n muted" data-label="Planlagt">{p ? `${p.sets} × ${p.reps} · ${p.load}` : '–'}</td>
+                                <td className="n" data-label="Faktisk">
+                                  {sets
+                                    .filter((s) => s.done)
+                                    .map((s) => (s.weight != null ? `${String(s.weight).replace('.', ',')}×${s.reps}` : `${s.reps}`))
+                                    .join('  ') || 'Ikke lavet'}
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <FeedbackBox logId={l.id} current={l.feedback?.text ?? ''} sentAt={l.feedback?.createdAt} />
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    </div>
+  )
+}
+
+function NutritionTab({ clientId }: { clientId: string }) {
+  const db = useDb()
+  const toast = useToast()
+  const existing = db.nutrition.find((n) => n.clientId === clientId)
+  const [p, setP] = useState<NutritionPlan>(existing ? structuredClone(existing) : emptyNutrition(clientId))
+  const num = (v: string) => (v === '' ? null : Number(v))
+  return (
+    <form
+      className="stack-lg"
+      onSubmit={(e) => {
+        e.preventDefault()
+        saveNutrition(p)
+        toast('Kostvejledningen er gemt og kan ses af kunden')
+      }}
+    >
+      <section className="panel stack">
+        <h3>Dagligt mål</h3>
+        <div className="fields">
+          {(
+            [
+              ['calories', 'Kalorier', 'kcal'],
+              ['protein', 'Protein', 'g'],
+              ['carbs', 'Kulhydrat', 'g'],
+              ['fat', 'Fedt', 'g'],
+            ] as const
+          ).map(([k, label, unit]) => (
+            <Field key={k} label={label} hint={unit}>
+              <input id={`nu-${k}`} type="number" min={0} inputMode="numeric" value={p[k] ?? ''} onChange={(e) => setP({ ...p, [k]: num(e.target.value) })} />
+            </Field>
+          ))}
+        </div>
+        {p.protein != null && p.carbs != null && p.fat != null && (
+          <p className="small muted">
+            Makroerne giver <span className="mono">{(p.protein * 4 + p.carbs * 4 + p.fat * 9).toLocaleString('da-DK')}</span> kcal.
+          </p>
+        )}
+      </section>
+      <section className="panel stack">
+        <Field label="Vejledning">
+          <textarea id="nu-guidance" rows={5} value={p.guidance} onChange={(e) => setP({ ...p, guidance: e.target.value })} placeholder="Fx: Spis protein til hvert måltid. Drik 2 liter vand om dagen." />
+        </Field>
+      </section>
+      <section className="panel stack">
+        <h3>Måltider</h3>
+        {p.meals.map((m, i) => (
+          <div key={m.id} className="fields" style={{ gridTemplateColumns: 'minmax(140px, 1fr) minmax(0, 3fr) auto', alignItems: 'end' }}>
+            <Field label="Måltid">
+              <input id={`meal-n-${m.id}`} value={m.name} onChange={(e) => setP({ ...p, meals: p.meals.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+            </Field>
+            <Field label="Forslag">
+              <input id={`meal-t-${m.id}`} value={m.text} onChange={(e) => setP({ ...p, meals: p.meals.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) })} />
+            </Field>
+            <button type="button" className="btn quiet sm" onClick={() => setP({ ...p, meals: p.meals.filter((_, j) => j !== i) })}>
+              Fjern
+            </button>
+          </div>
+        ))}
+        <div>
+          <button type="button" className="btn ghost sm" onClick={() => setP({ ...p, meals: [...p.meals, { id: uid('m'), name: '', text: '' }] })}>
+            Tilføj måltid
+          </button>
+        </div>
+      </section>
+      <div>
+        <button className="btn">Gem kostvejledning</button>
+      </div>
+    </form>
+  )
+}
+
+function GoalsTab({ clientId }: { clientId: string }) {
+  const db = useDb()
+  const goals = db.goals.filter((g) => g.clientId === clientId).sort((a, b) => Number(a.done) - Number(b.done) || a.deadline.localeCompare(b.deadline))
+  const [f, setF] = useState({ title: '', target: '', deadline: '' })
+  return (
+    <div className="stack-lg">
+      <form
+        className="panel stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!f.title.trim()) return
+          saveGoal({ clientId, title: f.title.trim(), target: f.target.trim(), deadline: f.deadline ? new Date(f.deadline).toISOString() : '', done: false })
+          setF({ title: '', target: '', deadline: '' })
+        }}
+      >
+        <h3>Nyt mål</h3>
+        <div className="fields">
+          <Field label="Mål">
+            <input id="goal-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Fx Bænkpres" />
+          </Field>
+          <Field label="Målepunkt">
+            <input id="goal-target" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Fx 60 kg × 5" />
+          </Field>
+          <Field label="Deadline">
+            <input id="goal-date" type="date" value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} />
+          </Field>
+        </div>
+        <div>
+          <button className="btn" disabled={!f.title.trim()}>
+            Tilføj mål
+          </button>
+        </div>
+      </form>
+      <section className="panel tight">
+        {goals.length === 0 ? (
+          <Empty>Ingen mål endnu.</Empty>
+        ) : (
+          <ul className="list">
+            {goals.map((g) => (
+              <li key={g.id}>
+                <GoalLine
+                  goal={g}
+                  right={
+                    <>
+                      <button className="btn ghost sm" onClick={() => toggleGoal(g.id)}>
+                        {g.done ? 'Sæt i gang igen' : 'Markér som nået'}
+                      </button>
+                      <ConfirmButton onConfirm={() => deleteGoal(g.id)} confirmText="Slet">
+                        Slet
+                      </ConfirmButton>
+                    </>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function NotesTab({ clientId }: { clientId: string }) {
+  const db = useDb()
+  const notes = db.notes.filter((n) => n.clientId === clientId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const [text, setText] = useState('')
+  const [shared, setShared] = useState(true)
+  return (
+    <div className="stack-lg">
+      <form
+        className="panel stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!text.trim()) return
+          addNote(clientId, text, shared)
+          setText('')
+        }}
+      >
+        <Field label="Ny note">
+          <textarea id="note-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Fx hvad I nåede i dag, og hvad kunden skal huske til næste gang" />
+        </Field>
+        <div className="row-between">
+          <label className="check">
+            <input id="note-shared" type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
+            <span>Vis noten for kunden</span>
+          </label>
+          <button className="btn" disabled={!text.trim()}>
+            Gem note
+          </button>
+        </div>
+      </form>
+      <section className="panel tight">
+        {notes.length === 0 ? (
+          <Empty>Ingen noter endnu.</Empty>
+        ) : (
+          <ul className="list">
+            {notes.map((n) => (
+              <li key={n.id} className="stack" style={{ gap: 8 }}>
+                <div className="row-between">
+                  <span className="small muted">{dateLong(n.createdAt)}</span>
+                  {n.shared ? <span className="pill accent">Kunden kan se den</span> : <span className="pill">Kun for dig</span>}
+                </div>
+                <p className="pre">{n.text}</p>
+                <div className="row">
+                  <button className="btn ghost sm" onClick={() => toggleNoteShared(n.id)}>
+                    {n.shared ? 'Skjul for kunden' : 'Vis for kunden'}
+                  </button>
+                  <ConfirmButton onConfirm={() => deleteNote(n.id)} confirmText="Slet note">
+                    Slet
+                  </ConfirmButton>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function MeetingsTab({ clientId }: { clientId: string }) {
+  const db = useDb()
+  const toast = useToast()
+  const [kind, setKind] = useState<BookingKind>('Træning')
+  const [slot, setSlot] = useState<string | null>(null)
+  const all = db.bookings.filter((b) => b.clientId === clientId).sort((a, b) => b.start.localeCompare(a.start))
+  const now = Date.now()
+  return (
+    <div className="grid-2">
+      <section className="panel tight">
+        <div className="panel-head">
+          <h3>Møder</h3>
+        </div>
+        {all.length === 0 ? (
+          <Empty>Ingen møder endnu.</Empty>
+        ) : (
+          <ul className="list">
+            {all.map((b) => {
+              const past = new Date(b.start).getTime() < now
+              return (
+                <li key={b.id} className="row-between">
+                  <span>
+                    <b>{dayLong(b.start)}</b> <span className="mono small">kl. {time(b.start)}</span>
+                    <span className="small muted" style={{ display: 'block' }}>{b.kind}</span>
+                    {b.note && <span className="booking-note">“{b.note}”</span>}
+                  </span>
+                  {b.status === 'aflyst' ? (
+                    <span className="pill danger">Aflyst</span>
+                  ) : past ? (
+                    <span className="pill">Afholdt</span>
+                  ) : (
+                    <ConfirmButton onConfirm={() => (cancelBooking(b.id), toast('Mødet er aflyst'))} confirmText="Aflys mødet">
+                      Aflys
+                    </ConfirmButton>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+      <section className="panel stack">
+        <h3>Book for kunden</h3>
+        <div className="toggle-group">
+          {(['Træning', 'Videokald', 'Opfølgning', 'Opstartsmøde'] as BookingKind[]).map((k) => (
+            <button key={k} type="button" className="toggle" aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {k}
+            </button>
+          ))}
+        </div>
+        <SlotPicker from={plusDays(0)} days={weeksAhead(db)} value={slot} onChange={setSlot} />
+        <div>
+          <button
+            className="btn"
+            disabled={!slot}
+            onClick={() => {
+              book(clientId, new Date(slot!), kind)
+              setSlot(null)
+              toast('Mødet er booket')
+            }}
+          >
+            Book tiden
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function FeedbackBox({ logId, current, sentAt }: { logId: string; current: string; sentAt?: string }) {
+  const toast = useToast()
+  const [text, setText] = useState(current)
+  const [edit, setEdit] = useState(!current)
+  if (!edit)
+    return (
+      <div className="feedback">
+        <div className="row-between">
+          <span className="label">Din feedback{sentAt ? ` · ${dateLong(sentAt)}` : ''}</span>
+          <button className="btn quiet sm" onClick={() => setEdit(true)}>Ret</button>
+        </div>
+        <p className="pre">{current}</p>
+      </div>
+    )
+  return (
+    <form
+      className="feedback stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!text.trim()) return
+        giveFeedback(logId, text)
+        setEdit(false)
+        toast('Feedback sendt til kunden')
+      }}
+    >
+      <label className="field">
+        <span>Feedback til kunden</span>
+        <textarea id={`fb-${logId}`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Fx flot arbejde, læg 2,5 kg på squat næste gang" />
+      </label>
+      <div className="row">
+        {['Flot arbejde, fortsæt sådan', 'Læg lidt vægt på næste gang', 'Husk at gå langsomt ned'].map((q) => (
+          <button key={q} type="button" className="toggle" onClick={() => setText(text ? `${text} ${q}.` : `${q}.`)}>
+            {q}
+          </button>
+        ))}
+      </div>
+      <div>
+        <button className="btn" disabled={!text.trim()}>
+          <Icon name="arrow-right" size={16} />
+          Send feedback
+        </button>
+      </div>
+    </form>
+  )
+}
