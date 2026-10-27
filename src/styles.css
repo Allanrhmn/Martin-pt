@@ -562,7 +562,7 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 .bubble.them { align-self: flex-start; border-bottom-left-radius: 6px; }
 .bubble time { display: block; font-size: 0.74rem; opacity: 0.7; margin-top: 3px; }
 .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); align-items: flex-end; }
-.composer textarea { min-height: 46px; max-height: 160px; border-radius: 23px; padding: 12px 16px; }
+.composer textarea { resize: none; min-height: 46px; max-height: 160px; border-radius: 23px; padding: 12px 16px; }
 .thread-btn { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 12px; align-items: center; width: 100%; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .thread-btn[aria-current='true'] { background: var(--accent-soft); }
 .thread-btn:hover { background: var(--surface-2); }
@@ -1241,3 +1241,17 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .quote-card .quotes { width: 100%; }
 .quote-card .quotes blockquote { font-size: clamp(1.6rem, 3vw, 2.4rem); max-width: none; }
 @media (max-width: 860px) { .duo { grid-template-columns: 1fr; } }
+
+/* Mål og delmål */
+.goal-card { overflow: hidden; }
+.goal-root { padding: 16px 20px; }
+.goal-root > .goal-line > .grow > b { font-size: 1.08rem; }
+.sub-goals { border-top: 1px solid var(--line); }
+.sub-goals > li { padding-left: 40px; position: relative; }
+.sub-goals > li::before { content: ""; position: absolute; left: 22px; top: 22px; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--muted); }
+.goal-progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.goal-bar { flex: 0 1 180px; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.goal-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s; }
+.goal-line { flex-wrap: wrap; row-gap: 8px; }
+.goal-draft { padding: 18px 20px; }
+.goal-draft blockquote { margin: 6px 0 12px; font-size: 1.05rem; white-space: pre-wrap; }

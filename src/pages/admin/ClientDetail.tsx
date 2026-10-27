@@ -23,10 +23,10 @@ import {
   unreadForTrainer,
   deleteClient,
 } from '../../data/api'
-import type { BookingKind, NutritionPlan } from '../../data/types'
+import type { BookingKind, Goal, NutritionPlan } from '../../data/types'
 import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, MG, Modal, Sparkline, Tabs, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
-import { VolumeChart, ChatThread, GoalLine, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
+import { VolumeChart, ChatThread, GoalTree, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, duration, relative, time, uid } from '../../lib/util'
 import { exerciseTrend, fmtKg, trendLabel, weeklySetsByGroup, weeklyVolume } from '../../lib/training'
 
@@ -524,65 +524,126 @@ function NutritionTab({ clientId }: { clientId: string }) {
   )
 }
 
+type GoalDraft = { id?: string; title: string; target: string; deadline: string; parentId: string; done: boolean }
+
 function GoalsTab({ clientId }: { clientId: string }) {
   const db = useDb()
-  const goals = db.goals.filter((g) => g.clientId === clientId).sort((a, b) => Number(a.done) - Number(b.done) || a.deadline.localeCompare(b.deadline))
-  const [f, setF] = useState({ title: '', target: '', deadline: '' })
+  const intake = db.intakes.find((x) => x.clientId === clientId)
+  const goals = db.goals.filter((g) => g.clientId === clientId)
+  const [edit, setEdit] = useState<GoalDraft | null>(null)
+  const blank = (parentId = '', title = ''): GoalDraft => ({ title, target: '', deadline: '', parentId, done: false })
+  const open = (g: Goal) => setEdit({ id: g.id, title: g.title, target: g.target, deadline: g.deadline.slice(0, 10), parentId: g.parentId ?? '', done: g.done })
   return (
     <div className="stack-lg">
+      {intake?.goalText && (
+        <section className="panel goal-draft">
+          <span className="small muted">Kundens udkast fra tilmeldingen</span>
+          <blockquote>“{intake.goalText}”</blockquote>
+          {intake.goals.length > 0 && <p className="small muted" style={{ marginBottom: 12 }}>{intake.goals.join(', ')}</p>}
+          <button className="btn ghost sm" onClick={() => setEdit(blank('', intake.goalText))}>
+            Brug som langsigtet mål
+          </button>
+        </section>
+      )}
+      <div className="row">
+        <button className="btn" onClick={() => setEdit(blank())}>
+          <Icon name="plus" size={18} />
+          Langsigtet mål
+        </button>
+      </div>
+      {goals.length === 0 ? (
+        <Empty icon="target">Ingen mål endnu. Lav et langsigtet mål og del det op i delmål.</Empty>
+      ) : (
+        <GoalTree
+          goals={goals}
+          actions={(g, isRoot) => (
+            <>
+              {isRoot && (
+                <button className="btn ghost sm" onClick={() => setEdit(blank(g.id))}>
+                  <Icon name="plus" size={16} />
+                  Delmål
+                </button>
+              )}
+              <button className="icon-btn sm" onClick={() => toggleGoal(g.id)} aria-label={g.done ? 'Sæt i gang igen' : 'Markér som nået'} title={g.done ? 'Sæt i gang igen' : 'Markér som nået'}>
+                <Icon name={g.done ? 'x' : 'check'} size={18} />
+              </button>
+              <button className="icon-btn sm" onClick={() => open(g)} aria-label="Ret mål" title="Ret">
+                <Icon name="edit" size={18} />
+              </button>
+            </>
+          )}
+        />
+      )}
+      {edit && <GoalModal clientId={clientId} draft={edit} goals={goals} onClose={() => setEdit(null)} />}
+    </div>
+  )
+}
+
+function GoalModal({ clientId, draft, goals, onClose }: { clientId: string; draft: GoalDraft; goals: Goal[]; onClose: () => void }) {
+  const [f, setF] = useState(draft)
+  const hasKids = !!f.id && goals.some((g) => g.parentId === f.id)
+  const roots = goals.filter((g) => !g.parentId && g.id !== f.id)
+  const isSub = !!f.parentId
+  const save = () => {
+    if (!f.title.trim()) return
+    saveGoal({
+      id: f.id,
+      clientId,
+      title: f.title.trim(),
+      target: f.target.trim(),
+      deadline: f.deadline ? new Date(f.deadline).toISOString() : '',
+      done: f.done,
+      parentId: f.parentId || undefined,
+    })
+    onClose()
+  }
+  return (
+    <Modal
+      title={f.id ? 'Ret mål' : isSub ? 'Nyt delmål' : 'Nyt langsigtet mål'}
+      onClose={onClose}
+      footer={
+        <>
+          {f.id && (
+            <ConfirmButton onConfirm={() => (deleteGoal(f.id!), onClose())} confirmText={hasKids ? 'Slet med delmål' : 'Slet'}>
+              Slet
+            </ConfirmButton>
+          )}
+          <span className="grow" />
+          <button className="btn ghost" onClick={onClose}>Fortryd</button>
+          <button className="btn" onClick={save} disabled={!f.title.trim()}>Gem</button>
+        </>
+      }
+    >
       <form
-        className="panel stack"
+        className="stack"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!f.title.trim()) return
-          saveGoal({ clientId, title: f.title.trim(), target: f.target.trim(), deadline: f.deadline ? new Date(f.deadline).toISOString() : '', done: false })
-          setF({ title: '', target: '', deadline: '' })
+          save()
         }}
       >
-        <h3>Nyt mål</h3>
+        <Field label="Mål">
+          <textarea id="goal-title" rows={2} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={isSub ? 'Fx Squat 60 kg × 5' : 'Fx Løbe 5 km uden pause'} autoFocus />
+        </Field>
         <div className="fields">
-          <Field label="Mål">
-            <input id="goal-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Fx Bænkpres" />
-          </Field>
-          <Field label="Målepunkt">
+          <Field label="Målepunkt" hint="valgfrit">
             <input id="goal-target" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Fx 60 kg × 5" />
           </Field>
-          <Field label="Deadline">
+          <Field label="Deadline" hint="valgfrit">
             <input id="goal-date" type="date" value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} />
           </Field>
         </div>
-        <div>
-          <button className="btn" disabled={!f.title.trim()}>
-            Tilføj mål
-          </button>
-        </div>
-      </form>
-      <section className="panel tight">
-        {goals.length === 0 ? (
-          <Empty>Ingen mål endnu.</Empty>
-        ) : (
-          <ul className="list">
-            {goals.map((g) => (
-              <li key={g.id}>
-                <GoalLine
-                  goal={g}
-                  right={
-                    <>
-                      <button className="btn ghost sm" onClick={() => toggleGoal(g.id)}>
-                        {g.done ? 'Sæt i gang igen' : 'Markér som nået'}
-                      </button>
-                      <ConfirmButton onConfirm={() => deleteGoal(g.id)} confirmText="Slet">
-                        Slet
-                      </ConfirmButton>
-                    </>
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+        {!hasKids && roots.length > 0 && (
+          <Field label="Hører under">
+            <select id="goal-parent" value={f.parentId} onChange={(e) => setF({ ...f, parentId: e.target.value })}>
+              <option value="">Intet. Det er et langsigtet mål</option>
+              {roots.map((r) => (
+                <option key={r.id} value={r.id}>{r.title}</option>
+              ))}
+            </select>
+          </Field>
         )}
-      </section>
-    </div>
+      </form>
+    </Modal>
   )
 }
 

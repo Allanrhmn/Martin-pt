@@ -165,7 +165,7 @@ export function toggleGoal(id: string) {
 }
 export function deleteGoal(id: string) {
   update((d) => {
-    d.goals = d.goals.filter((x) => x.id !== id)
+    d.goals = d.goals.filter((x) => x.id !== id && x.parentId !== id)
   })
 }
 

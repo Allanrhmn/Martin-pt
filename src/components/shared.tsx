@@ -14,10 +14,7 @@ import { ExerciseArt, ExerciseInfo } from './exercise'
 export function VideoCallButton({ clientId, me, className = 'btn ghost sm', label = 'Videokald' }: { clientId: string; me: Role; className?: string; label?: string }) {
   const db = useDb()
   const link = db.trainer.videoLink
-  if (!link)
-    return me === 'trainer' ? (
-      <span className="small muted">Tilføj dit videolink under Min profil</span>
-    ) : null
+  if (!link) return null
   return (
     <a className={className} href={link} target="_blank" rel="noreferrer" onClick={() => startVideoCall(clientId, me)}>
       <Icon name="video" size={18} />
@@ -49,6 +46,7 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
   const msgs = db.messages.filter((m) => m.clientId === clientId).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const [text, setText] = useState('')
   const end = useRef<HTMLDivElement>(null)
+  const ta = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
     markRead(clientId, me)
   }, [clientId, me, msgs.length])
@@ -57,8 +55,9 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
   }, [msgs.length, clientId])
   const send = () => {
     if (!text.trim()) return
-    sendMessage(clientId, me, text)
+    sendMessage(clientId, me, text.trim())
     setText('')
+    if (ta.current) ta.current.style.height = ''
   }
   return (
     <div className="chat-pane">
@@ -84,13 +83,20 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
         }}
       >
         <textarea
+          ref={ta}
           id={`chat-${clientId}`}
           value={text}
           rows={1}
           placeholder={placeholder ?? 'Skriv en besked'}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value)
+            const el = e.target
+            el.style.height = 'auto'
+            el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+          }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+            // Enter giver ny linje. Ctrl/Cmd + Enter sender.
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
               e.preventDefault()
               send()
             }
@@ -261,21 +267,61 @@ export function NutritionView({ plan }: { plan: NutritionPlan }) {
 
 // ---------- Mål ----------
 
-export function GoalLine({ goal, right }: { goal: Goal; right?: React.ReactNode }) {
+export function GoalLine({ goal, right, progress }: { goal: Goal; right?: React.ReactNode; progress?: [number, number] }) {
   return (
-    <div className="row-between">
-      <div className="grow">
+    <div className="row-between goal-line">
+      <div className="grow" style={{ minWidth: 0 }}>
         <b style={{ textDecoration: goal.done ? 'line-through' : undefined, color: goal.done ? 'var(--muted)' : undefined }}>{goal.title}</b>
-        <p className="small muted">
-          {goal.target && <span className="mono">{goal.target}</span>}
-          {goal.target && goal.deadline && ' · '}
-          {goal.deadline && `senest ${dateLong(goal.deadline)}`}
-        </p>
+        {(goal.target || goal.deadline) && (
+          <p className="small muted">
+            {goal.target && <span className="mono">{goal.target}</span>}
+            {goal.target && goal.deadline && ' · '}
+            {goal.deadline && `senest ${dateLong(goal.deadline)}`}
+          </p>
+        )}
+        {progress && progress[1] > 0 && (
+          <div className="goal-progress">
+            <span className="goal-bar"><i style={{ width: `${(progress[0] / progress[1]) * 100}%` }} /></span>
+            <span className="small muted">{progress[0]} af {progress[1]} delmål nået</span>
+          </div>
+        )}
       </div>
       <div className="row">
         {goal.done ? <span className="pill ok">Nået</span> : <span className="pill">I gang</span>}
         {right}
       </div>
+    </div>
+  )
+}
+
+const goalOrder = (a: Goal, b: Goal) =>
+  Number(a.done) - Number(b.done) || (a.deadline || '9').localeCompare(b.deadline || '9') || a.createdAt.localeCompare(b.createdAt)
+
+/** Langsigtede mål med deres delmål nedenunder */
+export function GoalTree({ goals, actions }: { goals: Goal[]; actions?: (g: Goal, isRoot: boolean) => React.ReactNode }) {
+  const ids = new Set(goals.map((g) => g.id))
+  const roots = goals.filter((g) => !g.parentId || !ids.has(g.parentId)).sort(goalOrder)
+  return (
+    <div className="stack">
+      {roots.map((r) => {
+        const kids = goals.filter((g) => g.parentId === r.id).sort(goalOrder)
+        return (
+          <section key={r.id} className="panel tight goal-card">
+            <div className="goal-root">
+              <GoalLine goal={r} right={actions?.(r, true)} progress={[kids.filter((k) => k.done).length, kids.length]} />
+            </div>
+            {kids.length > 0 && (
+              <ul className="list sub-goals">
+                {kids.map((k) => (
+                  <li key={k.id}>
+                    <GoalLine goal={k} right={actions?.(k, false)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )
+      })}
     </div>
   )
 }

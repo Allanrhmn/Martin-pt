@@ -137,6 +137,8 @@ export interface Goal {
   deadline: string
   done: boolean
   createdAt: string
+  /** Sat på delmål: id for det langsigtede mål, delmålet hører under */
+  parentId?: string
 }
 
 export interface Note {

@@ -7,7 +7,7 @@ import { site } from '../../config'
 import { PageHead, Shell } from '../../components/Shell'
 import { ActivityRings, Avatar, ConfirmButton, CopyText, Empty, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
-import { VolumeChart, ChatThread, GoalLine, NutritionView, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
+import { VolumeChart, ChatThread, GoalLine, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, relative, startOfDay, time, duration } from '../../lib/util'
 import { estimatedMinutes, fmtKg, personalRecords, weekStreak, weeklyVolume } from '../../lib/training'
 import { bg, dayPhoto, photos } from '../../lib/images'
@@ -90,7 +90,8 @@ function Overview({ me }: { me: Profile }) {
   const draft = db.logs.find((l) => l.clientId === me.id && !l.finishedAt)
   const unread = unreadForClient(db, me.id)
   const note = db.notes.filter((n) => n.clientId === me.id && n.shared).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
-  const goals = db.goals.filter((g) => g.clientId === me.id && !g.done)
+  const allGoals = db.goals.filter((g) => g.clientId === me.id)
+  const goals = allGoals.filter((g) => !g.done && !g.parentId)
   const done = db.logs.filter((l) => l.clientId === me.id && l.finishedAt)
   const streak = weekStreak(db.logs, me.id)
   const lastFb = done.filter((l) => l.feedback).sort((a, b) => b.feedback!.createdAt.localeCompare(a.feedback!.createdAt))[0]
@@ -285,7 +286,7 @@ function Overview({ me }: { me: Profile }) {
                 <ul className="list">
                   {goals.slice(0, 3).map((g) => (
                     <li key={g.id}>
-                      <GoalLine goal={g} />
+                      <GoalLine goal={g} progress={[allGoals.filter((k) => k.parentId === g.id && k.done).length, allGoals.filter((k) => k.parentId === g.id).length]} />
                     </li>
                   ))}
                 </ul>
@@ -371,23 +372,17 @@ function MyNutrition({ me }: { me: Profile }) {
 
 function MyGoals({ me }: { me: Profile }) {
   const db = useDb()
-  const goals = db.goals.filter((g) => g.clientId === me.id).sort((a, b) => Number(a.done) - Number(b.done) || a.deadline.localeCompare(b.deadline))
+  const goals = db.goals.filter((g) => g.clientId === me.id)
   return (
     <>
       <PageHead title="Mål" />
-      <section className="panel tight">
-        {goals.length === 0 ? (
+      {goals.length === 0 ? (
+        <section className="panel tight">
           <Empty>Ingen mål endnu.</Empty>
-        ) : (
-          <ul className="list">
-            {goals.map((g) => (
-              <li key={g.id}>
-                <GoalLine goal={g} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        </section>
+      ) : (
+        <GoalTree goals={goals} />
+      )}
     </>
   )
 }
