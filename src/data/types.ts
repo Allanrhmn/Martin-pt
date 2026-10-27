@@ -232,6 +232,39 @@ export interface Settings {
   minNoticeHours: number
 }
 
+export interface PricePackage {
+  id: string
+  name: string
+  /** Kroner pr. måned inkl. moms */
+  price: number | null
+  description: string
+  features: string[]
+  active: boolean
+}
+
+export interface Pricing {
+  /** Vis pakker og priser på den offentlige side */
+  showOnSite: boolean
+  /** Kunder kan betale i appen (kræver at Stripe er sat op) */
+  paymentsEnabled: boolean
+  packages: PricePackage[]
+}
+
+/** Kundens betaling. Skrives kun af serveren, når Stripe melder en betaling. */
+export interface Subscription {
+  clientId: string
+  /** Stripe-status: active, past_due, canceled osv. "paid" = én måned betalt uden abonnement */
+  status: string
+  mode: 'subscription' | 'payment' | null
+  packageId: string | null
+  packageName: string | null
+  /** Øre */
+  amount: number | null
+  currentPeriodEnd: string | null
+  cancelAtPeriodEnd: boolean
+  hasCustomer: boolean
+}
+
 export interface Db {
   version: number
   profiles: Profile[]
@@ -247,6 +280,8 @@ export interface Db {
   logs: WorkoutLog[]
   trainer: TrainerProfile
   settings: Settings
+  pricing: Pricing
+  subscriptions: Subscription[]
   /** Optagne tider fra alle kunder (uden navne), så man ikke kan dobbeltbooke */
   busy: { start: string; minutes: number }[]
 }

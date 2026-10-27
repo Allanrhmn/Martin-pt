@@ -42,11 +42,12 @@ export function Privacy() {
       <p>Kun du og {site.trainerName}. Vi sælger eller deler ikke dine oplysninger. Vi bruger disse tjenester:</p>
       <ul>
         <li>Supabase: database og login. Data ligger på servere i EU (Irland).</li>
+        <li>Stripe: betaling. Stripe behandler dine kortoplysninger, og vi gemmer kun, hvilken pakke du har, og om den er betalt.</li>
         <li>Vercel: drift af hjemmesiden. Eventuel overførsel til USA sker på grundlag af EU-Kommissionens standardkontraktbestemmelser eller EU-US Data Privacy Framework.</li>
       </ul>
 
       <h2>Hvor længe</h2>
-      <p>Så længe du er kunde. Når forløbet er slut, sletter vi dine oplysninger senest 12 måneder efter din sidste aktivitet. Du kan selv slette din profil med det samme.</p>
+      <p>Så længe du er kunde. Når forløbet er slut, sletter vi dine oplysninger senest 12 måneder efter din sidste aktivitet. Du kan selv slette din profil med det samme. Kvitteringer for betalinger gemmes i 5 år, fordi bogføringsloven kræver det.</p>
 
       <h2>Dine rettigheder</h2>
       <p>
@@ -98,7 +99,12 @@ export function Terms() {
       <p>Personlig træning med træningsprogram, opfølgning, kostvejledning og adgang til appen. Indholdet og antallet af træninger aftales ved opstartsmødet.</p>
 
       <h2>Pris og betaling</h2>
-      <p>Prisen aftales, før forløbet starter, og er inklusive moms, hvis {site.businessName} er momsregistreret. Betaling sker forud for hver periode eller hvert klippekort, medmindre andet er aftalt skriftligt.</p>
+      <p>Priserne står på siden og er inklusive moms, hvis {site.businessName} er momsregistreret. Du betaler forud for hver måned.</p>
+      <ul>
+        <li>Med abonnement trækkes beløbet automatisk fra dit kort hver måned, indtil du opsiger.</li>
+        <li>Du kan også betale én måned ad gangen med kort eller MobilePay. Så fortsætter betalingen ikke af sig selv.</li>
+        <li>Betalingen håndteres af Stripe. Vi ser og gemmer ikke dine kortoplysninger.</li>
+      </ul>
 
       <h2>Booking og afbud</h2>
       <ul>
@@ -122,7 +128,7 @@ export function Terms() {
       </ul>
 
       <h2>Opsigelse</h2>
-      <p>Begge parter kan opsige et løbende forløb med 14 dages varsel. Forudbetalte træninger, der ikke er brugt, refunderes efter reglerne under fortrydelse og refusion.</p>
+      <p>Du kan opsige dit abonnement når som helst under “Betaling” i appen. Det stopper ved udgangen af den måned, du har betalt for. {site.trainerName} kan opsige aftalen med 14 dages varsel og betaler i så fald forudbetalte, ubrugte træninger tilbage.</p>
 
       <h2>Persondata</h2>
       <p>
@@ -157,7 +163,7 @@ export function Refund() {
 
       <h2>Efter de 14 dage</h2>
       <ul>
-        <li>Forudbetalte træninger, du ikke har brugt, refunderes, hvis du opsiger forløbet med 14 dages varsel.</li>
+        <li>Opsiger du dit abonnement, stopper det ved udgangen af den betalte måned. Den igangværende måned refunderes ikke.</li>
         <li>Kan du ikke træne på grund af sygdom eller skade, kan forløbet sættes på pause.</li>
         <li>Brugte træninger og afbud under 24 timer refunderes ikke.</li>
       </ul>

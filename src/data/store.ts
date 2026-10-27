@@ -3,8 +3,8 @@
 // og de rækker, der er ændret, sendes til Supabase lidt efter.
 // Ændringer fra andre (fx en ny besked) kommer ind via Realtime.
 import { useSyncExternalStore } from 'react'
-import type { Db, Profile } from './types'
-import { DEFAULT_AVAILABILITY, DEFAULT_SETTINGS, DEFAULT_TRAINER, libraryExercises } from './defaults'
+import type { Db, Profile, Subscription } from './types'
+import { DEFAULT_AVAILABILITY, DEFAULT_PRICING, DEFAULT_SETTINGS, DEFAULT_TRAINER, libraryExercises } from './defaults'
 import { supabase } from '../lib/supabase'
 
 type DocKey = 'intakes' | 'exercises' | 'programs' | 'nutrition' | 'goals' | 'notes' | 'bookings' | 'messages' | 'logs'
@@ -22,7 +22,7 @@ const DOCS: { key: DocKey; table: string; id: (x: any) => string }[] = [
   { key: 'messages', table: 'messages', id: (x) => x.id },
   { key: 'logs', table: 'logs', id: (x) => x.id },
 ]
-const CONFIG = ['trainer', 'settings', 'availability'] as const
+const CONFIG = ['trainer', 'settings', 'availability', 'pricing'] as const
 
 function emptyDb(): Db {
   return {
@@ -40,6 +40,8 @@ function emptyDb(): Db {
     logs: [],
     trainer: DEFAULT_TRAINER,
     settings: DEFAULT_SETTINGS,
+    pricing: DEFAULT_PRICING,
+    subscriptions: [],
     busy: [],
   }
 }
@@ -170,6 +172,18 @@ export function removeClientLocal(id: string) {
 
 // ---------- Læsning ----------
 
+const toSub = (r: any): Subscription => ({
+  clientId: r.client_id,
+  status: r.status,
+  mode: r.mode ?? null,
+  packageId: r.package_id ?? null,
+  packageName: r.package_name ?? null,
+  amount: r.amount ?? null,
+  currentPeriodEnd: r.current_period_end ?? null,
+  cancelAtPeriodEnd: !!r.cancel_at_period_end,
+  hasCustomer: !!r.stripe_customer_id,
+})
+
 const toProfile = (r: any): Profile => ({ id: r.id, role: r.role, name: r.name, email: r.email, phone: r.phone, photo: r.photo ?? undefined, createdAt: r.created_at })
 
 function mergeExercises(rows: any[]) {
@@ -200,10 +214,12 @@ async function loadAll() {
     supabase.from('profiles').select('*'),
     ...DOCS.map((d) => supabase.from(d.table).select('id,data')),
   ])
+  const subs = await supabase.from('subscriptions').select('*')
   const err = results.find((r) => r.error)?.error
   if (err) reportError('Kunne ikke hente dine data. Prøv at genindlæse siden.')
   const next: Db = { ...db }
   next.profiles = ((results[0].data as any[]) ?? []).map(toProfile)
+  next.subscriptions = ((subs.data as any[]) ?? []).map(toSub)
   DOCS.forEach((d, i) => {
     const rows = (results[i + 1].data as any[]) ?? []
     ;(next as any)[d.key] = d.key === 'exercises' ? mergeExercises(rows) : rows.map((r) => r.data)
@@ -216,11 +232,19 @@ async function loadAll() {
 let channel: ReturnType<typeof supabase.channel> | null = null
 
 function applyChange(table: string, ev: string, row: any, oldRow: any) {
-  const id = (row?.id ?? oldRow?.id) as string
+  const id = (row?.id ?? row?.client_id ?? oldRow?.id ?? oldRow?.client_id) as string
   if (!id) return
   const last = recent.get(`${table}:${id}`) ?? 0
   if (Date.now() - last < 4000 || queue.has(`${table}:${id}`)) return
   const next: Db = { ...db }
+  if (table === 'subscriptions') {
+    const cid = (row?.client_id ?? oldRow?.client_id) as string
+    next.subscriptions = db.subscriptions.filter((s) => s.clientId !== cid)
+    if (ev !== 'DELETE') next.subscriptions.push(toSub(row))
+    db = next
+    emit()
+    return
+  }
   if (table === 'profiles') {
     next.profiles = ev === 'DELETE' ? db.profiles.filter((p) => p.id !== id) : [...db.profiles.filter((p) => p.id !== id), toProfile(row)]
   } else if (table === 'app_config') {
@@ -264,10 +288,17 @@ async function onUser(id: string | null) {
   } else {
     channel?.unsubscribe()
     channel = null
-    const keep = { trainer: db.trainer, settings: db.settings, availability: db.availability, busy: db.busy }
+    const keep = { trainer: db.trainer, settings: db.settings, availability: db.availability, pricing: db.pricing, busy: db.busy }
     db = { ...emptyDb(), ...keep }
   }
   status = 'ready'
+  emit()
+}
+
+/** Hent kundens betaling igen, fx efter retur fra Stripe */
+export async function refreshSubscriptions() {
+  const { data } = await supabase.from('subscriptions').select('*')
+  db = { ...db, subscriptions: ((data as any[]) ?? []).map(toSub) }
   emit()
 }
 

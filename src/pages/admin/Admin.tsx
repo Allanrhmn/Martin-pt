@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { readinessScore, activeProgram, attentionList, cancelBooking, clients, saveAvailability, unreadForTrainer, upcoming } from '../../data/api'
+import { payState, readinessScore, activeProgram, attentionList, cancelBooking, clients, saveAvailability, unreadForTrainer, upcoming } from '../../data/api'
 import type { AvailabilityWindow, Profile, Settings } from '../../data/types'
 import { PageHead, Shell } from '../../components/Shell'
 import { Avatar, ConfirmButton, Empty, Field, NumInput, ReadinessChip, useToast } from '../../components/ui'
@@ -11,6 +11,7 @@ import { dayLong, daysAgo, relative, startOfDay, time, uid } from '../../lib/uti
 import { ClientDetail, DeleteClientButton } from './ClientDetail'
 import { ExerciseLibrary, ProgramEditorPage, TemplateList } from './Library'
 import { MyProfile } from './MyProfile'
+import { PricingPage } from './Pricing'
 import { AboutContent } from '../public/Public'
 
 export function AdminApp({ me }: { me: Profile }) {
@@ -25,6 +26,7 @@ export function AdminApp({ me }: { me: Profile }) {
     { path: 'beskeder', label: 'Beskeder', icon: 'chat', count: unread, primary: true },
     { path: 'programmer', label: 'Programmer', icon: 'clipboard' },
     { path: 'ovelser', label: 'Øvelser', icon: 'dumbbell' },
+    { path: 'priser', label: 'Priser', icon: 'card' },
     { path: 'profil', label: 'Min profil', icon: 'user' },
   ]
   return (
@@ -33,6 +35,7 @@ export function AdminApp({ me }: { me: Profile }) {
       {section === 'kunder' && (parts[2] ? <ClientDetail clientId={parts[2]} /> : <ClientList />)}
       {section === 'programmer' && (parts[2] ? <ProgramEditorPage programId={parts[2]} /> : <TemplateList />)}
       {section === 'ovelser' && <ExerciseLibrary />}
+      {section === 'priser' && <PricingPage />}
       {section === 'kalender' && <Calendar />}
       {section === 'beskeder' && <Messages />}
       {section === 'profil' && (parts[2] === 'vis' ? <><PageHead title="Sådan ser kunderne din side" back={{ label: 'Min profil', onClick: () => nav('admin/profil') }} /><AboutContent /></> : <MyProfile />)}
@@ -179,6 +182,10 @@ function ClientList() {
                   <div className="row" style={{ gap: 6 }}>
                     {isNew && <span className="pill accent">Ny kunde</span>}
                     {!prog && <span className="pill warn">Mangler program</span>}
+                    {db.pricing.paymentsEnabled && (() => {
+                      const st = payState(db.subscriptions.find((s) => s.clientId === c.id))
+                      return <span className={`pill ${st.tone}`}>{st.label}</span>
+                    })()}
                     {next && <span className="pill"><Icon name="calendar" size={13} />{relative(next.start)}</span>}
                     {lastLog && <span className="pill"><Icon name="dumbbell" size={13} />Sidste pas {relative(lastLog.startedAt).replace(/ kl\. .*/, '')}</span>}
                     {lastLog?.readiness && <ReadinessChip score={readinessScore(lastLog.readiness)} />}

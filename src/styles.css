@@ -1255,3 +1255,12 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .goal-line { flex-wrap: wrap; row-gap: 8px; }
 .goal-draft { padding: 18px 20px; }
 .goal-draft blockquote { margin: 6px 0 12px; font-size: 1.05rem; white-space: pre-wrap; }
+
+/* Priser */
+.price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.price-card { display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 22px; }
+.price-card h3 { margin: 0; }
+.price-card .price { margin: 0; }
+.price-card .price b { font-family: var(--display, inherit); font-size: 2rem; line-height: 1; }
+.price-card .checks { margin: 4px 0 6px; }
+.pkg-edit h3 { margin: 0; }

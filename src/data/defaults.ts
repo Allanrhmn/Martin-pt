@@ -1,6 +1,6 @@
 // Startværdier, før Martin selv har rettet noget.
 import { LIBRARY } from './exercises.generated'
-import type { AvailabilityWindow, Exercise, Settings, TrainerProfile } from './types'
+import type { AvailabilityWindow, Exercise, Settings, TrainerProfile, Pricing } from './types'
 
 // Martins egne teknik-noter til de øvelser, der bruges i eksempelprogrammerne
 export const NOTES: Record<string, string> = {
@@ -54,4 +54,5 @@ export const DEFAULT_TRAINER: TrainerProfile = {
       videoLink: '',
     }
 
+export const DEFAULT_PRICING: Pricing = { showOnSite: false, paymentsEnabled: false, packages: [] }
 export const DEFAULT_SETTINGS: Settings = { slotMinutes: 60, bookAheadWeeks: 4, minNoticeHours: 12 }

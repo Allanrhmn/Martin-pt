@@ -52,7 +52,7 @@ end $$;
 
 -- Trænerprofil, indstillinger og faste tider. Kan læses af alle (også besøgende).
 create table public.app_config (
-  id text primary key check (id in ('trainer', 'settings', 'availability')),
+  id text primary key check (id in ('trainer', 'settings', 'availability', 'pricing')),
   data jsonb not null,
   updated_at timestamptz not null default now()
 );
@@ -193,3 +193,6 @@ grant execute on function public.delete_client(uuid) to authenticated;
 alter publication supabase_realtime add table
   public.profiles, public.intakes, public.exercises, public.programs, public.nutrition,
   public.goals, public.notes, public.bookings, public.messages, public.logs, public.app_config;
+
+-- ---------- Betaling ----------
+-- Se supabase/payments.sql (tabellen subscriptions) og supabase/functions.

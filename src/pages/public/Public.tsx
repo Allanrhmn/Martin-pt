@@ -12,6 +12,7 @@ import {
 import {
   createTrainer,
   hasTrainer,
+  kr,
   login,
   sendPasswordReset,
   signup,
@@ -333,6 +334,7 @@ function Offers() {
             </article>
           ))}
         </div>
+        <Prices />
         <div className="offer-cta glass">
           <p>Udfyld et kort skema, og book et opstartsmøde med mig.</p>
           <button className="btn lg" onClick={() => nav("tilmeld")}>
@@ -341,6 +343,40 @@ function Offers() {
           </button>
         </div>
       </div>
+    </section>
+  );
+}
+
+/** Pakker og priser, når Martin har slået dem til under "Priser" */
+function Prices() {
+  const db = useDb();
+  const pkgs = db.pricing.packages.filter((p) => p.active && p.name && p.price);
+  if (!db.pricing.showOnSite || pkgs.length === 0) return null;
+  return (
+    <section className="stack" id="priser">
+      <h2>Priser</h2>
+      <div className="price-grid">
+        {pkgs.map((p) => (
+          <article key={p.id} className="price-card glass reveal">
+            <h3>{p.name}</h3>
+            <p className="price">
+              <b>{kr(p.price!)}</b> <span className="muted">/ md.</span>
+            </p>
+            {p.description && <p className="muted">{p.description}</p>}
+            {p.features.length > 0 && (
+              <ul className="checks">
+                {p.features.map((x) => (
+                  <li key={x}>
+                    <Icon name="check" size={16} />
+                    <span>{x}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        ))}
+      </div>
+      <p className="small muted">Priserne er inkl. moms.</p>
     </section>
   );
 }

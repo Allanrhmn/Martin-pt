@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { activeProgram, book, deleteMyAccount, cancelBooking, exerciseMap, startFreeWorkout, markFeedbackRead, startWorkout, unreadFeedback, unreadForClient, upcoming } from '../../data/api'
+import { activeProgram, billing, isPaid, kr, refreshSubscriptions, book, deleteMyAccount, cancelBooking, exerciseMap, startFreeWorkout, markFeedbackRead, startWorkout, unreadFeedback, unreadForClient, upcoming } from '../../data/api'
 import type { BookingKind, Db, Profile } from '../../data/types'
 import { site } from '../../config'
 import { PageHead, Shell } from '../../components/Shell'
@@ -30,6 +30,7 @@ export function ClientApp({ me }: { me: Profile }) {
     { path: 'noter', label: 'Noter', icon: 'note' },
     { path: 'kontakt', label: 'Kontakt', icon: 'mail' },
   ]
+  if (db.pricing.paymentsEnabled || db.subscriptions.some((s) => s.clientId === me.id)) items.splice(items.length - 1, 0, { path: 'betaling', label: 'Betaling', icon: 'card' })
   return (
     <Shell me={me} items={items} base="kunde">
       {section === '' && <Overview me={me} />}
@@ -41,6 +42,7 @@ export function ClientApp({ me }: { me: Profile }) {
       {section === 'maal' && <MyGoals me={me} />}
       {section === 'noter' && <MyNotes me={me} />}
       {section === 'book' && <Booking me={me} />}
+      {section === 'betaling' && <Payment me={me} />}
       {section === 'beskeder' && (
         <>
           <PageHead title="Beskeder" />
@@ -366,6 +368,109 @@ function MyNutrition({ me }: { me: Profile }) {
       <PageHead title="Kostvejledning" />
       <div className="food-banner" style={{ ...bg(photos.food[1]!), marginBottom: 20 }} role="img" aria-label="Skål med grøntsager, kikærter og avocado" />
       {plan ? <NutritionView plan={plan} /> : <Empty>Ingen kostvejledning endnu.</Empty>}
+    </>
+  )
+}
+
+function Payment({ me }: { me: Profile }) {
+  const db = useDb()
+  const sub = db.subscriptions.find((s) => s.clientId === me.id)
+  const pkgs = db.pricing.packages.filter((p) => p.active && p.name && p.price)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [err, setErr] = useState('')
+  const back = new URLSearchParams(location.search).get('status') === 'ok'
+  const paid = isPaid(sub)
+  const failed = !!sub && ['past_due', 'unpaid', 'incomplete'].includes(sub.status)
+  const recurring = !!sub && sub.mode === 'subscription' && ['active', 'trialing', 'past_due', 'unpaid'].includes(sub.status)
+
+  // Stripe melder betalingen et øjeblik efter, at kunden er sendt tilbage
+  useEffect(() => {
+    if (!back || paid) return
+    const t = window.setInterval(() => void refreshSubscriptions(), 2500)
+    const stop = window.setTimeout(() => window.clearInterval(t), 30000)
+    return () => (window.clearInterval(t), window.clearTimeout(stop))
+  }, [back, paid])
+
+  async function go(key: string, body: Record<string, unknown>) {
+    setBusy(key)
+    setErr('')
+    const r = await billing(body)
+    if (r.ok) location.href = r.data.url
+    else (setErr(r.error), setBusy(null))
+  }
+
+  return (
+    <>
+      <PageHead title="Betaling" />
+      <div className="stack-lg">
+        {back && !paid && <p className="notice info"><Icon name="clock" size={20} className="ico" /><span>Tak. Vi venter på besked fra betalingen. Det tager normalt kun et øjeblik.</span></p>}
+        {err && <p className="notice"><Icon name="alert" size={20} className="ico" /><span>{err}</span></p>}
+
+        {sub && (paid || failed) && (
+          <section className="panel stack">
+            <div className="row-between">
+              <div>
+                <span className="small muted">{sub.mode === 'subscription' ? 'Abonnement' : 'Betalt'}</span>
+                <h2 style={{ margin: '2px 0 0' }}>{sub.packageName ?? 'Din pakke'}</h2>
+              </div>
+              <span className={`pill ${paid ? 'ok' : 'danger'}`}>{paid ? 'Betalt' : 'Betaling fejlet'}</span>
+            </div>
+            <p className="muted">
+              {sub.amount != null && `${kr(sub.amount / 100)}${sub.mode === 'subscription' ? ' om måneden' : ''}. `}
+              {failed
+                ? 'Den seneste betaling gik ikke igennem. Tjek dit kort.'
+                : sub.currentPeriodEnd &&
+                  (sub.mode === 'subscription' && !sub.cancelAtPeriodEnd
+                    ? `Næste betaling ${dateLong(sub.currentPeriodEnd)}.`
+                    : `Betalt til og med ${dateLong(sub.currentPeriodEnd)}.`)}
+            </p>
+            {sub.hasCustomer && (recurring || sub.mode === 'payment') && (
+              <div>
+                <button className="btn ghost" disabled={!!busy} onClick={() => go('portal', { action: 'portal' })}>
+                  {busy === 'portal' ? 'Åbner …' : recurring ? 'Skift kort eller opsig' : 'Se kvitteringer'}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {!recurring && db.pricing.paymentsEnabled && (
+          pkgs.length === 0 ? (
+            <Empty icon="card">{site.trainerName} har ikke lagt priser ind endnu.</Empty>
+          ) : (
+            <div className="price-grid">
+              {pkgs.map((p) => (
+                <article key={p.id} className="price-card glass">
+                  <h3>{p.name}</h3>
+                  <p className="price"><b>{kr(p.price!)}</b> <span className="muted">/ md.</span></p>
+                  {p.description && <p className="muted">{p.description}</p>}
+                  {p.features.length > 0 && (
+                    <ul className="checks">
+                      {p.features.map((x) => (
+                        <li key={x}><Icon name="check" size={16} /><span>{x}</span></li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="stack" style={{ gap: 8, marginTop: 'auto' }}>
+                    <button className="btn" disabled={!!busy} onClick={() => go(`sub-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'subscription' })}>
+                      {busy === `sub-${p.id}` ? 'Åbner …' : 'Betal hver måned'}
+                    </button>
+                    <button className="btn ghost" disabled={!!busy} onClick={() => go(`once-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'once' })}>
+                      {busy === `once-${p.id}` ? 'Åbner …' : paid ? 'Betal én måned mere' : 'Betal én måned'}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )
+        )}
+
+        {db.pricing.paymentsEnabled && !recurring && pkgs.length > 0 && (
+          <p className="small muted" style={{ maxWidth: '62ch' }}>
+            Hver måned trækkes automatisk fra dit kort, indtil du opsiger. Én måned kan betales med kort eller MobilePay. Betalingen foregår hos Stripe, og vi ser aldrig dine kortoplysninger. Læs <a href="/betingelser" target="_blank" rel="noreferrer">handelsbetingelserne</a>.
+          </p>
+        )}
+      </div>
     </>
   )
 }

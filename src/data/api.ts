@@ -1,6 +1,6 @@
 // Alle handlinger, appen kan udføre på data. Navnene svarer til det,
 // der senere bliver Supabase-kald (insert/update/delete på de samme tabeller).
-import { flush, getDb, refreshBusy, removeClientLocal, update } from './store'
+import { flush, getDb, refreshBusy, refreshSubscriptions, removeClientLocal, update } from './store'
 import { supabase } from '../lib/supabase'
 import type {
   AvailabilityWindow,
@@ -17,6 +17,8 @@ import type {
   Settings,
   TrainerProfile,
   Readiness,
+  Pricing,
+  Subscription,
 } from './types'
 import { addDays, atTime, isoWeekday, minutesOf, nowIso, startOfDay, uid } from '../lib/util'
 import { parseLoad, repsRange, isTimed, lastSetsForExercise, suggestion } from '../lib/training'
@@ -73,6 +75,12 @@ export async function createTrainer(name: string, email: string, password: strin
 }
 
 export async function deleteMyAccount(): Promise<Result> {
+  const db = getDb()
+  const mine = db.subscriptions.find((s) => s.clientId === db.profiles.find((p) => p.role === 'client')?.id)
+  if (mine && isRecurring(mine)) {
+    const r = await billing<{ ok: boolean }>({ action: 'cancel' })
+    if (!r.ok) return { ok: false, error: 'Dit abonnement kunne ikke stoppes. Skriv til din træner.' }
+  }
   const { error } = await supabase.rpc('delete_my_account')
   if (error) return { ok: false, error: 'Kontoen kunne ikke slettes. Skriv til din træner.' }
   await supabase.auth.signOut()
@@ -82,6 +90,11 @@ export async function deleteMyAccount(): Promise<Result> {
 /** Træneren sletter en kunde. Konto og alle kundens data forsvinder. */
 export async function deleteClient(id: string): Promise<Result> {
   await flush()
+  const sub = getDb().subscriptions.find((s) => s.clientId === id)
+  if (sub && isRecurring(sub)) {
+    const r = await billing<{ ok: boolean }>({ action: 'cancel', clientId: id })
+    if (!r.ok) return { ok: false, error: 'Kundens abonnement kunne ikke stoppes. Prøv igen.' }
+  }
   const { error } = await supabase.rpc('delete_client', { target: id })
   if (error) return { ok: false, error: 'Kunden kunne ikke slettes. Prøv igen.' }
   removeClientLocal(id)
@@ -573,3 +586,45 @@ export function setReadiness(logId: string, r: Readiness) {
 
 /** Dagsform 1-5: gennemsnit af søvn og energi, og ømhed tæller omvendt */
 export const readinessScore = (r: Readiness) => Math.round(((r.sleep + r.energy + (6 - r.soreness)) / 3) * 10) / 10
+
+// ---------- Priser og betaling ----------
+
+export function savePricing(pricing: Pricing) {
+  update((d) => {
+    d.pricing = pricing
+  })
+}
+
+/** Kald serverfunktionen, der taler med Stripe */
+export async function billing<T = { url: string }>(body: Record<string, unknown>): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  const { data, error } = await supabase.functions.invoke('billing', { body })
+  if (error) {
+    let msg = 'Betalingen kunne ikke startes. Prøv igen.'
+    try {
+      const j = await (error as any).context?.json?.()
+      if (j?.error) msg = j.error
+    } catch {}
+    return { ok: false, error: msg }
+  }
+  if ((data as any)?.error) return { ok: false, error: (data as any).error }
+  return { ok: true, data: data as T }
+}
+
+export const isRecurring = (s: Subscription) => s.mode === 'subscription' && ['active', 'trialing', 'past_due', 'unpaid', 'incomplete'].includes(s.status)
+
+/** Har kunden betalt for perioden lige nu? */
+export function isPaid(s: Subscription | undefined): boolean {
+  if (!s) return false
+  if (s.status === 'active' || s.status === 'trialing') return true
+  return s.status === 'paid' && !!s.currentPeriodEnd && new Date(s.currentPeriodEnd).getTime() > Date.now()
+}
+
+export function payState(s: Subscription | undefined): { label: string; tone: 'ok' | 'warn' | 'danger' } {
+  if (isPaid(s)) return { label: 'Betalt', tone: 'ok' }
+  if (s && ['past_due', 'unpaid', 'incomplete'].includes(s.status)) return { label: 'Betaling fejlet', tone: 'danger' }
+  return { label: 'Ikke betalt', tone: 'warn' }
+}
+
+export const kr = (n: number) => `${n.toLocaleString('da-DK')} kr.`
+
+export { refreshSubscriptions }
