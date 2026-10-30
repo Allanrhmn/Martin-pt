@@ -27,7 +27,7 @@ import {
 } from '../../data/api'
 import type { BookingKind, FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
 import { FOODS, FOOD_CATEGORIES, type Food } from '../../data/foods'
-import { dayTotals, fillFromFood, fmt, hasItems, mealTotals } from '../../lib/nutrition'
+import { dayTotals, fillFromFood, fmt, hasItems, mealTotals, unitOf } from '../../lib/nutrition'
 import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, MG, Modal, NumInput, Sparkline, Tabs, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
@@ -512,7 +512,7 @@ function NutritionTab({ clientId }: { clientId: string }) {
   const blankItem = (): FoodItem => ({ id: uid('f'), food: '', grams: null, kcal: null, protein: null, carbs: null, fat: null })
   const [picking, setPicking] = useState<number | null>(null)
   const addFood = (mi: number, f: Food) => {
-    setMeal(mi, (m) => ({ ...m, items: [...(m.items ?? []), fillFromFood({ ...blankItem(), food: f.name, grams: f.piece ?? 100 })] }))
+    setMeal(mi, (m) => ({ ...m, items: [...(m.items ?? []), fillFromFood({ ...blankItem(), food: f.name, grams: f.piece ?? 100, unit: f.unit ?? 'g' })] }))
     toast(`${f.name} tilføjet`)
   }
 
@@ -604,7 +604,7 @@ function NutritionTab({ clientId }: { clientId: string }) {
               <div className="food-table">
                 <div className="food-row head">
                   <span>Fødevare</span>
-                  <span>Gram</span>
+                  <span>Mængde</span>
                   <span>kcal</span>
                   <span>Protein</span>
                   <span>Kulh.</span>
@@ -614,7 +614,13 @@ function NutritionTab({ clientId }: { clientId: string }) {
                 {(m.items ?? []).map((it, ii) => (
                   <div className="food-row" key={it.id}>
                     <input list="foods" id={`fd-${it.id}`} value={it.food} placeholder="Søg fx havregryn" onChange={(e) => setItem(mi, ii, { food: e.target.value }, true)} aria-label="Fødevare" />
-                    <NumInput id={`fg-${it.id}`} value={it.grams} onValue={(n) => setItem(mi, ii, { grams: n }, true)} min={0} aria-label="Gram" placeholder="g" />
+                    <span className="amount">
+                      <NumInput id={`fg-${it.id}`} value={it.grams} onValue={(n) => setItem(mi, ii, { grams: n }, true)} min={0} aria-label="Mængde" placeholder="0" />
+                      <select id={`fu-${it.id}`} value={unitOf(it)} onChange={(e) => setItem(mi, ii, { unit: e.target.value as 'g' | 'ml' }, true)} aria-label="Enhed">
+                        <option value="g">g</option>
+                        <option value="ml">ml</option>
+                      </select>
+                    </span>
                     <NumInput id={`fk-${it.id}`} value={it.kcal} onValue={(n) => setItem(mi, ii, { kcal: n }, false)} min={0} aria-label="kcal" placeholder="kcal" />
                     <NumInput id={`fp-${it.id}`} value={it.protein} onValue={(n) => setItem(mi, ii, { protein: n }, false)} min={0} aria-label="Protein" placeholder="prot." />
                     <NumInput id={`fc-${it.id}`} value={it.carbs} onValue={(n) => setItem(mi, ii, { carbs: n }, false)} min={0} aria-label="Kulhydrat" placeholder="kulh." />
@@ -744,7 +750,7 @@ function FoodPicker({ title, onPick, onClose }: { title: string; onPick: (f: Foo
                 <b className="small" style={{ display: 'block' }}>{f.name}</b>
                 <span className="small muted">
                   {search && `${f.category} · `}
-                  {fmt(f.kcal)} kcal · {fmt(f.protein)} g protein pr. 100 g{f.piece ? ` · 1 stk. ≈ ${f.piece} g` : ''}
+                  {fmt(f.kcal)} kcal · {fmt(f.protein)} g protein pr. 100 {f.unit ?? 'g'}{f.piece ? ` · 1 stk. ≈ ${f.piece} g` : ''}
                 </span>
               </span>
               <button type="button" className="icon-btn accent sm" onClick={() => onPick(f)} aria-label={`Tilføj ${f.name}`}>

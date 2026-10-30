@@ -6,7 +6,7 @@ import { addDays, dateLong, dayLong, relative, startOfDay, time, duration } from
 import { estimatedMinutes } from '../lib/training'
 import { Empty, MG, Modal, fmtRest } from './ui'
 import { Icon } from './icons'
-import { dayTotals, fmt, hasItems, mealTotals } from '../lib/nutrition'
+import { dayTotals, fmt, hasItems, mealTotals, unitOf } from '../lib/nutrition'
 import { ExerciseArt, ExerciseInfo } from './exercise'
 
 // ---------- Chat ----------
@@ -270,7 +270,7 @@ export function NutritionView({ plan }: { plan: NutritionPlan }) {
                       {items.map((i) => (
                         <li key={i.id}>
                           <span>{i.food}</span>
-                          <span>{i.grams != null ? `${fmt(i.grams)} g` : ''}</span>
+                          <span>{i.grams != null ? `${fmt(i.grams)} ${unitOf(i)}` : ''}</span>
                         </li>
                       ))}
                     </ul>

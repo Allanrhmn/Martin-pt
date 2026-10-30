@@ -618,8 +618,12 @@ function Contact({ me }: { me: Profile }) {
         </div>
         <p className="label" style={{ marginTop: 8 }}>E-mail</p>
         <CopyText text={site.email} />
-        <p className="label" style={{ marginTop: 8 }}>Telefon</p>
-        <span style={{ fontWeight: 600 }}>{site.phone}</span>
+        {site.phone && (
+          <>
+            <p className="label" style={{ marginTop: 8 }}>Telefon</p>
+            <span style={{ fontWeight: 600 }}>{site.phone}</span>
+          </>
+        )}
       </section>
       <section className="panel stack" style={{ marginTop: 16 }}>
         <h3>Dine data</h3>

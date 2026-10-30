@@ -1,4 +1,4 @@
-// Almindelige fødevarer med cirka-værdier pr. 100 g (væsker pr. 100 ml).
+// Almindelige fødevarer med cirka-værdier pr. 100 g eller pr. 100 ml (unit: ml).
 // Bruges til at regne kalorier og makroer i kostplanen. Træneren kan altid rette tallene.
 export interface Food {
   name: string
@@ -9,6 +9,10 @@ export interface Food {
   fat: number
   /** Gram for 1 stk., hvis det giver mening */
   piece?: number
+  /** Værdierne er pr. 100 ml i stedet for 100 g */
+  unit?: 'ml'
+  /** Gram pr. ml, når det ikke er ca. 1 (fx olie) */
+  density?: number
 }
 
 export const FOOD_CATEGORIES = ['Morgenmad og korn', 'Brød', 'Mejeri og æg', 'Kød og fjerkræ', 'Fisk og skaldyr', 'Vegetarisk protein', 'Kartofler, ris og pasta', 'Grøntsager', 'Frugt og bær', 'Nødder, kerner og fedt', 'Pålæg og smørepålæg', 'Drikke', 'Snacks og søde sager', 'Kosttilskud', 'Færdigretter og fastfood'] as const
@@ -41,22 +45,22 @@ export const FOODS: Food[] = [
   { name: "Pitabrød", category: "Brød", kcal: 275, protein: 9, carbs: 55, fat: 1.2, piece: 60 },
   { name: "Bagel", category: "Brød", kcal: 260, protein: 10, carbs: 50, fat: 1.5, piece: 90 },
   // Mejeri og æg
-  { name: "Letmælk", category: "Mejeri og æg", kcal: 46, protein: 3.5, carbs: 4.8, fat: 1.5 },
-  { name: "Skummetmælk", category: "Mejeri og æg", kcal: 35, protein: 3.5, carbs: 4.8, fat: 0.1 },
-  { name: "Minimælk", category: "Mejeri og æg", kcal: 41, protein: 3.5, carbs: 4.8, fat: 0.5 },
-  { name: "Sødmælk", category: "Mejeri og æg", kcal: 64, protein: 3.4, carbs: 4.7, fat: 3.5 },
-  { name: "Kærnemælk", category: "Mejeri og æg", kcal: 38, protein: 3.5, carbs: 4.6, fat: 0.5 },
+  { name: "Letmælk", category: "Mejeri og æg", kcal: 46, protein: 3.5, carbs: 4.8, fat: 1.5, unit: 'ml' },
+  { name: "Skummetmælk", category: "Mejeri og æg", kcal: 35, protein: 3.5, carbs: 4.8, fat: 0.1, unit: 'ml' },
+  { name: "Minimælk", category: "Mejeri og æg", kcal: 41, protein: 3.5, carbs: 4.8, fat: 0.5, unit: 'ml' },
+  { name: "Sødmælk", category: "Mejeri og æg", kcal: 64, protein: 3.4, carbs: 4.7, fat: 3.5, unit: 'ml' },
+  { name: "Kærnemælk", category: "Mejeri og æg", kcal: 38, protein: 3.5, carbs: 4.6, fat: 0.5, unit: 'ml' },
   { name: "Skyr naturel", category: "Mejeri og æg", kcal: 63, protein: 11, carbs: 4, fat: 0.2 },
   { name: "Skyr med frugt", category: "Mejeri og æg", kcal: 80, protein: 9, carbs: 10, fat: 0.2 },
   { name: "Græsk yoghurt 2 %", category: "Mejeri og æg", kcal: 75, protein: 9, carbs: 4, fat: 2 },
   { name: "Græsk yoghurt 10 %", category: "Mejeri og æg", kcal: 133, protein: 4, carbs: 4, fat: 10 },
   { name: "Yoghurt naturel 1,5 %", category: "Mejeri og æg", kcal: 50, protein: 4.5, carbs: 5, fat: 1.5 },
-  { name: "A38", category: "Mejeri og æg", kcal: 60, protein: 3.5, carbs: 4.5, fat: 3 },
+  { name: "A38", category: "Mejeri og æg", kcal: 60, protein: 3.5, carbs: 4.5, fat: 3, unit: 'ml' },
   { name: "Kvark 0,3 %", category: "Mejeri og æg", kcal: 61, protein: 11, carbs: 4, fat: 0.3 },
   { name: "Hytteost 1,5 %", category: "Mejeri og æg", kcal: 75, protein: 13, carbs: 2, fat: 1.5 },
   { name: "Hytteost 4,5 %", category: "Mejeri og æg", kcal: 92, protein: 12.5, carbs: 2, fat: 4 },
   { name: "Proteinbudding", category: "Mejeri og æg", kcal: 75, protein: 10, carbs: 6, fat: 1.5, piece: 200 },
-  { name: "Proteindrik (mælkebaseret)", category: "Mejeri og æg", kcal: 60, protein: 10, carbs: 4, fat: 0.5 },
+  { name: "Proteindrik (mælkebaseret)", category: "Mejeri og æg", kcal: 60, protein: 10, carbs: 4, fat: 0.5, unit: 'ml' },
   { name: "Ost 13+", category: "Mejeri og æg", kcal: 220, protein: 32, carbs: 0, fat: 9 },
   { name: "Ost 30+", category: "Mejeri og æg", kcal: 265, protein: 30, carbs: 0, fat: 16 },
   { name: "Ost 45+", category: "Mejeri og æg", kcal: 350, protein: 26, carbs: 0, fat: 27 },
@@ -67,8 +71,8 @@ export const FOODS: Food[] = [
   { name: "Smøreost light", category: "Mejeri og æg", kcal: 150, protein: 8, carbs: 5, fat: 11 },
   { name: "Æg", category: "Mejeri og æg", kcal: 140, protein: 12.5, carbs: 0.5, fat: 10, piece: 60 },
   { name: "Æggehvide", category: "Mejeri og æg", kcal: 50, protein: 11, carbs: 0.7, fat: 0.2, piece: 35 },
-  { name: "Piskefløde", category: "Mejeri og æg", kcal: 340, protein: 2, carbs: 3, fat: 36 },
-  { name: "Madlavningsfløde 9 %", category: "Mejeri og æg", kcal: 115, protein: 3, carbs: 4, fat: 9 },
+  { name: "Piskefløde", category: "Mejeri og æg", kcal: 340, protein: 2, carbs: 3, fat: 36, unit: 'ml' },
+  { name: "Madlavningsfløde 9 %", category: "Mejeri og æg", kcal: 115, protein: 3, carbs: 4, fat: 9, unit: 'ml' },
   // Kød og fjerkræ
   { name: "Kyllingebryst (rå)", category: "Kød og fjerkræ", kcal: 106, protein: 23, carbs: 0, fat: 1.5 },
   { name: "Kyllingebryst (stegt)", category: "Kød og fjerkræ", kcal: 160, protein: 31, carbs: 0, fat: 3.6 },
@@ -179,8 +183,8 @@ export const FOODS: Food[] = [
   { name: "Peanutbutter", category: "Nødder, kerner og fedt", kcal: 600, protein: 25, carbs: 15, fat: 50 },
   { name: "Solsikkekerner", category: "Nødder, kerner og fedt", kcal: 580, protein: 21, carbs: 11, fat: 51 },
   { name: "Græskarkerner", category: "Nødder, kerner og fedt", kcal: 560, protein: 30, carbs: 5, fat: 49 },
-  { name: "Olivenolie", category: "Nødder, kerner og fedt", kcal: 900, protein: 0, carbs: 0, fat: 100 },
-  { name: "Rapsolie", category: "Nødder, kerner og fedt", kcal: 900, protein: 0, carbs: 0, fat: 100 },
+  { name: "Olivenolie", category: "Nødder, kerner og fedt", kcal: 900, protein: 0, carbs: 0, fat: 100, density: 0.92 },
+  { name: "Rapsolie", category: "Nødder, kerner og fedt", kcal: 900, protein: 0, carbs: 0, fat: 100, density: 0.92 },
   { name: "Smør", category: "Nødder, kerner og fedt", kcal: 740, protein: 0.6, carbs: 0.6, fat: 82 },
   { name: "Plantemargarine", category: "Nødder, kerner og fedt", kcal: 530, protein: 0, carbs: 0.5, fat: 60 },
   { name: "Mayonnaise", category: "Nødder, kerner og fedt", kcal: 700, protein: 1, carbs: 2, fat: 76 },
@@ -200,20 +204,20 @@ export const FOODS: Food[] = [
   { name: "Nutella", category: "Pålæg og smørepålæg", kcal: 540, protein: 6, carbs: 57, fat: 31 },
   { name: "Honning", category: "Pålæg og smørepålæg", kcal: 300, protein: 0.3, carbs: 82, fat: 0 },
   // Drikke
-  { name: "Vand", category: "Drikke", kcal: 0, protein: 0, carbs: 0, fat: 0 },
-  { name: "Appelsinjuice", category: "Drikke", kcal: 45, protein: 0.7, carbs: 10, fat: 0.2 },
-  { name: "Æblejuice", category: "Drikke", kcal: 46, protein: 0.1, carbs: 11, fat: 0.1 },
-  { name: "Smoothie", category: "Drikke", kcal: 60, protein: 0.8, carbs: 13, fat: 0.3 },
-  { name: "Sodavand", category: "Drikke", kcal: 42, protein: 0, carbs: 10.6, fat: 0 },
-  { name: "Sodavand light/zero", category: "Drikke", kcal: 0.5, protein: 0, carbs: 0, fat: 0 },
-  { name: "Energidrik", category: "Drikke", kcal: 45, protein: 0, carbs: 11, fat: 0 },
-  { name: "Sportsdrik", category: "Drikke", kcal: 25, protein: 0, carbs: 6, fat: 0 },
-  { name: "Kaffe sort", category: "Drikke", kcal: 2, protein: 0.1, carbs: 0, fat: 0 },
-  { name: "Havredrik", category: "Drikke", kcal: 45, protein: 0.5, carbs: 7, fat: 1.5 },
-  { name: "Sojadrik", category: "Drikke", kcal: 40, protein: 3.3, carbs: 2.5, fat: 1.8 },
-  { name: "Kakaomælk", category: "Drikke", kcal: 75, protein: 3.5, carbs: 10, fat: 1.5 },
-  { name: "Øl", category: "Drikke", kcal: 40, protein: 0.4, carbs: 3, fat: 0 },
-  { name: "Vin", category: "Drikke", kcal: 75, protein: 0.1, carbs: 2.5, fat: 0 },
+  { name: "Vand", category: "Drikke", kcal: 0, protein: 0, carbs: 0, fat: 0, unit: 'ml' },
+  { name: "Appelsinjuice", category: "Drikke", kcal: 45, protein: 0.7, carbs: 10, fat: 0.2, unit: 'ml' },
+  { name: "Æblejuice", category: "Drikke", kcal: 46, protein: 0.1, carbs: 11, fat: 0.1, unit: 'ml' },
+  { name: "Smoothie", category: "Drikke", kcal: 60, protein: 0.8, carbs: 13, fat: 0.3, unit: 'ml' },
+  { name: "Sodavand", category: "Drikke", kcal: 42, protein: 0, carbs: 10.6, fat: 0, unit: 'ml' },
+  { name: "Sodavand light/zero", category: "Drikke", kcal: 0.5, protein: 0, carbs: 0, fat: 0, unit: 'ml' },
+  { name: "Energidrik", category: "Drikke", kcal: 45, protein: 0, carbs: 11, fat: 0, unit: 'ml' },
+  { name: "Sportsdrik", category: "Drikke", kcal: 25, protein: 0, carbs: 6, fat: 0, unit: 'ml' },
+  { name: "Kaffe sort", category: "Drikke", kcal: 2, protein: 0.1, carbs: 0, fat: 0, unit: 'ml' },
+  { name: "Havredrik", category: "Drikke", kcal: 45, protein: 0.5, carbs: 7, fat: 1.5, unit: 'ml' },
+  { name: "Sojadrik", category: "Drikke", kcal: 40, protein: 3.3, carbs: 2.5, fat: 1.8, unit: 'ml' },
+  { name: "Kakaomælk", category: "Drikke", kcal: 75, protein: 3.5, carbs: 10, fat: 1.5, unit: 'ml' },
+  { name: "Øl", category: "Drikke", kcal: 40, protein: 0.4, carbs: 3, fat: 0, unit: 'ml' },
+  { name: "Vin", category: "Drikke", kcal: 75, protein: 0.1, carbs: 2.5, fat: 0, unit: 'ml' },
   // Snacks og søde sager
   { name: "Mørk chokolade 70 %", category: "Snacks og søde sager", kcal: 600, protein: 8, carbs: 46, fat: 43 },
   { name: "Mælkechokolade", category: "Snacks og søde sager", kcal: 540, protein: 7, carbs: 57, fat: 31 },

@@ -8,7 +8,12 @@ const r1 = (n: number) => Math.round(n * 10) / 10
 export function fillFromFood(it: FoodItem): FoodItem {
   const f = findFood(it.food)
   if (!f || it.grams == null) return it
-  const k = it.grams / 100
+  // Omregn mellem gram og ml, hvis mængden er i en anden enhed end tabellens
+  const base = f.unit ?? 'g'
+  const unit = it.unit ?? base
+  const d = f.density ?? 1
+  const amount = unit === base ? it.grams : unit === 'ml' ? it.grams * d : it.grams / d
+  const k = amount / 100
   return { ...it, kcal: Math.round(f.kcal * k), protein: r1(f.protein * k), carbs: r1(f.carbs * k), fat: r1(f.fat * k) }
 }
 
@@ -28,3 +33,5 @@ export function dayTotals(p: NutritionPlan): Macros {
 export const hasItems = (p: NutritionPlan) => p.meals.some((m) => (m.items ?? []).length > 0)
 
 export const fmt = (n: number) => (Math.round(n) === n ? n : r1(n)).toLocaleString('da-DK')
+
+export const unitOf = (it: FoodItem) => it.unit ?? findFood(it.food)?.unit ?? 'g'

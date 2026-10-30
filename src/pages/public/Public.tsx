@@ -138,7 +138,7 @@ export function PublicSite() {
           </div>
           <div className="stack" style={{ gap: 6 }}>
             <a href={`mailto:${site.email}`}>{site.email}</a>
-            <a href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a>
+            {site.phone && <a href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a>}
           </div>
           <div className="stack" style={{ gap: 6 }}>
             <button className="linkbtn" onClick={() => nav("betingelser")}>
@@ -477,10 +477,12 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
             <div className="panel stack" style={{ gap: 10 }}>
               <span className="label">Kontakt</span>
               <CopyText text={site.email} />
-              <span className="row" style={{ gap: 8, fontWeight: 600 }}>
-                <Icon name="phone" size={18} />
-                {site.phone}
-              </span>
+              {site.phone && (
+                <span className="row" style={{ gap: 8, fontWeight: 600 }}>
+                  <Icon name="phone" size={18} />
+                  {site.phone}
+                </span>
+              )}
               {t.instagram && (
                 <span className="row" style={{ gap: 8, fontWeight: 600 }}>
                   <Icon name="share" size={18} />

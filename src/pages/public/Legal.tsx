@@ -21,7 +21,7 @@ export function Privacy() {
       <h2>Dataansvarlig</h2>
       <p>
         {site.trainerName} ({site.businessName}), {site.city}
-        {site.cvr ? `, CVR ${site.cvr}` : ''}. Kontakt: <a href={`mailto:${site.email}`}>{site.email}</a>, tlf. {site.phone}.
+        {site.cvr ? `, CVR ${site.cvr}` : ''}. Kontakt: <a href={`mailto:${site.email}`}>{site.email}</a>{site.phone ? `, tlf. ${site.phone}` : ''}.
       </p>
 
       <h2>Hvad vi gemmer</h2>
@@ -92,7 +92,7 @@ export function Terms() {
       <h2>Parter</h2>
       <p>
         Aftalen indgås mellem dig og {site.trainerName} ({site.businessName}), {site.city}
-        {site.cvr ? `, CVR ${site.cvr}` : ''}. Kontakt: <a href={`mailto:${site.email}`}>{site.email}</a>, tlf. {site.phone}.
+        {site.cvr ? `, CVR ${site.cvr}` : ''}. Kontakt: <a href={`mailto:${site.email}`}>{site.email}</a>{site.phone ? `, tlf. ${site.phone}` : ''}.
       </p>
 
       <h2>Ydelsen</h2>

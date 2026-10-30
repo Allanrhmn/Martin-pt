@@ -1270,13 +1270,13 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .meal-head .meal-name { flex: 1; font-weight: 700; font-size: 1.05rem; }
 .meal-head .meal-time { width: 90px; flex: none; text-align: center; }
 .food-table { display: grid; gap: 6px; }
-.food-row { display: grid; grid-template-columns: minmax(0, 3fr) repeat(5, minmax(56px, 1fr)) 36px; gap: 6px; align-items: center; }
+.food-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(112px, 1.4fr) repeat(4, minmax(56px, 1fr)) 36px; gap: 6px; align-items: center; }
 .food-row input { min-height: 40px; padding: 8px 10px; }
 .food-row.head span { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
 .food-row.total { padding-top: 6px; border-top: 1px solid var(--line); font-weight: 700; font-size: 0.9rem; }
 .food-row.total span:first-child { color: var(--muted); }
 @media (max-width: 720px) {
-  .food-row { grid-template-columns: repeat(5, minmax(0, 1fr)) 36px; }
+  .food-row { grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)) 36px; }
   .food-row > :first-child { grid-column: 1 / -1; }
   .food-row.head { display: none; }
   .food-row:not(.head):not(.total) { padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
@@ -1290,3 +1290,7 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .meal-view .food-list { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .meal-view .food-list li { display: flex; justify-content: space-between; gap: 12px; font-size: 0.92rem; }
 .meal-view .food-list li span:last-child { color: var(--muted); white-space: nowrap; }
+
+.food-row .amount { display: flex; min-width: 0; }
+.food-row .amount input { min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.food-row .amount select { width: auto; min-height: 40px; padding: 6px 4px 6px 8px; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; flex: none; }

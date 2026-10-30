@@ -5,7 +5,8 @@ export const site = {
   domain: 'www.energizeme.dk',
   trainerName: 'Martin',
   email: 'energizeme-kontakt@outlook.com',
-  phone: '41 44 04 47',
+  /** Tom = telefonnummeret vises ikke på siden */
+  phone: '',
   city: 'Odense',
   /** Udfyldes, når Martin har et CVR-nummer. Vises i bunden af siden. */
   cvr: '',

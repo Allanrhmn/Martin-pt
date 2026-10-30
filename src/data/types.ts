@@ -117,7 +117,9 @@ export interface Program {
 export interface FoodItem {
   id: string
   food: string
+  /** Mængde i enheden unit (gram eller ml) */
   grams: number | null
+  unit?: 'g' | 'ml'
   kcal: number | null
   protein: number | null
   carbs: number | null
