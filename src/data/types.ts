@@ -108,14 +108,30 @@ export interface Program {
   progression: string
   days: ProgramDay[]
   active: boolean
+  /** Kladde: kunden kan ikke se programmet, før træneren giver adgang */
+  draft?: boolean
   createdAt: string
   updatedAt: string
+}
+
+export interface FoodItem {
+  id: string
+  food: string
+  grams: number | null
+  kcal: number | null
+  protein: number | null
+  carbs: number | null
+  fat: number | null
 }
 
 export interface Meal {
   id: string
   name: string
+  /** Fx "07.00" */
+  time?: string
+  /** Note eller forslag til måltidet */
   text: string
+  items?: FoodItem[]
 }
 
 export interface NutritionPlan {
@@ -126,6 +142,8 @@ export interface NutritionPlan {
   fat: number | null
   guidance: string
   meals: Meal[]
+  /** Kladde: kunden kan ikke se kostplanen, før træneren giver adgang */
+  draft?: boolean
   updatedAt: string
 }
 

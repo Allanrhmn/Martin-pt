@@ -362,7 +362,7 @@ function MyProgram({ me }: { me: Profile }) {
 
 function MyNutrition({ me }: { me: Profile }) {
   const db = useDb()
-  const plan = db.nutrition.find((n) => n.clientId === me.id)
+  const plan = db.nutrition.find((n) => n.clientId === me.id && !n.draft)
   return (
     <>
       <PageHead title="Kostvejledning" />

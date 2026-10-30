@@ -219,10 +219,37 @@ export function emptyProgram(clientId: string | null): Program {
     weeks: 6,
     progression: 'Når alle sæt når toppen af rep-intervallet, så læg 2,5 kg på (5 kg på squat, dødløft og benpres).',
     days: [{ id: uid('pd'), name: 'Dag A', items: [] }],
-    active: clientId != null,
+    // Et nyt kundeprogram starter som kladde, så kunden ikke ser det halvfærdigt
+    active: false,
+    draft: clientId != null,
     createdAt: now,
     updatedAt: now,
   }
+}
+
+/** Giv kunden adgang til en kladde. Den bliver kundens aktive program. */
+export function publishProgram(id: string) {
+  update((d) => {
+    const p = d.programs.find((x) => x.id === id)
+    if (!p || !p.clientId) return
+    d.programs.forEach((x) => {
+      if (x.clientId === p.clientId) x.active = false
+    })
+    p.draft = false
+    p.active = true
+    p.updatedAt = nowIso()
+  })
+}
+
+/** Skjul programmet for kunden igen */
+export function unpublishProgram(id: string) {
+  update((d) => {
+    const p = d.programs.find((x) => x.id === id)
+    if (!p) return
+    p.draft = true
+    p.active = false
+    p.updatedAt = nowIso()
+  })
 }
 
 export function saveProgram(p: Program) {
@@ -250,16 +277,14 @@ export function assignTemplate(templateId: string, clientId: string) {
     const t = d.programs.find((p) => p.id === templateId)
     if (!t) return null
     const now = nowIso()
-    d.programs.forEach((p) => {
-      if (p.clientId === clientId) p.active = false
-    })
     const copy: Program = {
       ...structuredClone(t),
       id: uid('pr'),
       isTemplate: false,
       clientId,
       fromTemplateId: t.id,
-      active: true,
+      active: false,
+      draft: true,
       createdAt: now,
       updatedAt: now,
     }
@@ -274,14 +299,25 @@ export function saveAsTemplate(programId: string) {
     const p = d.programs.find((x) => x.id === programId)
     if (!p) return
     const now = nowIso()
-    d.programs.push({ ...structuredClone(p), id: uid('pr'), isTemplate: true, clientId: null, fromTemplateId: null, active: false, name: p.name + ' (skabelon)', createdAt: now, updatedAt: now })
+    d.programs.push({ ...structuredClone(p), id: uid('pr'), isTemplate: true, clientId: null, fromTemplateId: null, active: false, draft: false, name: p.name + ' (skabelon)', createdAt: now, updatedAt: now })
   })
 }
 
 // ---------- Kost ----------
 
 export function emptyNutrition(clientId: string): NutritionPlan {
-  return { clientId, calories: null, protein: null, carbs: null, fat: null, guidance: '', meals: [], updatedAt: nowIso() }
+  const meal = (name: string, time: string) => ({ id: uid('m'), name, time, text: '', items: [] })
+  return {
+    clientId,
+    calories: null,
+    protein: null,
+    carbs: null,
+    fat: null,
+    guidance: '',
+    meals: [meal('Morgenmad', '07.00'), meal('Frokost', '12.00'), meal('Mellemmåltid', '15.00'), meal('Aftensmad', '18.30')],
+    draft: true,
+    updatedAt: nowIso(),
+  }
 }
 export function saveNutrition(plan: NutritionPlan) {
   update((d) => {

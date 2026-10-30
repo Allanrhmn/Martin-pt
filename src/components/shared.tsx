@@ -6,6 +6,7 @@ import { addDays, dateLong, dayLong, relative, startOfDay, time, duration } from
 import { estimatedMinutes } from '../lib/training'
 import { Empty, MG, Modal, fmtRest } from './ui'
 import { Icon } from './icons'
+import { dayTotals, fmt, hasItems, mealTotals } from '../lib/nutrition'
 import { ExerciseArt, ExerciseInfo } from './exercise'
 
 // ---------- Chat ----------
@@ -248,15 +249,36 @@ export function NutritionView({ plan }: { plan: NutritionPlan }) {
       {plan.meals.length > 0 && (
         <div className="panel tight">
           <div className="panel-head">
-            <h3>Måltider</h3>
+            <h3>Kostplan</h3>
+            {hasItems(plan) && <span className="small muted">ca. {fmt(dayTotals(plan).kcal)} kcal · {fmt(dayTotals(plan).protein)} g protein</span>}
           </div>
           <ul className="list">
-            {plan.meals.map((m) => (
-              <li key={m.id}>
-                <b>{m.name}</b>
-                <p className="muted">{m.text}</p>
-              </li>
-            ))}
+            {plan.meals.map((m) => {
+              const t = mealTotals(m)
+              const items = (m.items ?? []).filter((i) => i.food)
+              return (
+                <li key={m.id} className="meal-view">
+                  <div className="row-between">
+                    <b>
+                      {m.time && <span className="mono muted" style={{ marginRight: 8 }}>{m.time}</span>}
+                      {m.name}
+                    </b>
+                    {items.length > 0 && <span className="small muted">{fmt(t.kcal)} kcal · {fmt(t.protein)} g protein</span>}
+                  </div>
+                  {items.length > 0 && (
+                    <ul className="food-list">
+                      {items.map((i) => (
+                        <li key={i.id}>
+                          <span>{i.food}</span>
+                          <span>{i.grams != null ? `${fmt(i.grams)} g` : ''}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {m.text && <p className="muted small" style={{ marginTop: 6 }}>{m.text}</p>}
+                </li>
+              )
+            })}
           </ul>
         </div>
       )}

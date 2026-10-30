@@ -158,8 +158,8 @@ create policy "own_profile_update" on public.profiles for update to authenticate
 
 -- Læseadgang til egne data
 create policy "own_read" on public.intakes for select to authenticated using (client_id = auth.uid());
-create policy "own_read" on public.programs for select to authenticated using (client_id = auth.uid());
-create policy "own_read" on public.nutrition for select to authenticated using (client_id = auth.uid());
+create policy "own_read" on public.programs for select to authenticated using (client_id = auth.uid() and coalesce((data->>'draft')::boolean, false) = false);
+create policy "own_read" on public.nutrition for select to authenticated using (client_id = auth.uid() and coalesce((data->>'draft')::boolean, false) = false);
 create policy "own_read" on public.goals for select to authenticated using (client_id = auth.uid());
 create policy "own_shared_notes" on public.notes for select to authenticated using (client_id = auth.uid() and (data->>'shared')::boolean);
 create policy "library_read" on public.exercises for select to authenticated using (true);

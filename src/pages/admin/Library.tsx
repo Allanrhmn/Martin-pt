@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { deleteExercise, deleteProgram, emptyProgram, exerciseInUse, exerciseMap, saveExercise, saveProgram } from '../../data/api'
+import { deleteExercise, deleteProgram, emptyProgram, exerciseInUse, exerciseMap, publishProgram, saveExercise, saveProgram } from '../../data/api'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type Program } from '../../data/types'
 import { PageHead } from '../../components/Shell'
 import { ConfirmButton, Empty, Field, DurationInput, MG, Modal, NumInput, RestInput, useToast } from '../../components/ui'
@@ -331,9 +331,16 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
       return { ...d, items }
     })
 
+  const first = client?.name.split(' ')[0] ?? 'Kunden'
   const save = () => {
     saveProgram({ ...p, name: p.name.trim() || 'Uden navn' })
-    toast(client ? `Gemt. ${client.name.split(' ')[0]} kan se ændringerne nu` : 'Skabelonen er gemt')
+    toast(!client ? 'Skabelonen er gemt' : p.draft ? `Gemt som kladde. ${first} kan ikke se det endnu` : `Gemt. ${first} kan se ændringerne nu`)
+    onDone()
+  }
+  const saveAndPublish = () => {
+    saveProgram({ ...p, name: p.name.trim() || 'Uden navn' })
+    publishProgram(p.id)
+    toast(`${first} kan nu se programmet`)
     onDone()
   }
 
@@ -342,7 +349,12 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
       <PageHead
         title={p.isTemplate ? 'Skabelon' : `Program til ${client?.name ?? ''}`}
         back={{ label: client ? client.name : 'Alle skabeloner', onClick: onDone }}
-        sub={`Oprettet ${dateLong(original.createdAt)}`}
+        sub={
+          <>
+            {p.draft && <span className="pill warn" style={{ marginRight: 8 }}>Kladde · {first} kan ikke se det</span>}
+            Oprettet {dateLong(original.createdAt)}
+          </>
+        }
         actions={
           <>
             <ConfirmButton
@@ -358,9 +370,20 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
             <button className="btn ghost" onClick={onDone}>
               Annuller
             </button>
-            <button className="btn" onClick={save} disabled={!dirty}>
-              Gem
-            </button>
+            {p.draft && client ? (
+              <>
+                <button className="btn ghost" onClick={save} disabled={!dirty}>
+                  Gem kladde
+                </button>
+                <button className="btn" onClick={saveAndPublish}>
+                  Gem og giv adgang
+                </button>
+              </>
+            ) : (
+              <button className="btn" onClick={save} disabled={!dirty}>
+                Gem
+              </button>
+            )}
           </>
         }
       />
@@ -546,17 +569,24 @@ export function ExerciseBrowser(props: {
   const db = useDb()
   const [group, setGroupRaw] = useState<MuscleGroup | null>(null)
   const [muscle, setMuscle] = useState<string | null>(null)
-  const setGroup = (g: MuscleGroup | null) => (setGroupRaw(g), setMuscle(null))
+  const [equip, setEquip] = useState<string | null>(null)
+  const setGroup = (g: MuscleGroup | null) => (setGroupRaw(g), setMuscle(null), setEquip(null))
   const [q, setQ] = useState('')
   const [home, setHome] = useState(false)
   const search = q.trim().toLowerCase()
-  const muscles = group ? [...new Set(db.exercises.filter((e) => e.group === group).map((e) => e.muscle ?? e.group))].sort((a, b) => a.localeCompare(b, 'da')) : []
+  const inGroup = group ? db.exercises.filter((e) => e.group === group) : []
+  const muscles = [...new Set(inGroup.map((e) => e.muscle ?? e.group))].sort((a, b) => a.localeCompare(b, 'da'))
+  const equipment = [...new Set(inGroup.map((e) => e.equipment).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'da'))
   const list = useMemo(
     () =>
       db.exercises
-        .filter((e) => (!home || HOME_EQUIPMENT.has(e.equipment)) && (search ? matches(e, search) : e.group === group && (!muscle || (e.muscle ?? e.group) === muscle)))
+        .filter(
+          (e) =>
+            (!home || HOME_EQUIPMENT.has(e.equipment)) &&
+            (search ? matches(e, search) : e.group === group && (!muscle || (e.muscle ?? e.group) === muscle) && (!equip || e.equipment === equip)),
+        )
         .sort((a, b) => MUSCLE_GROUPS.indexOf(a.group) - MUSCLE_GROUPS.indexOf(b.group) || a.name.localeCompare(b.name, 'da')),
-    [db.exercises, group, search, muscle, home],
+    [db.exercises, group, search, muscle, equip, home],
   )
   const count = (g: MuscleGroup) => db.exercises.filter((e) => e.group === g).length
   const usedIn = (g: MuscleGroup) => db.exercises.filter((e) => e.group === g && props.inDay.includes(e.id)).length
@@ -603,16 +633,33 @@ export function ExerciseBrowser(props: {
             </button>
           )}
           {!search && group && <h4>{group}</h4>}
-          {!search && muscles.length > 1 && (
-            <div className="chips-scroll">
-              <button className="toggle sm" aria-pressed={!muscle} onClick={() => setMuscle(null)}>Alle</button>
-              {muscles.map((m) => (
-                <button key={m} className="toggle sm" aria-pressed={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>
-                  {m}
-                </button>
-              ))}
+          {!search && equipment.length > 1 && (
+            <div className="filter-row">
+              <span className="label">Udstyr</span>
+              <div className="chips-scroll">
+                <button className="toggle sm" aria-pressed={!equip} onClick={() => setEquip(null)}>Alle</button>
+                {equipment.map((m) => (
+                  <button key={m} className="toggle sm" aria-pressed={equip === m} onClick={() => setEquip(equip === m ? null : m)}>
+                    {m}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
+          {!search && muscles.length > 1 && (
+            <div className="filter-row">
+              <span className="label">Muskel</span>
+              <div className="chips-scroll">
+                <button className="toggle sm" aria-pressed={!muscle} onClick={() => setMuscle(null)}>Alle</button>
+                {muscles.map((m) => (
+                  <button key={m} className="toggle sm" aria-pressed={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {!search && <p className="small muted">{list.length} øvelser</p>}
           <ul className="pick-list">
             {list.map((e) => {
               const n = props.inDay.filter((x) => x === e.id).length

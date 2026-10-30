@@ -16,6 +16,8 @@ import {
   saveGoal,
   saveNutrition,
   saveProgram,
+  publishProgram,
+  unpublishProgram,
   toggleGoal,
   toggleNoteShared,
   giveFeedback,
@@ -23,8 +25,10 @@ import {
   unreadForTrainer,
   deleteClient,
 } from '../../data/api'
-import type { BookingKind, Goal, NutritionPlan } from '../../data/types'
-import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, MG, Modal, Sparkline, Tabs, useToast } from '../../components/ui'
+import type { BookingKind, FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
+import { FOODS } from '../../data/foods'
+import { dayTotals, fillFromFood, fmt, hasItems, mealTotals } from '../../lib/nutrition'
+import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, MG, Modal, NumInput, Sparkline, Tabs, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, duration, relative, time, uid } from '../../lib/util'
@@ -210,13 +214,15 @@ function ProgramTab({ clientId }: { clientId: string }) {
   const prog = activeProgram(db, clientId)
   const templates = db.programs.filter((p) => p.isTemplate)
   const [tpl, setTpl] = useState(templates[0]?.id ?? '')
-  const older = db.programs.filter((p) => p.clientId === clientId && !p.active).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const older = db.programs.filter((p) => p.clientId === clientId && !p.active && !p.draft).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const drafts = db.programs.filter((p) => p.clientId === clientId && p.draft).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  const firstName = db.profiles.find((x) => x.id === clientId)?.name.split(' ')[0] ?? 'Kunden'
   const intake = db.intakes.find((x) => x.clientId === clientId)
 
   const assign = () => {
     const id = assignTemplate(tpl, clientId)
     if (id) {
-      toast('Programmet er kopieret til kunden')
+      toast('Kladden er lavet. Kunden kan ikke se den endnu')
       nav(`admin/programmer/${id}`)
     }
   }
@@ -254,6 +260,33 @@ function ProgramTab({ clientId }: { clientId: string }) {
         </div>
       </section>
 
+      {drafts.length > 0 && (
+        <section className="panel tight">
+          <div className="panel-head">
+            <h3>Kladder</h3>
+            <span className="small muted">{firstName} kan ikke se dem</span>
+          </div>
+          <ul className="list">
+            {drafts.map((p) => (
+              <li key={p.id} className="row-between">
+                <span>
+                  <b>{p.name || 'Uden navn'}</b>
+                  <span className="small muted"> · {p.days.length} dage · opdateret {dateLong(p.updatedAt)}</span>
+                </span>
+                <span className="row">
+                  <button className="btn ghost sm" onClick={() => nav(`admin/programmer/${p.id}`)}>
+                    Ret
+                  </button>
+                  <button className="btn sm" onClick={() => (publishProgram(p.id), toast(`${firstName} kan nu se programmet`))}>
+                    Giv {firstName} adgang
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {prog ? (
         <section className="stack">
           <div className="row-between">
@@ -265,6 +298,9 @@ function ProgramTab({ clientId }: { clientId: string }) {
               </p>
             </div>
             <div className="row">
+              <button className="btn quiet sm" onClick={() => (unpublishProgram(prog.id), toast('Programmet er skjult for kunden'))}>
+                Skjul for kunden
+              </button>
               <button className="btn ghost sm" onClick={() => (saveAsTemplate(prog.id), toast('Gemt som skabelon'))}>
                 Gem som skabelon
               </button>
@@ -276,7 +312,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
           <ProgramView program={prog} db={db} />
         </section>
       ) : (
-        <Empty>Intet aktivt program.</Empty>
+        <Empty>{drafts.length ? `${firstName} har ikke adgang til et program endnu.` : 'Intet aktivt program.'}</Empty>
       )}
 
       {older.length > 0 && (
@@ -292,7 +328,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
                   <span className="small muted"> · {dateLong(p.createdAt)}</span>
                 </span>
                 <span className="row">
-                  <button className="btn ghost sm" onClick={() => (saveProgram({ ...p, active: true }), toast('Programmet er aktivt igen'))}>
+                  <button className="btn ghost sm" onClick={() => (publishProgram(p.id), toast('Programmet er aktivt igen'))}>
                     Gør aktivt
                   </button>
                   <button className="btn quiet sm" onClick={() => nav(`admin/programmer/${p.id}`)}>
@@ -459,16 +495,66 @@ function NutritionTab({ clientId }: { clientId: string }) {
   const toast = useToast()
   const existing = db.nutrition.find((n) => n.clientId === clientId)
   const [p, setP] = useState<NutritionPlan>(existing ? structuredClone(existing) : emptyNutrition(clientId))
+  const first = db.profiles.find((x) => x.id === clientId)?.name.split(' ')[0] ?? 'Kunden'
+  const others = db.nutrition.filter((n) => n.clientId !== clientId && n.meals.length > 0)
   const num = (v: string) => (v === '' ? null : Number(v))
+  const total = dayTotals(p)
+  const setMeal = (i: number, fn: (m: Meal) => Meal) => setP({ ...p, meals: p.meals.map((m, j) => (j === i ? fn(m) : m)) })
+  const setItem = (mi: number, ii: number, patch: Partial<FoodItem>, recalc: boolean) =>
+    setMeal(mi, (m) => ({
+      ...m,
+      items: (m.items ?? []).map((it, j) => {
+        if (j !== ii) return it
+        const next = { ...it, ...patch }
+        return recalc ? fillFromFood(next) : next
+      }),
+    }))
+  const blankItem = (): FoodItem => ({ id: uid('f'), food: '', grams: null, kcal: null, protein: null, carbs: null, fat: null })
+
+  const save = (draft: boolean) => {
+    saveNutrition({ ...p, draft })
+    setP({ ...p, draft })
+    toast(draft ? `Gemt som kladde. ${first} kan ikke se kostplanen endnu` : `Gemt. ${first} kan se kostplanen`)
+  }
+
   return (
     <form
       className="stack-lg"
       onSubmit={(e) => {
         e.preventDefault()
-        saveNutrition(p)
-        toast('Kostvejledningen er gemt og kan ses af kunden')
+        save(!!p.draft)
       }}
     >
+      <datalist id="foods">
+        {FOODS.map((f) => (
+          <option key={f.name} value={f.name} />
+        ))}
+      </datalist>
+
+      <div className="row-between">
+        <span className={`pill ${p.draft ? 'warn' : 'ok'}`}>{p.draft ? `Kladde · ${first} kan ikke se den` : `${first} kan se kostplanen`}</span>
+        {others.length > 0 && (
+          <select
+            id="nu-copy"
+            value=""
+            style={{ width: 'auto', minHeight: 40 }}
+            onChange={(e) => {
+              const src = others.find((o) => o.clientId === e.target.value)
+              if (!src) return
+              setP({ ...structuredClone(src), clientId, draft: true, meals: src.meals.map((m) => ({ ...structuredClone(m), id: uid('m'), items: (m.items ?? []).map((it) => ({ ...it, id: uid('f') })) })) })
+              toast('Kostplanen er kopieret. Husk at gemme')
+            }}
+          >
+            <option value="">Kopiér kostplan fra …</option>
+            {others.map((o) => (
+              <option key={o.clientId} value={o.clientId}>
+                {db.profiles.find((x) => x.id === o.clientId)?.name ?? 'Kunde'}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
       <section className="panel stack">
         <h3>Dagligt mål</h3>
         <div className="fields">
@@ -491,34 +577,127 @@ function NutritionTab({ clientId }: { clientId: string }) {
           </p>
         )}
       </section>
+
       <section className="panel stack">
         <Field label="Vejledning">
-          <textarea id="nu-guidance" rows={5} value={p.guidance} onChange={(e) => setP({ ...p, guidance: e.target.value })} placeholder="Fx: Spis protein til hvert måltid. Drik 2 liter vand om dagen." />
+          <textarea id="nu-guidance" rows={4} value={p.guidance} onChange={(e) => setP({ ...p, guidance: e.target.value })} placeholder="Fx: Spis protein til hvert måltid. Drik 2 liter vand om dagen." />
         </Field>
       </section>
-      <section className="panel stack">
-        <h3>Måltider</h3>
-        {p.meals.map((m, i) => (
-          <div key={m.id} className="fields" style={{ gridTemplateColumns: 'minmax(140px, 1fr) minmax(0, 3fr) auto', alignItems: 'end' }}>
-            <Field label="Måltid">
-              <input id={`meal-n-${m.id}`} value={m.name} onChange={(e) => setP({ ...p, meals: p.meals.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+
+      {p.meals.map((m, mi) => {
+        const t = mealTotals(m)
+        return (
+          <section key={m.id} className="panel stack meal-edit">
+            <div className="meal-head">
+              <input id={`meal-n-${m.id}`} className="meal-name" value={m.name} onChange={(e) => setMeal(mi, (x) => ({ ...x, name: e.target.value }))} placeholder="Måltid" aria-label="Måltid" />
+              <input id={`meal-t-${m.id}`} className="meal-time" value={m.time ?? ''} onChange={(e) => setMeal(mi, (x) => ({ ...x, time: e.target.value }))} placeholder="kl." aria-label="Tidspunkt" />
+              <ConfirmButton className="btn quiet sm" onConfirm={() => setP({ ...p, meals: p.meals.filter((_, j) => j !== mi) })} confirmText="Fjern måltid">
+                <Icon name="trash" size={16} />
+              </ConfirmButton>
+            </div>
+            {(m.items ?? []).length > 0 && (
+              <div className="food-table">
+                <div className="food-row head">
+                  <span>Fødevare</span>
+                  <span>Gram</span>
+                  <span>kcal</span>
+                  <span>Protein</span>
+                  <span>Kulh.</span>
+                  <span>Fedt</span>
+                  <span />
+                </div>
+                {(m.items ?? []).map((it, ii) => (
+                  <div className="food-row" key={it.id}>
+                    <input list="foods" id={`fd-${it.id}`} value={it.food} placeholder="Søg fx havregryn" onChange={(e) => setItem(mi, ii, { food: e.target.value }, true)} aria-label="Fødevare" />
+                    <NumInput id={`fg-${it.id}`} value={it.grams} onValue={(n) => setItem(mi, ii, { grams: n }, true)} min={0} aria-label="Gram" placeholder="g" />
+                    <NumInput id={`fk-${it.id}`} value={it.kcal} onValue={(n) => setItem(mi, ii, { kcal: n }, false)} min={0} aria-label="kcal" placeholder="kcal" />
+                    <NumInput id={`fp-${it.id}`} value={it.protein} onValue={(n) => setItem(mi, ii, { protein: n }, false)} min={0} aria-label="Protein" placeholder="prot." />
+                    <NumInput id={`fc-${it.id}`} value={it.carbs} onValue={(n) => setItem(mi, ii, { carbs: n }, false)} min={0} aria-label="Kulhydrat" placeholder="kulh." />
+                    <NumInput id={`ff-${it.id}`} value={it.fat} onValue={(n) => setItem(mi, ii, { fat: n }, false)} min={0} aria-label="Fedt" placeholder="fedt" />
+                    <button type="button" className="icon-btn sm" aria-label="Fjern" onClick={() => setMeal(mi, (x) => ({ ...x, items: (x.items ?? []).filter((_, j) => j !== ii) }))}>
+                      <Icon name="x" size={16} />
+                    </button>
+                  </div>
+                ))}
+                <div className="food-row total">
+                  <span>I alt</span>
+                  <span />
+                  <span>{fmt(t.kcal)}</span>
+                  <span>{fmt(t.protein)} g</span>
+                  <span>{fmt(t.carbs)} g</span>
+                  <span>{fmt(t.fat)} g</span>
+                  <span />
+                </div>
+              </div>
+            )}
+            <div className="row">
+              <button type="button" className="btn ghost sm" onClick={() => setMeal(mi, (x) => ({ ...x, items: [...(x.items ?? []), blankItem()] }))}>
+                <Icon name="plus" size={16} />
+                Fødevare
+              </button>
+            </div>
+            <Field label="Note" hint="valgfri">
+              <input id={`meal-x-${m.id}`} value={m.text} onChange={(e) => setMeal(mi, (x) => ({ ...x, text: e.target.value }))} placeholder="Fx kan byttes med skyr og bær" />
             </Field>
-            <Field label="Forslag">
-              <input id={`meal-t-${m.id}`} value={m.text} onChange={(e) => setP({ ...p, meals: p.meals.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) })} />
-            </Field>
-            <button type="button" className="btn quiet sm" onClick={() => setP({ ...p, meals: p.meals.filter((_, j) => j !== i) })}>
-              Fjern
-            </button>
+          </section>
+        )
+      })}
+
+      <div className="row">
+        <button type="button" className="btn ghost" onClick={() => setP({ ...p, meals: [...p.meals, { id: uid('m'), name: '', time: '', text: '', items: [] }] })}>
+          <Icon name="plus" size={18} />
+          Måltid
+        </button>
+      </div>
+
+      {hasItems(p) && (
+        <section className="panel stack day-total">
+          <h3>Hele dagen</h3>
+          <div className="macro-bars">
+            {(
+              [
+                ['Kalorier', total.kcal, p.calories, 'kcal'],
+                ['Protein', total.protein, p.protein, 'g'],
+                ['Kulhydrat', total.carbs, p.carbs, 'g'],
+                ['Fedt', total.fat, p.fat, 'g'],
+              ] as const
+            ).map(([label, v, goal, unit]) => (
+              <div key={label} className="macro-bar">
+                <span className="row-between small">
+                  <b>{label}</b>
+                  <span className="muted">
+                    {fmt(v)}
+                    {goal ? ` / ${goal.toLocaleString('da-DK')}` : ''} {unit}
+                  </span>
+                </span>
+                {goal ? (
+                  <span className={`goal-bar ${v > goal * 1.1 ? 'over' : ''}`}>
+                    <i style={{ width: `${Math.min(100, (v / goal) * 100)}%` }} />
+                  </span>
+                ) : null}
+              </div>
+            ))}
           </div>
-        ))}
-        <div>
-          <button type="button" className="btn ghost sm" onClick={() => setP({ ...p, meals: [...p.meals, { id: uid('m'), name: '', text: '' }] })}>
-            Tilføj måltid
-          </button>
-        </div>
-      </section>
-      <div>
-        <button className="btn">Gem kostvejledning</button>
+          <p className="small muted">Tallene er cirka-værdier. Ret dem, hvis du har mere præcise tal.</p>
+        </section>
+      )}
+
+      <div className="row">
+        {p.draft ? (
+          <>
+            <button className="btn ghost">Gem kladde</button>
+            <button type="button" className="btn" onClick={() => save(false)}>
+              Gem og giv {first} adgang
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn">Gem kostplan</button>
+            <button type="button" className="btn quiet" onClick={() => save(true)}>
+              Skjul for {first}
+            </button>
+          </>
+        )}
       </div>
     </form>
   )
