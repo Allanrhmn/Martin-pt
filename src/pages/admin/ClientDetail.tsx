@@ -26,7 +26,7 @@ import {
   deleteClient,
 } from '../../data/api'
 import type { BookingKind, FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
-import { FOODS } from '../../data/foods'
+import { FOODS, FOOD_CATEGORIES, type Food } from '../../data/foods'
 import { dayTotals, fillFromFood, fmt, hasItems, mealTotals } from '../../lib/nutrition'
 import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, MG, Modal, NumInput, Sparkline, Tabs, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
@@ -510,6 +510,11 @@ function NutritionTab({ clientId }: { clientId: string }) {
       }),
     }))
   const blankItem = (): FoodItem => ({ id: uid('f'), food: '', grams: null, kcal: null, protein: null, carbs: null, fat: null })
+  const [picking, setPicking] = useState<number | null>(null)
+  const addFood = (mi: number, f: Food) => {
+    setMeal(mi, (m) => ({ ...m, items: [...(m.items ?? []), fillFromFood({ ...blankItem(), food: f.name, grams: f.piece ?? 100 })] }))
+    toast(`${f.name} tilføjet`)
+  }
 
   const save = (draft: boolean) => {
     saveNutrition({ ...p, draft })
@@ -631,9 +636,12 @@ function NutritionTab({ clientId }: { clientId: string }) {
               </div>
             )}
             <div className="row">
-              <button type="button" className="btn ghost sm" onClick={() => setMeal(mi, (x) => ({ ...x, items: [...(x.items ?? []), blankItem()] }))}>
+              <button type="button" className="btn ghost sm" onClick={() => setPicking(mi)}>
                 <Icon name="plus" size={16} />
                 Fødevare
+              </button>
+              <button type="button" className="btn quiet sm" onClick={() => setMeal(mi, (x) => ({ ...x, items: [...(x.items ?? []), blankItem()] }))}>
+                Egen fødevare
               </button>
             </div>
             <Field label="Note" hint="valgfri">
@@ -649,6 +657,10 @@ function NutritionTab({ clientId }: { clientId: string }) {
           Måltid
         </button>
       </div>
+
+      {picking != null && p.meals[picking] && (
+        <FoodPicker title={`Tilføj til ${p.meals[picking]!.name || 'måltid'}`} onPick={(f) => addFood(picking, f)} onClose={() => setPicking(null)} />
+      )}
 
       {hasItems(p) && (
         <section className="panel stack day-total">
@@ -700,6 +712,50 @@ function NutritionTab({ clientId }: { clientId: string }) {
         )}
       </div>
     </form>
+  )
+}
+
+/** Vælg fødevare efter kategori eller søgning */
+function FoodPicker({ title, onPick, onClose }: { title: string; onPick: (f: Food) => void; onClose: () => void }) {
+  const [cat, setCat] = useState<string>(FOOD_CATEGORIES[0])
+  const [q, setQ] = useState('')
+  const search = q.trim().toLowerCase()
+  const list = FOODS.filter((f) => (search ? f.name.toLowerCase().includes(search) : f.category === cat))
+  return (
+    <Modal title={title} onClose={onClose} wide footer={<button className="btn" onClick={onClose}>Færdig</button>}>
+      <div className="stack">
+        <div className="search">
+          <Icon name="search" size={18} />
+          <input id="food-q" placeholder="Søg fx skyr, laks eller ris" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        </div>
+        {!search && (
+          <div className="chips-scroll">
+            {FOOD_CATEGORIES.map((c) => (
+              <button key={c} type="button" className="toggle sm" aria-pressed={cat === c} onClick={() => setCat(c)}>
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
+        <ul className="pick-list food-pick">
+          {list.map((f) => (
+            <li key={f.name}>
+              <span className="grow" style={{ minWidth: 0 }}>
+                <b className="small" style={{ display: 'block' }}>{f.name}</b>
+                <span className="small muted">
+                  {search && `${f.category} · `}
+                  {fmt(f.kcal)} kcal · {fmt(f.protein)} g protein pr. 100 g{f.piece ? ` · 1 stk. ≈ ${f.piece} g` : ''}
+                </span>
+              </span>
+              <button type="button" className="icon-btn accent sm" onClick={() => onPick(f)} aria-label={`Tilføj ${f.name}`}>
+                <Icon name="plus" size={18} />
+              </button>
+            </li>
+          ))}
+          {list.length === 0 && <li className="muted small">Ingen fødevarer matcher. Brug “Egen fødevare”.</li>}
+        </ul>
+      </div>
+    </Modal>
   )
 }
 
