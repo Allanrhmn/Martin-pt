@@ -1,5 +1,5 @@
 import { OFFERS } from "../../data/offers";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "../../router";
 import {
   EXPERIENCE_OPTIONS,
@@ -41,6 +41,14 @@ export function PublicSite() {
   const { parts, nav } = useRouter();
   const page = parts[0] ?? "";
   const [menu, setMenu] = useState(false);
+  const [top, setTop] = useState(true);
+  useEffect(() => {
+    const on = () => setTop(window.scrollY < 24);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  const overHero = page === "" && top && !menu;
   const go = (p: string) => {
     setMenu(false);
     nav(p);
@@ -53,7 +61,7 @@ export function PublicSite() {
   ];
   return (
     <>
-      <header className="pub-header">
+      <header className={`pub-header${overHero ? " over-hero" : ""}`}>
         <div className="wrap">
           <button className="brand" onClick={() => nav("")}>
             <Logo />
@@ -104,7 +112,7 @@ export function PublicSite() {
           </nav>
         )}
       </header>
-      <main style={{ flex: 1 }}>
+      <main style={{ flex: 1 }} className={page === "" ? "home-main" : undefined}>
         {![
           "om",
           "tilbud",
@@ -194,13 +202,34 @@ function Home() {
   const { nav } = useRouter();
   const db = useDb();
   const t = db.trainer;
+  const heroRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const on = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const y = Math.min(window.scrollY, el.offsetHeight);
+        el.style.setProperty("--p", String(y / el.offsetHeight));
+      });
+    };
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => (window.removeEventListener("scroll", on), cancelAnimationFrame(raf));
+  }, []);
   return (
     <>
-      <section className="hero photo home-hero">
+      <section className="hero photo home-hero" ref={heroRef}>
         <div className="photo-bg" style={bg(photos.hero)} aria-hidden="true" />
-        <div className="wrap">
+        <div className="wrap hero-copy">
           <h1>
-            {site.heroTitle} <em>{site.heroAccent}</em>
+            <span className="line">
+              <span>{site.heroTitle}</span>
+            </span>{" "}
+            <span className="line">
+              <em>{site.heroAccent}</em>
+            </span>
           </h1>
           <p className="lead">{site.heroText}</p>
           <div className="row">
@@ -215,6 +244,21 @@ function Home() {
         </div>
       </section>
 
+      <div className="marquee" aria-hidden="true">
+        <div className="marquee-track">
+          {[0, 1].map((k) => (
+            <span key={k}>
+              {["Styrketræning", "Muskelopbygning", "Kondition", "Kostplan", "Opfølgning", "Odense"].map((w) => (
+                <React.Fragment key={w}>
+                  {w}
+                  <i />
+                </React.Fragment>
+              ))}
+            </span>
+          ))}
+        </div>
+      </div>
+
       <section className="section">
         <div className="wrap">
           <h2 className="reveal">Træning til dit mål</h2>
@@ -223,12 +267,10 @@ function Home() {
               <button
                 key={o.id}
                 className={`offer-teaser reveal d${i + 1}`}
-                style={bg(img(o.photo))}
                 onClick={() => nav("tilbud")}
               >
-                <span className="offer-ico">
-                  <Icon name={o.icon} size={22} />
-                </span>
+                <span className="ot-img" style={bg(img(o.photo))} aria-hidden="true" />
+                <span className="ot-no">{String(i + 1).padStart(2, "0")}</span>
                 <span className="ot-text">
                   <b>{o.title}</b>
                 </span>
