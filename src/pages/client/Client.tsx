@@ -616,7 +616,6 @@ function Booking({ me }: { me: Profile }) {
 function Contact({ me }: { me: Profile }) {
   const db = useDb()
   const toast = useToast()
-  const { nav } = useRouter()
   return (
     <>
       <PageHead title="Kontakt" />
@@ -654,8 +653,14 @@ function Contact({ me }: { me: Profile }) {
           }} confirmText="Tryk igen for at slette alt">
             Slet min profil
           </ConfirmButton>
-          <button className="btn quiet sm" onClick={() => nav('privatliv')}>Privatlivspolitik</button>
         </div>
+        <p className="small muted">
+          Læs, hvordan dine data bliver brugt, i{' '}
+          <a href="/privatliv" target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+            privatlivspolitikken
+          </a>
+          .
+        </p>
       </section>
     </>
   )
