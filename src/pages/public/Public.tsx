@@ -332,29 +332,28 @@ function Home() {
 function Offers() {
   const { nav } = useRouter();
   return (
-    <section className="hero about">
+    <section className="hero about page-x">
       <div className="wrap stack-lg">
-        <div className="stack" style={{ gap: 10, maxWidth: "62ch" }}>
-          <h1>Hvad tilbyder jeg</h1>
-          <p className="muted">
+        <div className="page-head">
+          <h1>
+            <span className="line">
+              <span>Hvad tilbyder jeg</span>
+            </span>
+          </h1>
+          <p className="lead">
             Jeg træner med dig ud fra det, du vil opnå. De fleste forløb blander
             de tre former, men vægten ligger forskelligt. Er du i tvivl om, hvad
             der passer til dig, finder vi ud af det til opstartsmødet.
           </p>
         </div>
-        <div className="offer-grid">
-          {OFFERS.map((o) => (
-            <article key={o.id} className="offer glass reveal">
-              <div
-                className="offer-photo"
-                style={bg(img(o.photo))}
-                aria-hidden="true"
-              >
-                <span className="offer-ico">
-                  <Icon name={o.icon} size={22} />
-                </span>
+        <div className="editorial">
+          {OFFERS.map((o, i) => (
+            <article key={o.id} className={`ed-row${i % 2 ? " flip" : ""}`}>
+              <div className="ed-media reveal clip">
+                <div className="ed-img" style={bg(img(o.photo))} aria-hidden="true" />
               </div>
-              <div className="offer-body stack">
+              <div className="ed-body stack reveal d1">
+                <span className="ed-no">{String(i + 1).padStart(2, "0")}</span>
                 <h2>{o.title}</h2>
                 {o.text.map((t) => (
                   <p key={t}>{t}</p>
@@ -377,8 +376,9 @@ function Offers() {
           ))}
         </div>
         <Prices />
-        <div className="offer-cta glass">
-          <p>Udfyld et kort skema, og book et opstartsmøde med mig.</p>
+        <div className="offer-cta big reveal">
+          <h2>Book et opstartsmøde</h2>
+          <p>Udfyld et kort skema, og vælg en tid, der passer dig.</p>
           <button className="btn lg" onClick={() => nav("tilmeld")}>
             Tilmeld og book
             <Icon name="arrow-right" size={20} />
@@ -452,15 +452,28 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
     .map((x) => x.trim())
     .filter(Boolean);
   return (
-    <section className="hero about">
+    <section className="hero about page-x">
       <div className="wrap stack-lg">
-        <div className="about-head glass">
-          <Avatar name={site.trainerName} photo={t.photo} size={168} />
-          <div className="stack" style={{ gap: 10, minWidth: 0 }}>
-            <span className="small muted">
+        <div className="about-hero">
+          <div className="about-portrait reveal clip">
+            {t.photo ? (
+              <img src={t.photo} alt={site.trainerName} />
+            ) : (
+              <Avatar name={site.trainerName} size={220} />
+            )}
+          </div>
+          <div className="stack about-intro" style={{ gap: 14, minWidth: 0 }}>
+            <span className="small muted reveal">
               {t.title} i {site.city}
             </span>
-            <h1>Hej, jeg hedder {site.trainerName}</h1>
+            <h1>
+              <span className="line">
+                <span>Hej, jeg hedder</span>
+              </span>{" "}
+              <span className="line">
+                <em>{site.trainerName}</em>
+              </span>
+            </h1>
             <div className="about-quotes">
               <QuoteCarousel
                 quotes={
@@ -482,8 +495,8 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
         </div>
 
         <div className="split-photo" style={{ alignItems: "start" }}>
-          <div className="stack-lg">
-            <div className="prose">
+          <div className="stack-lg reveal">
+            <div className="prose about-prose">
               {paragraphs.map((p) => (
                 <p key={p}>{p}</p>
               ))}
