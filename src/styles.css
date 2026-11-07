@@ -1294,3 +1294,7 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .food-row .amount { display: flex; min-width: 0; }
 .food-row .amount input { min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .food-row .amount select { width: auto; min-height: 40px; padding: 6px 4px 6px 8px; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; flex: none; }
+
+.price-card.pick { text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); transition: transform 0.2s, border-color 0.2s; }
+.price-card.pick:hover { transform: translateY(-2px); border-color: var(--accent); }
+.price-card.chosen { border: 1px solid var(--accent); }

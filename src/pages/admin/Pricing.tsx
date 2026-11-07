@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { clients, kr, payState, savePricing } from '../../data/api'
+import { clientPay, clients, kr, savePricing } from '../../data/api'
 import type { PricePackage, Pricing } from '../../data/types'
 import { PageHead } from '../../components/Shell'
 import { Avatar, ConfirmButton, Empty, Field, NumInput, useToast } from '../../components/ui'
@@ -131,8 +131,7 @@ function PaymentOverview() {
       ) : (
         <ul className="list">
           {list.map((c) => {
-            const s = db.subscriptions.find((x) => x.clientId === c.id)
-            const st = payState(s)
+            const { sub: s, intake, state: st } = clientPay(db, c.id)
             return (
               <li key={c.id} className="hover">
                 <button className="rowlink" onClick={() => nav(`admin/kunder/${c.id}`)}>
@@ -140,7 +139,10 @@ function PaymentOverview() {
                   <span className="grow" style={{ minWidth: 0 }}>
                     <b style={{ display: 'block' }}>{c.name}</b>
                     <span className="small muted">
-                      {s?.packageName ? `${s.packageName}${s.amount ? `, ${kr(s.amount / 100)}` : ''}` : 'Ingen pakke'}
+                      {s?.packageName
+                        ? `${s.packageName}${s.amount ? `, ${kr(s.amount / 100)}` : ''}`
+                        : (db.pricing.packages.find((p) => p.id === intake?.packageId)?.name ?? 'Ingen pakke')}
+                      {intake?.manualPaidUntil && ` · betalt til ${dateLong(intake.manualPaidUntil)} (registreret af dig)`}
                       {s?.currentPeriodEnd && st.tone === 'ok' && ` · ${s.mode === 'subscription' && !s.cancelAtPeriodEnd ? 'fornyes' : 'betalt til'} ${dateLong(s.currentPeriodEnd)}`}
                     </span>
                   </span>

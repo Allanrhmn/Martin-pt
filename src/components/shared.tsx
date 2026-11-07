@@ -304,7 +304,7 @@ export function GoalLine({ goal, right, progress }: { goal: Goal; right?: React.
         {progress && progress[1] > 0 && (
           <div className="goal-progress">
             <span className="goal-bar"><i style={{ width: `${(progress[0] / progress[1]) * 100}%` }} /></span>
-            <span className="small muted">{progress[0]} af {progress[1]} delmål nået</span>
+            <span className="small muted">{progress[0]} af {progress[1]} kortsigtede mål nået</span>
           </div>
         )}
       </div>

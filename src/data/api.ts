@@ -648,15 +648,16 @@ export async function billing<T = { url: string }>(body: Record<string, unknown>
 
 export const isRecurring = (s: Subscription) => s.mode === 'subscription' && ['active', 'trialing', 'past_due', 'unpaid', 'incomplete'].includes(s.status)
 
-/** Har kunden betalt for perioden lige nu? */
-export function isPaid(s: Subscription | undefined): boolean {
+/** Har kunden betalt for perioden lige nu? Tæller også betaling, træneren har registreret selv. */
+export function isPaid(s: Subscription | undefined, manualUntil?: string): boolean {
+  if (manualUntil && new Date(manualUntil).getTime() >= new Date().setHours(0, 0, 0, 0)) return true
   if (!s) return false
   if (s.status === 'active' || s.status === 'trialing') return true
   return s.status === 'paid' && !!s.currentPeriodEnd && new Date(s.currentPeriodEnd).getTime() > Date.now()
 }
 
-export function payState(s: Subscription | undefined): { label: string; tone: 'ok' | 'warn' | 'danger' } {
-  if (isPaid(s)) return { label: 'Betalt', tone: 'ok' }
+export function payState(s: Subscription | undefined, manualUntil?: string): { label: string; tone: 'ok' | 'warn' | 'danger' } {
+  if (isPaid(s, manualUntil)) return { label: 'Betalt', tone: 'ok' }
   if (s && ['past_due', 'unpaid', 'incomplete'].includes(s.status)) return { label: 'Betaling fejlet', tone: 'danger' }
   return { label: 'Ikke betalt', tone: 'warn' }
 }
@@ -664,3 +665,36 @@ export function payState(s: Subscription | undefined): { label: string; tone: 'o
 export const kr = (n: number) => `${n.toLocaleString('da-DK')} kr.`
 
 export { refreshSubscriptions }
+
+/** Betalingsstatus for en kunde, inkl. betaling registreret af træneren */
+export function clientPay(db: Db, clientId: string) {
+  const sub = db.subscriptions.find((s) => s.clientId === clientId)
+  const intake = db.intakes.find((i) => i.clientId === clientId)
+  return { sub, intake, paid: isPaid(sub, intake?.manualPaidUntil), state: payState(sub, intake?.manualPaidUntil) }
+}
+
+/** Træneren vælger kundens pakke og/eller registrerer betaling selv */
+export function setClientBilling(clientId: string, patch: { packageId?: string; manualPaidUntil?: string }) {
+  update((d) => {
+    const i = d.intakes.find((x) => x.clientId === clientId)
+    if (i) Object.assign(i, patch)
+    else
+      d.intakes.push({
+        clientId,
+        goals: [],
+        goalText: '',
+        obstacles: '',
+        daysPerWeek: 2,
+        sessionMinutes: 60,
+        experience: 'Ny til styrketræning',
+        trainingPlaces: [],
+        hasInjury: false,
+        injuryAreas: [],
+        injuries: '',
+        consentData: true,
+        consentHealth: false,
+        createdAt: nowIso(),
+        ...patch,
+      })
+  })
+}

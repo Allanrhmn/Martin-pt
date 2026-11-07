@@ -34,6 +34,10 @@ export interface Intake {
   /** Hvornår kunden accepterede handelsbetingelser og privatlivspolitik */
   termsAcceptedAt?: string
   consentHealth: boolean
+  /** Pakke, kunden valgte ved tilmelding, eller som træneren har sat */
+  packageId?: string
+  /** Træneren har registreret betaling uden om Stripe (fx kontant eller MobilePay) til og med denne dato */
+  manualPaidUntil?: string
   createdAt: string
 }
 

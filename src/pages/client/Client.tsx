@@ -375,7 +375,12 @@ function MyNutrition({ me }: { me: Profile }) {
 function Payment({ me }: { me: Profile }) {
   const db = useDb()
   const sub = db.subscriptions.find((s) => s.clientId === me.id)
-  const pkgs = db.pricing.packages.filter((p) => p.active && p.name && p.price)
+  const intake = db.intakes.find((i) => i.clientId === me.id)
+  const chosenId = intake?.packageId
+  const pkgs = db.pricing.packages
+    .filter((p) => p.active && p.name && p.price)
+    .sort((a, b) => Number(b.id === chosenId) - Number(a.id === chosenId))
+  const manualPaid = !!intake?.manualPaidUntil && isPaid(undefined, intake.manualPaidUntil)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState('')
   const back = new URLSearchParams(location.search).get('status') === 'ok'
@@ -406,6 +411,15 @@ function Payment({ me }: { me: Profile }) {
         {back && !paid && <p className="notice info"><Icon name="clock" size={20} className="ico" /><span>Tak. Vi venter på besked fra betalingen. Det tager normalt kun et øjeblik.</span></p>}
         {err && <p className="notice"><Icon name="alert" size={20} className="ico" /><span>{err}</span></p>}
 
+        {manualPaid && !paid && (
+          <section className="panel stack">
+            <div className="row-between">
+              <h2 style={{ margin: 0 }}>{db.pricing.packages.find((p) => p.id === chosenId)?.name ?? 'Betalt'}</h2>
+              <span className="pill ok">Betalt</span>
+            </div>
+            <p className="muted">Betalt til og med {dateLong(intake!.manualPaidUntil!)}.</p>
+          </section>
+        )}
         {sub && (paid || failed) && (
           <section className="panel stack">
             <div className="row-between">
@@ -440,7 +454,8 @@ function Payment({ me }: { me: Profile }) {
           ) : (
             <div className="price-grid">
               {pkgs.map((p) => (
-                <article key={p.id} className="price-card glass">
+                <article key={p.id} className={`price-card glass${p.id === chosenId ? ' chosen' : ''}`}>
+                  {p.id === chosenId && <span className="pill ok" style={{ alignSelf: 'flex-start' }}>Valgt til dig</span>}
                   <h3>{p.name}</h3>
                   <p className="price"><b>{kr(p.price!)}</b> <span className="muted">/ md.</span></p>
                   {p.description && <p className="muted">{p.description}</p>}

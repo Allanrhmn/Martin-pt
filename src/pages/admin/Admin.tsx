@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { payState, readinessScore, activeProgram, attentionList, cancelBooking, clients, saveAvailability, unreadForTrainer, upcoming } from '../../data/api'
+import { clientPay, readinessScore, activeProgram, attentionList, cancelBooking, clients, saveAvailability, unreadForTrainer, upcoming } from '../../data/api'
 import type { AvailabilityWindow, Profile, Settings } from '../../data/types'
 import { PageHead, Shell } from '../../components/Shell'
 import { Avatar, ConfirmButton, Empty, Field, NumInput, ReadinessChip, useToast } from '../../components/ui'
@@ -183,7 +183,7 @@ function ClientList() {
                     {isNew && <span className="pill accent">Ny kunde</span>}
                     {!prog && <span className="pill warn">Mangler program</span>}
                     {db.pricing.paymentsEnabled && (() => {
-                      const st = payState(db.subscriptions.find((s) => s.clientId === c.id))
+                      const st = clientPay(db, c.id).state
                       return <span className={`pill ${st.tone}`}>{st.label}</span>
                     })()}
                     {next && <span className="pill"><Icon name="calendar" size={13} />{relative(next.start)}</span>}

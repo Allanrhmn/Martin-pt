@@ -24,6 +24,9 @@ import {
   readinessScore,
   unreadForTrainer,
   deleteClient,
+  clientPay,
+  setClientBilling,
+  kr,
 } from '../../data/api'
 import type { BookingKind, FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
 import { FOODS, FOOD_CATEGORIES, type Food } from '../../data/foods'
@@ -145,10 +148,82 @@ export function ClientDetail({ clientId }: { clientId: string }) {
   )
 }
 
+function BillingPanel({ clientId }: { clientId: string }) {
+  const db = useDb()
+  const toast = useToast()
+  const { sub, intake, state } = clientPay(db, clientId)
+  const pkgs = db.pricing.packages.filter((p) => p.name && p.price)
+  const plusMonth = () => {
+    const d = new Date()
+    d.setMonth(d.getMonth() + 1)
+    return d.toISOString().slice(0, 10)
+  }
+  const [until, setUntil] = useState(intake?.manualPaidUntil?.slice(0, 10) ?? plusMonth())
+  if (!db.pricing.paymentsEnabled && pkgs.length === 0 && !sub) return null
+  const chosen = pkgs.find((p) => p.id === intake?.packageId)
+  return (
+    <section className="panel stack">
+      <div className="row-between">
+        <h3>Betaling</h3>
+        <span className={`pill ${state.tone}`}>{state.label}</span>
+      </div>
+      {sub && sub.status !== 'none' && (
+        <p className="small muted">
+          Stripe: {sub.packageName ?? 'pakke'}
+          {sub.amount ? `, ${kr(sub.amount / 100)}` : ''}
+          {sub.currentPeriodEnd && ` · ${sub.mode === 'subscription' && !sub.cancelAtPeriodEnd ? 'fornyes' : 'betalt til'} ${dateLong(sub.currentPeriodEnd)}`}
+        </p>
+      )}
+      {intake?.manualPaidUntil && <p className="small muted">Du har registreret betaling til og med {dateLong(intake.manualPaidUntil)}.</p>}
+      <div className="fields">
+        <Field label="Pakke" hint="kunden ser den under Betaling">
+          <select
+            id="bill-pkg"
+            value={intake?.packageId ?? ''}
+            onChange={(e) => (setClientBilling(clientId, { packageId: e.target.value || undefined }), toast('Pakken er gemt'))}
+          >
+            <option value="">Ingen valgt</option>
+            {pkgs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} · {kr(p.price!)}/md.
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Betalt uden om Stripe til og med" hint="fx kontant eller MobilePay">
+          <span className="row" style={{ flexWrap: 'nowrap' }}>
+            <input id="bill-until" type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
+            <button type="button" className="btn ghost sm" onClick={() => (setClientBilling(clientId, { manualPaidUntil: until }), toast('Betalingen er registreret'))}>
+              Gem
+            </button>
+          </span>
+        </Field>
+      </div>
+      {chosen && !intake?.manualPaidUntil && state.tone !== 'ok' && <p className="small muted">Kunden har valgt {chosen.name}, men har ikke betalt endnu.</p>}
+      {intake?.manualPaidUntil && (
+        <div>
+          <button type="button" className="btn quiet sm" onClick={() => (setClientBilling(clientId, { manualPaidUntil: undefined }), toast('Registreringen er fjernet'))}>
+            Fjern registreret betaling
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
 function ProfileTab({ clientId }: { clientId: string }) {
+  return (
+    <div className="stack-lg">
+      <BillingPanel clientId={clientId} />
+      <ProfileAnswers clientId={clientId} />
+    </div>
+  )
+}
+
+function ProfileAnswers({ clientId }: { clientId: string }) {
   const db = useDb()
   const i = db.intakes.find((x) => x.clientId === clientId)
-  if (!i) return <Empty icon="note">Ingen tilmeldingssvar.</Empty>
+  if (!i || !i.experience || i.goals.length + i.trainingPlaces.length === 0) return <Empty icon="note">Ingen tilmeldingssvar.</Empty>
   const rows: [string, string, React.ReactNode][] = [
     ['target', 'Mål', i.goals.join(', ')],
     ['trophy', 'Om 3 måneder vil kunden kunne', i.goalText || '–'],
@@ -217,6 +292,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
   const older = db.programs.filter((p) => p.clientId === clientId && !p.active && !p.draft).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const drafts = db.programs.filter((p) => p.clientId === clientId && p.draft).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const firstName = db.profiles.find((x) => x.id === clientId)?.name.split(' ')[0] ?? 'Kunden'
+  const unpaid = db.pricing.paymentsEnabled && !clientPay(db, clientId).paid
   const intake = db.intakes.find((x) => x.clientId === clientId)
 
   const assign = () => {
@@ -264,7 +340,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
         <section className="panel tight">
           <div className="panel-head">
             <h3>Kladder</h3>
-            <span className="small muted">{firstName} kan ikke se dem</span>
+            <span className="small muted">{firstName} kan ikke se dem{unpaid && <span className="pill warn" style={{ marginLeft: 8 }}>Ikke betalt</span>}</span>
           </div>
           <ul className="list">
             {drafts.map((p) => (
@@ -537,7 +613,10 @@ function NutritionTab({ clientId }: { clientId: string }) {
       </datalist>
 
       <div className="row-between">
-        <span className={`pill ${p.draft ? 'warn' : 'ok'}`}>{p.draft ? `Kladde · ${first} kan ikke se den` : `${first} kan se kostplanen`}</span>
+        <span className="row" style={{ gap: 8 }}>
+          <span className={`pill ${p.draft ? 'warn' : 'ok'}`}>{p.draft ? `Kladde · ${first} kan ikke se den` : `${first} kan se kostplanen`}</span>
+          {db.pricing.paymentsEnabled && !clientPay(db, clientId).paid && <span className="pill warn">Ikke betalt</span>}
+        </span>
         {others.length > 0 && (
           <select
             id="nu-copy"
@@ -793,7 +872,7 @@ function GoalsTab({ clientId }: { clientId: string }) {
         </button>
       </div>
       {goals.length === 0 ? (
-        <Empty icon="target">Ingen mål endnu. Lav et langsigtet mål og del det op i delmål.</Empty>
+        <Empty icon="target">Ingen mål endnu. Lav et langsigtet mål og del det op i kortsigtede mål.</Empty>
       ) : (
         <GoalTree
           goals={goals}
@@ -802,7 +881,7 @@ function GoalsTab({ clientId }: { clientId: string }) {
               {isRoot && (
                 <button className="btn ghost sm" onClick={() => setEdit(blank(g.id))}>
                   <Icon name="plus" size={16} />
-                  Delmål
+                  Kortsigtet mål
                 </button>
               )}
               <button className="icon-btn sm" onClick={() => toggleGoal(g.id)} aria-label={g.done ? 'Sæt i gang igen' : 'Markér som nået'} title={g.done ? 'Sæt i gang igen' : 'Markér som nået'}>
@@ -840,7 +919,7 @@ function GoalModal({ clientId, draft, goals, onClose }: { clientId: string; draf
   }
   return (
     <Modal
-      title={f.id ? 'Ret mål' : isSub ? 'Nyt delmål' : 'Nyt langsigtet mål'}
+      title={f.id ? 'Ret mål' : isSub ? 'Nyt kortsigtet mål' : 'Nyt langsigtet mål'}
       onClose={onClose}
       footer={
         <>

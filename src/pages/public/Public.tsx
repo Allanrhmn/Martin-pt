@@ -350,6 +350,7 @@ function Offers() {
 /** Pakker og priser, når Martin har slået dem til under "Priser" */
 function Prices() {
   const db = useDb();
+  const { nav } = useRouter();
   const pkgs = db.pricing.packages.filter((p) => p.active && p.name && p.price);
   if (!db.pricing.showOnSite || pkgs.length === 0) return null;
   return (
@@ -357,7 +358,17 @@ function Prices() {
       <h2>Priser</h2>
       <div className="price-grid">
         {pkgs.map((p) => (
-          <article key={p.id} className="price-card glass reveal">
+          <button
+            key={p.id}
+            type="button"
+            className="price-card glass reveal pick"
+            onClick={() => {
+              try {
+                sessionStorage.setItem("martinpt.pakke", p.id);
+              } catch {}
+              nav("tilmeld");
+            }}
+          >
             <h3>{p.name}</h3>
             <p className="price">
               <b>{kr(p.price!)}</b> <span className="muted">/ md.</span>
@@ -373,10 +384,14 @@ function Prices() {
                 ))}
               </ul>
             )}
-          </article>
+            <span className="btn" style={{ marginTop: "auto" }}>
+              Vælg og tilmeld
+              <Icon name="arrow-right" size={18} />
+            </span>
+          </button>
         ))}
       </div>
-      <p className="small muted">Priserne er inkl. moms.</p>
+      <p className="small muted">Priserne er inkl. moms. Du betaler først, når du har talt med {site.trainerName}.</p>
     </section>
   );
 }
@@ -671,6 +686,7 @@ const STEPS = [
 
 function Signup() {
   const { nav } = useRouter();
+  const pkgs = useDb().pricing.packages.filter((p) => p.active && p.name && p.price);
   const [step, setStep] = useState(0);
   const [err, setErr] = useState("");
   const [f, setF] = useState({
@@ -692,6 +708,13 @@ function Signup() {
     consentHealth: false,
     booking: null as string | null,
     bookingNote: "",
+    packageId: (() => {
+      try {
+        return sessionStorage.getItem("martinpt.pakke") ?? "";
+      } catch {
+        return "";
+      }
+    })(),
   });
   const [earlier, setEarlier] = useState(false);
   const [sending, setSending] = useState(false);
@@ -754,6 +777,7 @@ function Signup() {
         consentData: f.consentData,
         termsAcceptedAt: new Date().toISOString(),
         consentHealth: !!f.hasInjury && f.consentHealth,
+        ...(f.packageId ? { packageId: f.packageId } : {}),
       },
     });
     setSending(false);
@@ -822,6 +846,18 @@ function Signup() {
             next();
           }}
         >
+          {step === 0 && pkgs.length > 0 && (
+            <Field label="Pakke" hint="valgfrit, I kan aftale det til opstartsmødet">
+              <select id="su-pkg" value={f.packageId} onChange={(e) => set("packageId", e.target.value)}>
+                <option value="">Ved ikke endnu</option>
+                {pkgs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {kr(p.price!)}/md.
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           {step === 0 && (
             <div className="fields">
               <Field label="Fulde navn">
