@@ -698,3 +698,27 @@ export function setClientBilling(clientId: string, patch: { packageId?: string; 
       })
   })
 }
+
+// ---------- Øvelsesvideoer ----------
+
+const VIDEO_BUCKET = 'exercise-videos'
+export const MAX_VIDEO_MB = 50
+
+/** Upload en video til en øvelse. Returnerer den offentlige adresse. */
+export async function uploadExerciseVideo(exerciseId: string, file: File): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  if (!file.type.startsWith('video/')) return { ok: false, error: 'Filen er ikke en video.' }
+  if (file.size > MAX_VIDEO_MB * 1024 * 1024) return { ok: false, error: `Videoen må højst fylde ${MAX_VIDEO_MB} MB. Optag et kortere klip eller i lavere kvalitet.` }
+  const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4'
+  const path = `${exerciseId.replace(/[^a-zA-Z0-9_-]/g, '')}/${Date.now()}.${ext}`
+  const { error } = await supabase.storage.from(VIDEO_BUCKET).upload(path, file, { contentType: file.type, cacheControl: '31536000', upsert: false })
+  if (error) return { ok: false, error: 'Videoen kunne ikke uploades. Prøv igen.' }
+  return { ok: true, url: supabase.storage.from(VIDEO_BUCKET).getPublicUrl(path).data.publicUrl }
+}
+
+/** Slet en uploadet video (fejl ignoreres, øvelsen opdateres alligevel) */
+export async function removeExerciseVideo(url: string) {
+  const marker = `/${VIDEO_BUCKET}/`
+  const i = url.indexOf(marker)
+  if (i < 0) return
+  await supabase.storage.from(VIDEO_BUCKET).remove([decodeURIComponent(url.slice(i + marker.length))])
+}

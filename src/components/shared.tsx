@@ -188,11 +188,18 @@ export function ExerciseCell({ ex }: { ex?: Exercise; showNotes?: boolean }) {
       <span className="row" style={{ gap: 10 }}>
         <MG group={ex.group} />
         {ex.muscle && ex.muscle !== ex.group && <span className="small muted">{ex.muscle}</span>}
-        {ex.videoUrl && (
-          <a className="video-link" href={ex.videoUrl} target="_blank" rel="noreferrer">
+        {ex.videoFile ? (
+          <button type="button" className="video-link" onClick={() => setOpen(true)}>
             <Icon name="video" size={16} />
             Video
-          </a>
+          </button>
+        ) : (
+          ex.videoUrl && (
+            <a className="video-link" href={ex.videoUrl} target="_blank" rel="noreferrer">
+              <Icon name="video" size={16} />
+              Video
+            </a>
+          )
         )}
         <button className="btn quiet sm" type="button" onClick={() => setOpen(true)}>
           <Icon name="note" size={15} />

@@ -81,6 +81,8 @@ export interface Exercise extends Partial<Omit<LibraryExercise, 'id' | 'name' | 
   equipment: string
   /** Trænerens eget videolink */
   videoUrl: string
+  /** Video, træneren har uploadet (offentlig adresse i Supabase Storage) */
+  videoFile?: string
   /** Trænerens egne teknik-noter */
   notes: string
 }

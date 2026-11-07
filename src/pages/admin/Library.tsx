@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { deleteExercise, deleteProgram, emptyProgram, exerciseInUse, exerciseMap, publishProgram, saveExercise, saveProgram } from '../../data/api'
+import { MAX_VIDEO_MB, removeExerciseVideo, uploadExerciseVideo, deleteExercise, deleteProgram, emptyProgram, exerciseInUse, exerciseMap, publishProgram, saveExercise, saveProgram } from '../../data/api'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type Program } from '../../data/types'
 import { PageHead } from '../../components/Shell'
 import { ConfirmButton, Empty, Field, DurationInput, MG, Modal, NumInput, RestInput, useToast } from '../../components/ui'
@@ -128,7 +128,7 @@ export function ExerciseLibrary() {
                         {e.muscle ?? e.group} · {e.equipment}
                       </span>
                       <span className="row" style={{ gap: 4, marginTop: 6 }}>
-                        {e.videoUrl && <span className="pill accent"><Icon name="video" size={12} />Video</span>}
+                        {(e.videoUrl || e.videoFile) && <span className="pill accent"><Icon name="video" size={12} />Video</span>}
                         {e.notes && <span className="pill"><Icon name="note" size={12} />Noter</span>}
                         {!e.slug && <span className="pill">Egen</span>}
                       </span>
@@ -205,7 +205,7 @@ function ExerciseModal(props: {
       }
     >
       {fromLibrary ? (
-        <ExerciseInfo ex={{ ...(v as Exercise), notes: '', videoUrl: '' }} />
+        <ExerciseInfo ex={{ ...(v as Exercise), notes: '', videoUrl: '', videoFile: undefined }} />
       ) : (
         <>
           <Field label="Navn">
@@ -227,6 +227,7 @@ function ExerciseModal(props: {
       )}
       <div className="q-block" style={{ paddingTop: fromLibrary ? 18 : 0, borderTop: fromLibrary ? '1px solid var(--line)' : 0 }}>
         {fromLibrary && <h3>Dine tilføjelser</h3>}
+        <VideoUpload exerciseId={v.id ?? 'ny'} url={v.videoFile} onChange={(url) => setV({ ...v, videoFile: url })} />
         <Field label="Link til video" hint="valgfrit, fx en YouTube-video der ikke er offentlig">
           <input id="exm-url" value={v.videoUrl} onChange={(e) => setV({ ...v, videoUrl: e.target.value.trim() })} placeholder="https://youtu.be/…" inputMode="url" />
         </Field>
@@ -682,5 +683,56 @@ export function ExerciseBrowser(props: {
         </>
       )}
     </div>
+  )
+}
+
+/** Upload af egen video til en øvelse */
+function VideoUpload({ exerciseId, url, onChange }: { exerciseId: string; url?: string; onChange: (url: string | undefined) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  return (
+    <Field label="Din video" hint={`valgfri, højst ${MAX_VIDEO_MB} MB`}>
+      {url ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <video className="ex-video" src={url} controls playsInline preload="metadata" />
+          <div>
+            <button
+              type="button"
+              className="btn quiet sm"
+              onClick={() => {
+                void removeExerciseVideo(url)
+                onChange(undefined)
+              }}
+            >
+              <Icon name="trash" size={16} />
+              Fjern video
+            </button>
+          </div>
+        </div>
+      ) : (
+        <label className={`upload-box${busy ? ' busy' : ''}`}>
+          <input
+            id="exm-video"
+            type="file"
+            accept="video/*"
+            disabled={busy}
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              setBusy(true)
+              setErr('')
+              const r = await uploadExerciseVideo(exerciseId, file)
+              setBusy(false)
+              if (r.ok) onChange(r.url)
+              else setErr(r.error)
+            }}
+          />
+          <Icon name="video" size={20} />
+          <span>{busy ? 'Uploader … Luk ikke vinduet' : 'Upload video fra telefon eller computer'}</span>
+        </label>
+      )}
+      {err && <p className="error">{err}</p>}
+    </Field>
   )
 }

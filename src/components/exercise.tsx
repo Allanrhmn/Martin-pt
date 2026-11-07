@@ -78,6 +78,7 @@ export function ExerciseInfo({ ex }: { ex: Exercise }) {
           )}
         </div>
       </div>
+      {ex.videoFile && <video className="ex-video" src={ex.videoFile} controls playsInline preload="metadata" />}
       <MuscleMap ex={ex} />
       {ex.notes && (
         <div className="feedback stack" style={{ gap: 6 }}>
