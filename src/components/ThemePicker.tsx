@@ -1,47 +1,29 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { THEMES, useTheme } from '../lib/theme'
-import { Modal } from './ui'
 import { Icon } from './icons'
 
-function Swatch({ bg, accent, dark }: { bg: string; accent: string; dark: boolean }) {
-  const ink = dark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.75)'
+/** To knapper: Nat og Dag */
+export function ThemeGrid() {
+  const { isDark, setTheme } = useTheme()
   return (
-    <span className="theme-swatch" style={{ background: `radial-gradient(120% 90% at 100% 0%, ${accent}40, transparent 60%), ${bg}` }}>
-      <em style={{ background: accent }} />
-      <i style={{ background: ink }} />
-      <i style={{ background: ink }} />
-    </span>
-  )
-}
-
-export function ThemeGrid({ onPick }: { onPick?: () => void }) {
-  const { theme, setTheme } = useTheme()
-  return (
-    <div className="theme-grid">
+    <div className="theme-switch" role="group" aria-label="Farvetema">
       {THEMES.map((t) => (
-        <button key={t.id} type="button" className="theme-opt" aria-pressed={theme === t.id} onClick={() => (setTheme(t.id), onPick?.())}>
-          <Swatch bg={t.bg} accent={t.accent} dark={t.dark} />
-          <b>{t.name}</b>
+        <button key={t.id} type="button" className="btn ghost" aria-pressed={t.dark === isDark} onClick={() => setTheme(t.id)}>
+          <Icon name={t.dark ? 'moon' : 'sun'} size={18} />
+          {t.name}
         </button>
       ))}
     </div>
   )
 }
 
-/** Knap, der åbner temavælgeren */
-export function ThemeButton({ className = 'icon-btn', label }: { className?: string; label?: string }) {
-  const [open, setOpen] = useState(false)
+/** Ét tryk skifter mellem nat og dag */
+export function ThemeButton({ className = 'icon-btn' }: { className?: string; label?: string }) {
+  const { isDark, toggle } = useTheme()
+  const label = isDark ? 'Skift til dag' : 'Skift til nat'
   return (
-    <>
-      <button type="button" className={className} onClick={() => setOpen(true)} aria-label="Vælg farvetema">
-        <Icon name="palette" size={label ? 18 : 20} />
-        {label}
-      </button>
-      {open && (
-        <Modal title="Farvetema" onClose={() => setOpen(false)}>
-          <ThemeGrid onPick={() => setOpen(false)} />
-        </Modal>
-      )}
-    </>
+    <button type="button" className={className} onClick={toggle} aria-label={label} title={label}>
+      <Icon name={isDark ? 'sun' : 'moon'} size={20} />
+    </button>
   )
 }
