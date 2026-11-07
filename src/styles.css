@@ -1328,3 +1328,76 @@ body::after { display: none; }
 
 .theme-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .theme-switch .btn[aria-pressed='true'] { border-color: var(--accent); color: var(--ink); background: var(--surface-2); }
+
+/* ================= Apple-inspireret =================
+   Systemskrift, stram spatiering på store overskrifter, almindelige store/små bogstaver,
+   Apples grå flader og røde farve. Glas kun på bjælker, der svæver over indholdet. */
+:root {
+  --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --bg: #000000; --surface-solid: #1c1c1e; --surface-2: #2c2c2e; --surface-3: #3a3a3c;
+  --ink: #ffffff; --muted: rgba(235, 235, 245, 0.6); --line: rgba(84, 84, 88, 0.6);
+  --accent: #ff453a; --accent-text: #ff6961; --accent-soft: rgba(255, 69, 58, 0.18); --accent-ink: #ffffff;
+  --ok: #30d158; --warn: #ffd60a; --danger: #ff453a; --info: #0a84ff;
+  --r: 10px; --r-lg: 14px; --r-xl: 18px;
+  --spring: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+:root[data-theme='light'] {
+  --bg: #f2f2f7; --surface-solid: #ffffff; --surface-2: #e5e5ea; --surface-3: #d1d1d6;
+  --ink: #000000; --muted: rgba(60, 60, 67, 0.6); --line: rgba(60, 60, 67, 0.18);
+  --accent: #ff3b30; --accent-text: #d70015; --accent-soft: rgba(255, 59, 48, 0.12);
+  --ok: #248a3d; --warn: #b25000; --danger: #d70015; --info: #007aff;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #f2f2f7; --surface-solid: #ffffff; --surface-2: #e5e5ea; --surface-3: #d1d1d6;
+    --ink: #000000; --muted: rgba(60, 60, 67, 0.6); --line: rgba(60, 60, 67, 0.18);
+    --accent: #ff3b30; --accent-text: #d70015; --accent-soft: rgba(255, 59, 48, 0.12);
+    --ok: #248a3d; --warn: #b25000; --danger: #d70015; --info: #007aff;
+  }
+}
+body { font-family: var(--body); letter-spacing: -0.005em; line-height: 1.5; transition: background-color 0.3s ease, color 0.3s ease; }
+input, textarea, select, button { font-family: inherit; }
+
+/* Overskrifter: almindelige bogstaver, tæt spatiering */
+h1, h2, h3, h4 { font-family: var(--display); letter-spacing: -0.02em; line-height: 1.08; text-transform: none !important; }
+h1 { font-weight: 700; }
+h2, h3 { font-weight: 650; }
+h4 { letter-spacing: -0.01em; }
+.hero h1, .about-head h1, .legal h1 { text-transform: none; letter-spacing: -0.035em; font-weight: 750; line-height: 1.02; }
+.hero h1 { font-size: clamp(2.8rem, 7.5vw, 5.4rem); }
+.section h2, .hero-card h2, .photo-card h2, .day-tile h3, .about-strip h2, .legal h2, .group-tile b, .offer-teaser .ot-text b,
+.pub-drawer button, .brand { text-transform: none !important; letter-spacing: -0.02em; }
+.offer-teaser .ot-text b { font-size: 1.35rem; font-weight: 650; }
+.label, .rx-table th, .set-grid.head, .small-head, .rx-table.cards td[data-label]::before { text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+.quote-card, .quote-card * { text-transform: none !important; letter-spacing: -0.02em; }
+
+/* Glas kun på bjælker og ark, der ligger over indholdet */
+.pub-header, .mobile-top, .bottom-nav {
+  background: color-mix(in srgb, var(--bg) 72%, transparent) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important; backdrop-filter: blur(20px) saturate(180%) !important;
+  box-shadow: none !important;
+}
+.pub-header, .mobile-top { border-bottom: 1px solid var(--line); }
+.modal { box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5); }
+.modal-backdrop, .scrim { background: rgba(0, 0, 0, 0.4); }
+
+/* Svar på tryk med det samme */
+.btn, .icon-btn, .navitem, .toggle, .slot, .chip, .quick button, .client-main, .tile, .opt { transition: transform 0.1s ease-out, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.btn:active, .icon-btn:active, .toggle:active, .slot:active, .chip:active, .quick button:active, .client-main:active, .tile:active, .opt:active { transform: scale(0.97); }
+.modal { animation-timing-function: var(--spring) !important; }
+
+/* Lister og flader som i iOS */
+.panel, .client-card, .price-card, .ex-card, .day-card, .stat-tile, .quick button { border-color: transparent; }
+.panel-head, .list > li { border-color: var(--line); }
+.btn.ghost { background: var(--surface-2); border-color: transparent; }
+input:not([type='checkbox']):not([type='radio']), textarea, select { border-radius: var(--r) !important; background: var(--surface-2); border-color: transparent; }
+input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--accent) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.2s !important; transition-duration: 0.2s !important; }
+  .btn:active, .icon-btn:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pub-header, .mobile-top, .bottom-nav { background: var(--bg) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
