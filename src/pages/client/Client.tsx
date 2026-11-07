@@ -115,7 +115,6 @@ function Overview({ me }: { me: Profile }) {
   return (
     <>
       <div className="greet">
-        <Avatar name={me.name} photo={me.photo} />
         <div className="grow">
           <p className="small muted">{dayLong(new Date())}</p>
           <h1>Hej {me.name.split(' ')[0]}</h1>

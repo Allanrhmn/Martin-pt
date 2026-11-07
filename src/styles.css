@@ -1306,3 +1306,67 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
 .upload-box input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .upload-box.busy { cursor: progress; border-color: var(--accent); }
 button.video-link { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+
+/* ================= Rolig stil =================
+   Flade, faste flader i stedet for glas og gløder. Mindre runde hjørner,
+   ikoner uden farvede kasser, og rød bruges kun til det vigtigste. */
+:root, :root[data-theme] { --r: 6px; --r-lg: 10px; --r-xl: 12px; }
+body::after { display: none; }
+
+.panel, .sheet, .step, .feature, .stat-tile:not(.accent), .quick button, .day-card, .ex-card, .hero-card.empty-state, .tabs, .side, .glass,
+.client-card, .client-head, .about-head, .builder-lib, .price-card, .offer, .offer-cta, .about-strip, .duo, .modal, .tp-link {
+  background: var(--surface-solid);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+.side { border-width: 0 1px 0 0; }
+
+/* Hjørner */
+.btn, .navitem, .tabs button, .tabs .tab, .pub-nav .navlink, .slot, .yn, .yn button, .toggle, .chip, .icon-btn,
+.composer textarea, .rest .rest-btns button, .theme-opt { border-radius: var(--r) !important; }
+.tabs { border-radius: var(--r-lg); }
+.pill, .badge, .now-tag, .step-badge, .photo-card .chip { border-radius: 4px; }
+.offer, .offer-cta, .about-strip, .duo, .quote-card, .price-card, .offer-teaser, .hero-card, .photo-card, .day-tile, .client-head, .about-head,
+.legal-table, .split-photo img, .ex-video, .modal, .sheet, .quick button, .notice, .guide, .feedback, .checklist li, .pick-list li, .bubble,
+.parq-row, .day-card .day-thumb, .thumb, .ex-art, .upload-box, .client-actions .btn, .scale button, .ex-card-btn, .group-tile, .tp-link {
+  border-radius: var(--r-lg);
+}
+.duo .about-strip, .duo .quote-card { border-radius: 0; border: 0; }
+@media (max-width: 640px) { .modal { border-radius: var(--r-xl) var(--r-xl) 0 0; } }
+.profile-photo .avatar, .about-head .avatar { border-radius: var(--r-xl); box-shadow: none; }
+
+/* Ikoner uden farvede kasser */
+.tile-ico, .tile-ico.accent, .tile-ico.muted { background: transparent; color: var(--muted); width: auto; height: auto; }
+.tile-ico.danger { background: transparent; color: var(--danger); }
+.tile-ico.warn { background: transparent; color: var(--warn); }
+.tile-ico.info { background: transparent; color: var(--info); }
+.offer-ico { display: none; }
+.quick button .tile-ico, .quick .ico { background: transparent; color: var(--ink); }
+
+/* Rød kun hvor det tæller */
+.hero h1 em { background: none; color: var(--accent); padding: 0; }
+.stat-tile.accent { background: var(--surface-solid); color: var(--ink); border-color: var(--line); }
+.stat-tile.accent .muted { color: var(--muted); opacity: 1; }
+.navitem[aria-current='page'] { background: var(--surface-2); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+.navitem[aria-current='page'] .badge { background: var(--accent); color: var(--accent-ink); }
+
+/* Ingen gløder og løft */
+.btn, .btn:hover, .offer-ico, .price-card.pick:hover, .icon-btn.accent { box-shadow: none; }
+.price-card.pick:hover { transform: none; }
+.btn { font-weight: 600; letter-spacing: 0; }
+.home-hero h1 { max-width: 14ch; }
+.home-hero h1 em { display: block; }
+
+/* Bundmenu som fast bjælke i bunden */
+@media (max-width: 860px) {
+  .bottom-nav {
+    left: 0; right: 0; bottom: 0; border-radius: 0; border-width: 1px 0 0; padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); background: var(--surface-solid); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+  }
+  .bottom-nav::before { display: none; }
+  .bottom-nav button { border-radius: var(--r) !important; }
+  .bottom-nav button[aria-current='page'] { background: none; color: var(--accent-text); }
+  .bottom-nav button[aria-current='page'] .badge { background: var(--accent); color: var(--accent-ink); }
+  .main { padding-block-end: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px)); }
+}

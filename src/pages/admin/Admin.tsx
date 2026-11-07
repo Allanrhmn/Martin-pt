@@ -63,7 +63,6 @@ function Overview({ me }: { me: Profile }) {
   return (
     <>
       <div className="greet">
-        <Avatar name={me.name} photo={me.photo} size={48} />
         <div className="grow">
           <p className="small muted">{dayLong(new Date())}</p>
           <h1>Hej {me.name}</h1>
