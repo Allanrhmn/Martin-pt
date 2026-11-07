@@ -88,7 +88,7 @@ export function ExerciseInfo({ ex }: { ex: Exercise }) {
       {!!ex.steps?.length && (
         <div className="stack" style={{ gap: 8 }}>
           <h4>Sådan gør du</h4>
-          <ol className="steps-list" lang="en">
+          <ol className="steps-list">
             {ex.steps.map((s) => (
               <li key={s}>{s}</li>
             ))}
@@ -99,7 +99,7 @@ export function ExerciseInfo({ ex }: { ex: Exercise }) {
         <p className="small muted">
           Tegning: Bryl Lim, “Workout Guide”, baseret på Everkinetic.{' '}
           <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>CC BY-SA 4.0</a>
-          {ex.steps?.length ? ' · Instruktion: free-exercise-db' : ''}
+          
         </p>
       )}
     </div>

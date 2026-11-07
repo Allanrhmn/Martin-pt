@@ -190,7 +190,8 @@ function mergeExercises(rows: any[]) {
   const own = new Map(rows.map((r) => [r.id as string, r.data]))
   const lib = libraryExercises()
     .filter((e) => !own.get(e.id)?.deleted)
-    .map((e) => (own.has(e.id) ? { ...e, ...own.get(e.id) } : e))
+    // Vejledningen kommer altid fra biblioteket, så rettelser i den når alle
+    .map((e) => (own.has(e.id) ? { ...e, ...own.get(e.id), steps: e.steps } : e))
   const extra = rows.filter((r) => !LIB_IDS.has(r.id) && !r.data.deleted).map((r) => r.data)
   return [...lib, ...extra]
 }
@@ -256,7 +257,7 @@ function applyChange(table: string, ev: string, row: any, oldRow: any) {
     if (ev !== 'DELETE' && !row.data?.deleted) {
       if (d.key === 'exercises') {
         const lib = libraryExercises().find((e) => e.id === id)
-        list.push(lib ? { ...lib, ...row.data } : row.data)
+        list.push(lib ? { ...lib, ...row.data, steps: lib.steps } : row.data)
       } else list.push(row.data)
     }
     ;(next as any)[d.key] = list
