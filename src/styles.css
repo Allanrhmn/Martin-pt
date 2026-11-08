@@ -1660,3 +1660,59 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
 .hero.photo.light-hero .photo-bg { background-position: 70% center; }
 @media (max-width: 860px) { .hero.photo.light-hero .photo-bg { background-size: cover; background-position: 80% 0; } }
 @media (max-width: 860px) { .hero.photo.light-hero .photo-bg { top: calc(var(--pub-h) - 12px); } }
+
+/* ================= Ensartet varm stil (samme look som toppen på hele siden) ================= */
+:root {
+  --bg: #12100e; --surface-solid: #1c1916; --surface-2: #27231f; --surface-3: #35302b;
+  --ink: #f4f0ea; --muted: rgba(244, 240, 234, 0.6); --line: rgba(244, 240, 234, 0.12);
+  --body-base: #27231f;
+}
+:root[data-theme='light'] {
+  --bg: #ece7e1; --surface-solid: #faf8f5; --surface-2: #e2dcd5; --surface-3: #d3cbc2;
+  --ink: #15120f; --muted: rgba(21, 18, 15, 0.6); --line: rgba(21, 18, 15, 0.12);
+  --body-base: #e2dcd5;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #ece7e1; --surface-solid: #faf8f5; --surface-2: #e2dcd5; --surface-3: #d3cbc2;
+    --ink: #15120f; --muted: rgba(21, 18, 15, 0.6); --line: rgba(21, 18, 15, 0.12);
+    --body-base: #e2dcd5;
+  }
+}
+
+/* Overskrifter: samme tunge, stramme snit som i toppen */
+.page-head h1, .about-intro h1, .section h2, .ed-body h2, .offer-cta.big h2, .signup h1, .spot-quote {
+  font-family: var(--display); font-weight: 800; letter-spacing: -0.04em; line-height: 1.02; text-transform: none;
+}
+
+/* Toppen: billedet starter under menuen, så navnet ikke ligger oven i håret */
+@media (min-width: 861px) {
+  .hero.photo.light-hero .photo-bg { top: var(--pub-h); background-position: 72% top; background-size: auto calc(100% - 0px); background-repeat: no-repeat; }
+}
+.pub-header.over-hero { background: #e8e3de !important; }
+.pub-header:not(.over-hero) { background: color-mix(in srgb, var(--bg) 86%, transparent); border-color: var(--line); }
+
+/* Fotos: samme varme, rolige farver som portrættet */
+.ot-img, .ed-media img, .ed-media > span, .about-portrait img, .spot-card img, .ed-media .photo-bg { filter: saturate(0.78) sepia(0.1) contrast(0.96) brightness(1.03); }
+.offer-teaser.stacked { box-shadow: 0 30px 60px -40px rgba(40, 28, 16, 0.45) !important; border-radius: var(--r-xl); }
+
+/* Spillerkortet: rent foto uden farvet ramme og uden stort navn bagved */
+.spot-word { display: none; }
+.spot-card .tilt-inner { background: var(--surface-2); background-image: none; padding: 0; box-shadow: 0 40px 70px -45px rgba(40, 28, 16, 0.55); }
+.spot-card img { border-radius: var(--r-xl); }
+.spot-card .tilt-inner::after { inset: 0; border-radius: var(--r-xl); }
+
+/* Om mig: citatet i mørk tekst, rødt kun som accent */
+.about-quotes .quotes blockquote { color: var(--ink) !important; text-transform: none !important; letter-spacing: -0.02em; font-weight: 650; }
+
+/* Tilmeld og log ind: lys flade i stedet for fotoet af fodboldbanen */
+.photo-page > .photo-bg { display: none; }
+.photo-page { background: var(--bg); }
+.photo-page .panel, .signup .panel { background: var(--surface-solid); border: 1px solid var(--line); box-shadow: 0 30px 60px -45px rgba(40, 28, 16, 0.45); }
+
+/* Store røde felter bliver mørke og rolige; rødt bruges på knappen */
+.offer-cta.big { background: #15120f !important; color: #f4f0ea; }
+.offer-cta.big .btn { background: var(--accent); color: #fff; border-color: transparent; }
+
+/* Bunden */
+.pub-footer { background: var(--surface-2); border-top: 0; }
