@@ -19,7 +19,7 @@ import {
 } from "../../data/api";
 import { useDb } from "../../data/store";
 import type { Experience } from "../../data/types";
-import { Avatar, Logo, CopyText, Field, YesNo } from "../../components/ui";
+import { Logo, CopyText, Field, YesNo } from "../../components/ui";
 import { bg, img, photos } from "../../lib/images";
 import { Icon } from "../../components/icons";
 import { Credits } from "../../components/Credits";
@@ -222,7 +222,7 @@ function Home() {
   }, []);
   return (
     <>
-      <section className="hero photo home-hero" ref={heroRef}>
+      <section className="hero photo home-hero light-hero" ref={heroRef}>
         <div className="photo-bg" style={bg(photos.hero)} aria-hidden="true" />
         <div className="wrap hero-copy">
           <h1>
@@ -298,7 +298,7 @@ function Home() {
             </p>
           </div>
           <TiltCard className="spot-card reveal clip">
-            {t.photo ? <img src={t.photo} alt={site.trainerName} /> : <Avatar name={site.trainerName} size={220} />}
+            <img src={photos.martin} alt={site.trainerName} />
             <span className="spot-card-name">
               <b>{site.trainerName}</b>
               <span>{t.title}</span>
@@ -468,11 +468,7 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
       <div className="wrap stack-lg">
         <div className="about-hero">
           <div className="about-portrait reveal clip">
-            {t.photo ? (
-              <img src={t.photo} alt={site.trainerName} />
-            ) : (
-              <Avatar name={site.trainerName} size={220} />
-            )}
+            <img src={photos.martin} alt={site.trainerName} />
           </div>
           <div className="stack about-intro" style={{ gap: 14, minWidth: 0 }}>
             <span className="small muted reveal">

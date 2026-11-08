@@ -1633,3 +1633,30 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
 .ed-media { aspect-ratio: 5 / 4; }
 .about-portrait { aspect-ratio: 1 / 1; max-width: 460px; }
 .editorial { gap: clamp(40px, 6vw, 80px); }
+
+/* Lys hero med Martin foran en lys væg */
+.light-hero { color: #111; background: #e8e3de; }
+.light-hero .photo-bg { background-position: 70% center; }
+.light-hero::after { background: linear-gradient(90deg, rgba(232, 227, 222, 0.55) 0%, rgba(232, 227, 222, 0) 45%) !important; }
+.light-hero h1 { color: #111; }
+.light-hero h1 em { color: var(--accent); }
+.light-hero .lead { color: rgba(0, 0, 0, 0.62); }
+.light-hero .btn.ghost { background: rgba(0, 0, 0, 0.06); color: #111; border-color: rgba(0, 0, 0, 0.12); }
+.pub-header.over-hero .navlink, .pub-header.over-hero .brand, .pub-header.over-hero .icon-btn, .pub-header.over-hero .btn.ghost { color: #111; }
+.pub-header.over-hero .navlink[aria-current='page'], .pub-header.over-hero .btn.ghost, .pub-header.over-hero .icon-btn { background: rgba(0, 0, 0, 0.07); }
+.pub-header.over-hero .logo { background: #111; }
+@media (max-width: 860px) {
+  .light-hero .photo-bg { background-position: 74% 0; background-size: auto 72svh; background-repeat: no-repeat; inset: 0 0 auto 0; height: 72svh; }
+  .light-hero::after { background: linear-gradient(180deg, rgba(232, 227, 222, 0) 46%, #e8e3de 70%) !important; }
+}
+.light-hero h1 { max-width: 12ch; }
+.light-hero p.lead { color: rgba(0, 0, 0, 0.62); max-width: 34ch; }
+.light-hero .row .btn.ghost { background: rgba(255, 255, 255, 0.55); color: #111; border: 1px solid rgba(0, 0, 0, 0.12); }
+@media (max-width: 860px) {
+  .light-hero .photo-bg { background-size: cover; background-position: 80% 0; }
+}
+
+.hero.photo.light-hero p.lead { color: rgba(0, 0, 0, 0.62); }
+.hero.photo.light-hero .photo-bg { background-position: 70% center; }
+@media (max-width: 860px) { .hero.photo.light-hero .photo-bg { background-size: cover; background-position: 80% 0; } }
+@media (max-width: 860px) { .hero.photo.light-hero .photo-bg { top: calc(var(--pub-h) - 12px); } }
