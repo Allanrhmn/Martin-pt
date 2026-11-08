@@ -6,7 +6,7 @@ const IMG = 'img/'
 export const img = (name: string) => `${IMG}${name}.webp`
 
 export const photos = {
-  hero: img('martin-hero'),
+  hero: img('martin-hero2'),
   martin: img('martin-portrait'),
   trainer: img('trainer-spot'),
   login: img('cp-night'),
