@@ -1605,3 +1605,31 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
 .spot-side { align-self: center; }
 @media (max-width: 860px) { .spot-quote .quotes blockquote { margin-inline: auto; } }
 .spot-card-name { z-index: 2; }
+
+/* ================= Mindre zoom: roligere størrelser ================= */
+.home-hero .photo-bg { transform: translate3d(0, calc(var(--p, 0) * 12%), 0) scale(calc(1 + var(--p, 0) * 0.04)); background-position: center 30%; }
+.offer-teaser .ot-img { transform: none; }
+@media (hover: hover) { .offer-teaser:hover .ot-img { transform: scale(1.04); } }
+.reveal.clip > * { transform: scale(1.04); }
+.reveal.clip.in > * { transform: none; }
+
+.hero h1, .home-hero h1 { font-size: clamp(2.4rem, 5.6vw, 4.4rem); }
+.page-head h1, .about-intro h1 { font-size: clamp(2.3rem, 5.4vw, 4.2rem) !important; }
+.section { padding-block: clamp(48px, 7vw, 104px); }
+.section h2 { font-size: clamp(1.8rem, 3.6vw, 2.8rem); }
+.ed-body h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
+.offer-cta.big h2 { font-size: clamp(1.8rem, 3.6vw, 2.8rem); }
+.marquee { padding-block: clamp(12px, 2vw, 20px); }
+.marquee-track span { font-size: clamp(1.3rem, 3vw, 2.2rem); }
+
+.offer-teaser.stacked { min-height: min(56vh, 480px); }
+.offer-teaser.stacked .ot-text b { font-size: clamp(1.8rem, 4vw, 3.2rem) !important; }
+.offer-teaser.stacked > svg { width: 46px; height: 46px; padding: 12px; }
+@media (max-width: 860px) { .offer-teaser.stacked { min-height: 46vh; } }
+
+.spot { padding-block: clamp(56px, 8vw, 112px); }
+.spot-word { font-size: clamp(5rem, 18vw, 16rem); }
+.spot-grid { grid-template-columns: minmax(0, 1fr) minmax(220px, 320px) minmax(0, 1fr); }
+.ed-media { aspect-ratio: 5 / 4; }
+.about-portrait { aspect-ratio: 1 / 1; max-width: 460px; }
+.editorial { gap: clamp(40px, 6vw, 80px); }
