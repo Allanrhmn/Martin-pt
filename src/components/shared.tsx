@@ -7,7 +7,7 @@ import { estimatedMinutes } from '../lib/training'
 import { Empty, MG, Modal, fmtRest } from './ui'
 import { Icon } from './icons'
 import { dayTotals, fmt, hasItems, mealTotals, unitOf } from '../lib/nutrition'
-import { ExerciseArt, ExerciseInfo } from './exercise'
+import { ExerciseArt, ExerciseInfo, youTubeId } from './exercise'
 
 // ---------- Chat ----------
 
@@ -188,7 +188,7 @@ export function ExerciseCell({ ex }: { ex?: Exercise; showNotes?: boolean }) {
       <span className="row" style={{ gap: 10 }}>
         <MG group={ex.group} />
         {ex.muscle && ex.muscle !== ex.group && <span className="small muted">{ex.muscle}</span>}
-        {ex.videoFile ? (
+        {ex.videoFile || youTubeId(ex.videoUrl || '') ? (
           <button type="button" className="video-link" onClick={() => setOpen(true)}>
             <Icon name="video" size={16} />
             Video

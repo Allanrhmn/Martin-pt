@@ -1,5 +1,6 @@
 // Startværdier, før Martin selv har rettet noget.
 import { LIBRARY } from './exercises.generated'
+import { VIDEOS } from './videos.generated'
 import type { AvailabilityWindow, Exercise, Settings, TrainerProfile, Pricing } from './types'
 
 // Martins egne teknik-noter til de øvelser, der bruges i eksempelprogrammerne
@@ -32,7 +33,8 @@ export const NOTES: Record<string, string> = {
 }
 
 
-export const libraryExercises = (): Exercise[] => LIBRARY.map((e) => ({ ...e, videoUrl: '', notes: NOTES[e.slug] ?? '' }))
+export const libraryExercises = (): Exercise[] =>
+  LIBRARY.map((e) => ({ ...e, videoUrl: VIDEOS[e.slug] ? `https://youtu.be/${VIDEOS[e.slug][0]}` : '', notes: NOTES[e.slug] ?? '' }))
 
 export const DEFAULT_AVAILABILITY: AvailabilityWindow[] = [
       { id: 'av1', weekday: 1, start: '07:00', end: '10:00' },

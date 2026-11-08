@@ -829,12 +829,9 @@ function Signup() {
           >
             <Icon name="chevron-left" />
           </button>
-          <span className="step-badge">
-            Trin {step + 1} af {STEPS.length}
-          </span>
         </div>
         <h1>{STEPS[step]}</h1>
-        <div className="progress" aria-hidden="true">
+        <div className="progress" role="img" aria-label={`Trin ${step + 1} af ${STEPS.length}`}>
           {STEPS.map((s, i) => (
             <div key={s} className={i <= step ? "on" : ""} />
           ))}

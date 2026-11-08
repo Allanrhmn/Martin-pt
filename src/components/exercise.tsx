@@ -47,6 +47,39 @@ export function MuscleMap({ ex }: { ex: Exercise }) {
 }
 
 /** Alt om en øvelse: tegning, muskler, udstyr, instruktion og trænerens egne noter og video */
+/** YouTube-id fra et link (youtu.be, watch?v=, shorts, embed) */
+export function youTubeId(url: string): string | null {
+  const m = url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/)
+  return m ? m[1] : null
+}
+
+/** Videoen hentes først, når man trykker. Så sender vi ikke data til YouTube, før kunden selv vælger det. */
+export function YouTubeVideo({ id, title }: { id: string; title: string }) {
+  const [on, setOn] = React.useState(false)
+  return (
+    <div className="yt">
+      {on ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+          title={`Video: ${title}`}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      ) : (
+        <button type="button" className="yt-play" onClick={() => setOn(true)}>
+          <span className="yt-icon" aria-hidden="true">
+            <Icon name="video" size={22} />
+          </span>
+          <span>
+            <b>Se video af øvelsen</b>
+            <span className="small">Afspilles fra YouTube</span>
+          </span>
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function ExerciseInfo({ ex }: { ex: Exercise }) {
   return (
     <div className="stack-lg">
@@ -70,7 +103,7 @@ export function ExerciseInfo({ ex }: { ex: Exercise }) {
               <b>Hjælper også:</b> {ex.secondary.join(', ')}
             </p>
           )}
-          {ex.videoUrl && (
+          {ex.videoUrl && !youTubeId(ex.videoUrl) && (
             <a className="btn sm" href={ex.videoUrl} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
               <Icon name="video" size={16} />
               Se video
@@ -78,6 +111,7 @@ export function ExerciseInfo({ ex }: { ex: Exercise }) {
           )}
         </div>
       </div>
+      {!ex.videoFile && ex.videoUrl && youTubeId(ex.videoUrl) && <YouTubeVideo id={youTubeId(ex.videoUrl)!} title={ex.name} />}
       {ex.videoFile && <video className="ex-video" src={ex.videoFile} controls playsInline preload="metadata" />}
       <MuscleMap ex={ex} />
       {ex.notes && (
