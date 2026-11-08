@@ -23,9 +23,6 @@ import { Logo, CopyText, Field, YesNo } from "../../components/ui";
 import { bg, img, photos } from "../../lib/images";
 import { Icon } from "../../components/icons";
 import { Credits } from "../../components/Credits";
-import { QuoteCarousel } from "../../components/QuoteCarousel";
-import { Intro, TiltCard } from "../../components/Motion";
-import { TrustBox } from "../../components/TrustBox";
 import { ThemeButton } from "../../components/ThemePicker";
 import {
   CookieNotice,
@@ -50,6 +47,16 @@ export function PublicSite() {
     return () => window.removeEventListener("scroll", on);
   }, []);
   const overHero = page === "" && top && !menu;
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      "": `${site.businessName} · Personlig træning i ${site.city}`,
+      om: `Om ${site.trainerName} · ${site.businessName}`,
+      tilbud: `Hvad tilbyder jeg · ${site.businessName}`,
+      tilmeld: `Tilmeld og book · ${site.businessName}`,
+      login: `Log ind · ${site.businessName}`,
+    };
+    document.title = titles[page] ?? site.businessName;
+  }, [page]);
   const go = (p: string) => {
     setMenu(false);
     nav(p);
@@ -62,7 +69,6 @@ export function PublicSite() {
   ];
   return (
     <>
-      {page === "" && <Intro />}
       <header className={`pub-header${overHero ? " over-hero" : ""}`}>
         <div className="wrap">
           <button className="brand" onClick={() => nav("")}>
@@ -246,71 +252,43 @@ function Home() {
         </div>
       </section>
 
-      <div className="marquee" aria-hidden="true">
-        <div className="marquee-track">
-          {[0, 1].map((k) => (
-            <span key={k}>
-              {["Styrketræning", "Muskelopbygning", "Kondition", "Kostplan", "Opfølgning", "Odense"].map((w) => (
-                <React.Fragment key={w}>
-                  {w}
-                  <i />
-                </React.Fragment>
-              ))}
-            </span>
-          ))}
-        </div>
-      </div>
-
       <section className="section">
         <div className="wrap">
-          <h2 className="reveal">Træning til dit mål</h2>
-          <div className="offer-stack">
-            {OFFERS.map((o, i) => (
-              <button
-                key={o.id}
-                className="offer-teaser stacked"
-                style={{ "--i": i } as React.CSSProperties}
-                onClick={() => nav("tilbud")}
-              >
-                <span className="ot-img" style={bg(img(o.photo))} aria-hidden="true" />
-                <span className="ot-no">{String(i + 1).padStart(2, "0")}</span>
-                <span className="ot-text">
-                  <b>{o.title}</b>
+          <div className="sec-head reveal">
+            <h2>Det kan jeg hjælpe dig med</h2>
+            <button className="textlink" onClick={() => nav("tilbud")}>
+              Se det hele <Icon name="arrow-right" size={16} />
+            </button>
+          </div>
+          <div className="offer-grid">
+            {OFFERS.map((o) => (
+              <button key={o.id} className="offer-card reveal" onClick={() => nav("tilbud")}>
+                <span className="oc-img">
+                  <img src={img(o.photo)} alt="" loading="lazy" decoding="async" />
                 </span>
-                <Icon name="arrow-right" size={20} />
+                <h3>{o.title}</h3>
+                <p>{o.short}</p>
               </button>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="spot">
-        <div className="spot-word" aria-hidden="true">
-          {site.trainerName}
-        </div>
-        <div className="wrap spot-grid">
-          <div className="spot-side reveal">
-            <span className="small muted">{t.title} i {site.city}</span>
-            <p>
-              {t.yearsExperience != null
-                ? `${t.yearsExperience} år med at hjælpe folk stærkere. Du får en plan, der passer til din krop og din hverdag, og en træner, der følger med.`
-                : "Du får en plan, der passer til din krop og din hverdag, og en træner, der følger med."}
-            </p>
+      <section className="section meet">
+        <div className="wrap meet-grid">
+          <div className="meet-photo reveal">
+            <img src={photos.martin} alt={`${site.trainerName}, ${t.title.toLowerCase()} i ${site.city}`} loading="lazy" decoding="async" />
           </div>
-          <TiltCard className="spot-card reveal clip">
-            <img src={photos.martin} alt={site.trainerName} />
-            <span className="spot-card-name">
-              <b>{site.trainerName}</b>
-              <span>{t.title}</span>
-            </span>
-          </TiltCard>
-          <div className="spot-side right reveal d2">
-            <div className="spot-quote">
-              <QuoteCarousel quotes={site.quotes} />
-            </div>
-            <button className="btn ghost" onClick={() => nav("om")}>
-              Mere om mig
-              <Icon name="arrow-right" size={16} />
+          <div className="meet-text reveal">
+            <h2>Hej, jeg er {site.trainerName}</h2>
+            <p>
+              Jeg er {t.title.toLowerCase()} i {site.city}
+              {t.yearsExperience != null ? ` og har trænet folk i ${t.yearsExperience} år` : ""}. Du får en plan, der
+              passer til din krop og din hverdag, og en træner, der følger med hele vejen.
+            </p>
+            <blockquote>“{t.quote || site.quotes[0]}”</blockquote>
+            <button className="textlink" onClick={() => nav("om")}>
+              Mere om mig <Icon name="arrow-right" size={16} />
             </button>
           </div>
         </div>
@@ -318,22 +296,30 @@ function Home() {
 
       <section className="section">
         <div className="wrap">
-          <h2 className="reveal">Sådan starter du</h2>
-          <div className="steps">
+          <h2 className="reveal">Sådan kommer du i gang</h2>
+          <ol className="steps-plain">
             {site.steps.map((s, i) => (
-              <div className={`step reveal d${i + 1}`} key={s.title}>
-                <span className="step-n">{String(i + 1).padStart(2, "0")}</span>
-                <h3>{s.title}</h3>
-                <p className="muted">{s.text}</p>
-              </div>
+              <li className="reveal" key={s.title}>
+                <span className="sp-n">{i + 1}</span>
+                <div>
+                  <h3>{s.title}</h3>
+                  <p>{s.text}</p>
+                </div>
+              </li>
             ))}
-          </div>
-          <div className="cta-row reveal">
+          </ol>
+        </div>
+      </section>
+
+      <section className="section end-cta">
+        <div className="wrap">
+          <div className="end-cta-inner reveal">
+            <h2>Klar til at starte?</h2>
+            <p>Udfyld et kort skema, og vælg en tid til opstartsmødet.</p>
             <button className="btn lg" onClick={() => nav("tilmeld")}>
-              Tilmeld dig
+              Tilmeld og book
               <Icon name="arrow-right" size={20} />
             </button>
-            <TrustBox />
           </div>
         </div>
       </section>
@@ -365,21 +351,15 @@ function Offers() {
                 <div className="ed-img" style={bg(img(o.photo))} aria-hidden="true" />
               </div>
               <div className="ed-body stack reveal d1">
-                <span className="ed-no">{String(i + 1).padStart(2, "0")}</span>
                 <h2>{o.title}</h2>
                 {o.text.map((t) => (
                   <p key={t}>{t}</p>
                 ))}
                 <div className="offer-gets">
-                  <h3 className="small-head">Hvad får du ud af forløbet?</h3>
-                  <ul className="checks">
+                  <h3>Det får du ud af det</h3>
+                  <ul className="plain-list">
                     {o.includes.map((x) => (
-                      <li key={x.title}>
-                        <Icon name="check" size={16} />
-                        <span>
-                          <b>{x.title}.</b> {x.text}
-                        </span>
-                      </li>
+                      <li key={x}>{x}</li>
                     ))}
                   </ul>
                 </div>
@@ -388,7 +368,7 @@ function Offers() {
           ))}
         </div>
         <Prices />
-        <div className="offer-cta big reveal">
+        <div className="end-cta-inner reveal">
           <h2>Book et opstartsmøde</h2>
           <p>Udfyld et kort skema, og vælg en tid, der passer dig.</p>
           <button className="btn lg" onClick={() => nav("tilmeld")}>
@@ -467,91 +447,50 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
     <section className="hero about page-x">
       <div className="wrap stack-lg">
         <div className="about-hero">
-          <div className="about-portrait reveal clip">
+          <div className="about-portrait reveal">
             <img src={photos.martin} alt={site.trainerName} />
           </div>
-          <div className="stack about-intro" style={{ gap: 14, minWidth: 0 }}>
-            <span className="small muted reveal">
-              {t.title} i {site.city}
-            </span>
+          <div className="stack about-intro" style={{ gap: 16, minWidth: 0 }}>
             <h1>
-              <span className="line">
-                <span>Hej, jeg hedder</span>
-              </span>{" "}
-              <span className="line">
-                <em>{site.trainerName}</em>
-              </span>
+              Hej, jeg hedder <em>{site.trainerName}</em>
             </h1>
-            <div className="about-quotes">
-              <QuoteCarousel
-                quotes={
-                  t.quote && !site.quotes.includes(t.quote)
-                    ? [t.quote, ...site.quotes]
-                    : site.quotes
-                }
-              />
-            </div>
-            <div className="row" style={{ gap: 18 }}>
-              {t.yearsExperience != null && (
-                <span className="stat">
-                  <b>{t.yearsExperience}</b>
-                  <span className="small muted">år som træner</span>
-                </span>
-              )}
-            </div>
+            <p className="about-meta">
+              {t.title} i {site.city}
+              {t.yearsExperience != null && ` · ${t.yearsExperience} år som træner`}
+            </p>
+            <blockquote className="about-quote">“{t.quote || site.quotes[0]}”</blockquote>
           </div>
         </div>
 
-        <div className="split-photo" style={{ alignItems: "start" }}>
-          <div className="stack-lg reveal">
+        <div className="about-body">
+          <div className="stack-lg">
             <div className="prose about-prose">
               {paragraphs.map((p) => (
                 <p key={p}>{p}</p>
               ))}
             </div>
             {t.specialties.length > 0 && (
-              <div className="stack" style={{ gap: 10 }}>
+              <div className="about-block">
                 <h3>Det hjælper jeg med</h3>
-                <div className="row" style={{ gap: 8 }}>
+                <ul className="plain-list">
                   {t.specialties.map((x) => (
-                    <span
-                      key={x}
-                      className="pill accent"
-                      style={{ fontSize: "0.9rem", padding: "6px 12px" }}
-                    >
-                      <Icon name="check" size={14} />
-                      {x}
-                    </span>
+                    <li key={x}>{x}</li>
                   ))}
-                </div>
+                </ul>
               </div>
             )}
             {t.education.length > 0 && (
-              <div className="stack" style={{ gap: 10 }}>
+              <div className="about-block">
                 <h3>Uddannelse og kurser</h3>
-                <ul className="checklist">
+                <ul className="plain-list">
                   {t.education.map((x) => (
-                    <li
-                      key={x}
-                      className="done"
-                      style={{ background: "var(--surface-2)" }}
-                    >
-                      <span className="tick">
-                        <Icon name="trophy" size={16} />
-                      </span>
-                      <span>{x}</span>
-                    </li>
+                    <li key={x}>{x}</li>
                   ))}
                 </ul>
               </div>
             )}
           </div>
-          <div className="stack-lg">
-            <img
-              src={photos.trainer}
-              alt="Personlig træning med spotter ved bænkpres"
-              loading="lazy"
-            />
+          <aside className="about-side">
             <div className="panel stack" style={{ gap: 10 }}>
               <span className="label">Kontakt</span>
               <CopyText text={site.email} />
@@ -570,11 +509,11 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
             </div>
             {onSignup && (
               <button className="btn lg block" onClick={onSignup}>
-                Tilmeld dig og book opstartsmøde
+                Book et opstartsmøde
                 <Icon name="arrow-right" size={20} />
               </button>
             )}
-          </div>
+          </aside>
         </div>
       </div>
     </section>

@@ -1729,3 +1729,86 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
   }
   .pub-header.over-hero { background: #cbc1b5 !important; }
 }
+
+/* ================= Uden pynt: enkel, rolig opbygning ================= */
+.intro, .marquee { display: none !important; }
+.reveal { opacity: 0; transform: translateY(14px); filter: none; transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+.home-hero .photo-bg { transform: translate3d(0, calc(var(--p, 0) * 8%), 0) !important; }
+
+.section h2 { margin: 0; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: clamp(24px, 3vw, 36px); }
+.textlink { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 25%, transparent); text-underline-offset: 4px; }
+.textlink:hover { text-decoration-color: var(--ink); }
+.textlink svg { transition: transform 0.2s var(--ease-out); }
+.textlink:hover svg { transform: translateX(3px); }
+
+/* Tre tilbud side om side */
+.offer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 32px); }
+.offer-card { display: grid; gap: 10px; align-content: start; text-align: left; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.oc-img { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-lg); background: var(--surface-2); }
+.oc-img img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.78) sepia(0.1) contrast(0.96) brightness(1.03); transition: transform 0.6s var(--ease-out); }
+@media (hover: hover) { .offer-card:hover .oc-img img { transform: scale(1.03); } }
+.offer-card h3 { margin: 6px 0 0; font-size: 1.25rem; letter-spacing: -0.02em; }
+.offer-card p { margin: 0; color: var(--muted); max-width: 36ch; }
+@media (max-width: 860px) { .offer-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
+
+/* Mød Martin */
+.meet { background: var(--surface-2); }
+.meet-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+.meet-photo { aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--r-lg); max-width: 440px; }
+.meet-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.meet-text { display: grid; gap: 18px; justify-items: start; max-width: 52ch; }
+.meet-text p { margin: 0; font-size: 1.08rem; }
+.meet-text blockquote, .about-quote { margin: 0; padding-left: 16px; border-left: 3px solid var(--accent); font-family: var(--display); font-weight: 650; font-size: clamp(1.15rem, 1.8vw, 1.4rem); letter-spacing: -0.02em; line-height: 1.3; color: var(--ink); }
+@media (max-width: 860px) { .meet-grid { grid-template-columns: minmax(0, 1fr); } .meet-photo { max-width: none; aspect-ratio: 1 / 1; } }
+
+/* Trin */
+.steps-plain { list-style: none; margin: clamp(20px, 3vw, 32px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 3vw, 40px); }
+.steps-plain li { display: flex; gap: 14px; align-items: flex-start; padding-top: 18px; border-top: 1px solid var(--line); }
+.sp-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; background: var(--ink); color: var(--bg); }
+.steps-plain h3 { margin: 2px 0 4px; font-size: 1.1rem; }
+.steps-plain p { margin: 0; color: var(--muted); }
+@media (max-width: 860px) { .steps-plain { grid-template-columns: minmax(0, 1fr); } }
+
+/* Afslutning */
+.end-cta { padding-top: 0; }
+.end-cta-inner { display: grid; justify-items: start; gap: 12px; padding: clamp(28px, 5vw, 56px); border-radius: var(--r-xl); background: #15120f; color: #f4f0ea; }
+.end-cta-inner h2 { margin: 0; color: #f4f0ea; }
+.end-cta-inner p { margin: 0 0 8px; color: rgba(244, 240, 234, 0.72); }
+
+/* Lister uden ikoner */
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.plain-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.plain-list li:first-child { border-top: 1px solid var(--line); }
+.offer-gets { display: grid; gap: 10px; margin-top: 8px; }
+.offer-gets h3, .about-block h3 { margin: 0; font-size: 1rem; letter-spacing: -0.01em; }
+.ed-body p { color: var(--ink); opacity: 0.82; }
+
+/* Om mig */
+.about-intro h1 { margin: 0; }
+.about-intro h1 em { color: var(--accent); font-style: normal; }
+.about-meta { margin: 0; color: var(--muted); font-size: 1.02rem; }
+.about-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: clamp(28px, 5vw, 72px); align-items: start; }
+.about-side { display: grid; gap: 16px; position: sticky; top: calc(var(--pub-h) + 20px); }
+.about-block { display: grid; gap: 10px; }
+.about-prose p { color: var(--ink); opacity: 0.85; font-size: 1.04rem; line-height: 1.65; max-width: 62ch; }
+@media (max-width: 860px) { .about-body { grid-template-columns: minmax(0, 1fr); } .about-side { position: static; } }
+.light-hero p.lead, .hero.photo.light-hero p.lead { max-width: 44ch; }
+
+/* Mobil: Martin øverst, teksten under billedet i stedet for oven på trøjen */
+@media (max-width: 860px) {
+  .hero.photo.light-hero { min-height: 0 !important; padding-top: calc(var(--pub-h) + 50svh) !important; padding-bottom: 36px !important; background: #e8e3de !important; display: block; }
+  .hero.photo.light-hero .photo-bg { top: calc(var(--pub-h) - 12px) !important; height: 56svh !important; bottom: auto !important; left: 0 !important; right: 0 !important; width: auto !important;
+    background-size: cover !important; background-position: 80% 0 !important; -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%) !important; mask-image: linear-gradient(180deg, #000 72%, transparent 100%) !important; }
+  .hero.photo.light-hero::after { display: none !important; }
+  .hero.photo.light-hero .hero-copy { padding-top: 0 !important; }
+}
+.pub-header .btn, .pub-mobile .btn { white-space: nowrap; }
+@media (max-width: 400px) {
+  .pub-header .brand .logo { width: 116px !important; height: 18px !important; }
+  .pub-mobile { gap: 6px; }
+  .pub-mobile .btn.sm { padding-inline: 10px; }
+  .pub-mobile .icon-btn { width: 38px; height: 38px; }
+}

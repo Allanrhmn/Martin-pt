@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { RouterProvider } from './router'
 import { endPasswordRecovery, usePasswordRecovery, useSession, useStatus } from './data/store'
 import { setNewPassword } from './data/api'
 import { Field, Modal, ToastProvider, useToast, Logo } from './components/ui'
 import { PublicSite } from './pages/public/Public'
-import { AdminApp } from './pages/admin/Admin'
-import { ClientApp } from './pages/client/Client'
+// Trænerens og kundens app hentes først, når man er logget ind, så forsiden loader hurtigt
+const AdminApp = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.AdminApp })))
+const ClientApp = lazy(() => import('./pages/client/Client').then((m) => ({ default: m.ClientApp })))
 import { supabaseReady } from './lib/supabase'
 
 /** Viser fejl fra gem-køen som en besked nederst */
@@ -71,8 +72,12 @@ function Routes() {
   return (
     <>
       {!me && <PublicSite />}
-      {me?.role === 'trainer' && <AdminApp me={me} />}
-      {me?.role === 'client' && <ClientApp me={me} />}
+      {me && (
+        <Suspense fallback={<Loading />}>
+          {me.role === 'trainer' && <AdminApp me={me} />}
+          {me.role === 'client' && <ClientApp me={me} />}
+        </Suspense>
+      )}
       {recovery && me && <NewPassword />}
     </>
   )
