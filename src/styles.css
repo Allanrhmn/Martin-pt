@@ -1549,3 +1549,59 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
   .reveal.clip, .reveal.clip > * { clip-path: none; transform: none; }
   .page-head h1 .line > *, .about-intro h1 .line > *, .page-head .lead { animation: none; }
 }
+
+/* ================= Sportslig scene (inspireret af atlet-sider) ================= */
+
+/* Intro: logoet tegnes op, og et rødt felt fejer siden fri */
+.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #000; animation: intro-out 0.75s var(--ease-premium) 1.15s both; pointer-events: none; }
+.intro-logo { width: min(64vw, 420px); aspect-ratio: 6.4 / 1; overflow: hidden; }
+.intro-mark { display: block; width: 100%; height: 100%; background: #fff; -webkit-mask: url(/img/logo.png) center / contain no-repeat; mask: url(/img/logo.png) center / contain no-repeat; animation: intro-logo 0.9s var(--ease-premium) 0.1s both; }
+.intro-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); transform-origin: left; animation: intro-bar 1.05s var(--ease-premium) both; }
+@keyframes intro-logo { from { clip-path: inset(0 100% 0 0); transform: translateY(8px); } to { clip-path: inset(0 0 0 0); } }
+@keyframes intro-bar { from { transform: scaleX(0); } }
+@keyframes intro-out { to { transform: translateY(-100%); } }
+
+/* Tilbud der stabler sig, når man scroller */
+.offer-stack { display: grid; gap: 0; }
+.offer-teaser.stacked { position: sticky; top: calc(var(--pub-h) + 16px + var(--i) * 16px); min-height: min(70vh, 640px); margin-bottom: clamp(16px, 4vh, 40px); align-items: flex-end; box-shadow: 0 -20px 60px -30px rgba(0, 0, 0, 0.6) !important; }
+.offer-teaser.stacked .ot-text b { font-size: clamp(2.4rem, 6vw, 5rem) !important; letter-spacing: -0.045em; line-height: 0.95; }
+.offer-teaser.stacked .ot-no { font-size: 1rem; }
+.offer-teaser.stacked > svg { width: 56px; height: 56px; padding: 15px; }
+@media (max-width: 860px) { .offer-teaser.stacked { min-height: 62vh; top: calc(var(--pub-h) + 10px + var(--i) * 10px); } }
+
+/* Spotlight på Martin med stort navn bag kortet */
+.spot { position: relative; overflow: hidden; padding-block: clamp(80px, 12vw, 160px); }
+.spot-word { position: absolute; inset: 50% 0 auto 0; transform: translateY(-50%); text-align: center; font-family: var(--display); font-weight: 900; letter-spacing: -0.06em; line-height: 0.8;
+  font-size: clamp(7rem, 26vw, 24rem); color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--ink) 14%, transparent); white-space: nowrap; pointer-events: none; user-select: none; }
+.spot-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 380px) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: end; }
+.spot-side { display: grid; gap: 12px; max-width: 30ch; font-size: 1.02rem; }
+.spot-side.right { justify-self: end; justify-items: start; }
+.spot-quote { font-family: var(--display); font-weight: 650; font-size: clamp(1.2rem, 1.8vw, 1.5rem); letter-spacing: -0.02em; line-height: 1.2; }
+
+/* Samlekortet */
+.tilt { perspective: 900px; }
+.tilt-inner { position: relative; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform 0.6s var(--ease-premium); will-change: transform; }
+.tilt:hover .tilt-inner { transition-duration: 0.12s; }
+.tilt-shine { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: soft-light;
+  background: radial-gradient(60% 50% at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.55), transparent 60%); opacity: 0; transition: opacity 0.4s; }
+.tilt:hover .tilt-shine { opacity: 1; }
+.spot-card .tilt-inner { aspect-ratio: 3 / 4; border-radius: var(--r-xl); overflow: hidden; background: var(--surface-2); padding: 10px; box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.7);
+  background-image: linear-gradient(140deg, var(--accent), #ff9a4d 40%, var(--accent) 70%, #7a0b10); }
+.spot-card img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: calc(var(--r-xl) - 6px); }
+.spot-card-name { position: absolute; left: 22px; right: 22px; bottom: 20px; display: grid; gap: 2px; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5); transform: translateZ(40px); }
+.spot-card-name b { font-size: 1.6rem; letter-spacing: -0.03em; line-height: 1; }
+.spot-card-name span { font-size: 0.9rem; opacity: 0.85; }
+.spot-card .tilt-inner::after { content: ''; position: absolute; inset: 10px; border-radius: calc(var(--r-xl) - 6px); background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.65)); pointer-events: none; }
+@media (max-width: 860px) {
+  .spot-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .spot-card { width: min(78vw, 340px); order: -1; }
+  .spot-side, .spot-side.right { justify-self: center; justify-items: center; }
+  .spot-word { top: 30%; }
+}
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } .tilt-inner { transform: none; } }
+.spot-quote .quotes blockquote { grid-area: 1 / 1; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1.2; text-transform: none !important; letter-spacing: -0.02em; color: var(--ink); max-width: 26ch; font-weight: 650; }
+.spot-quote .quotes blockquote:not(.on) { opacity: 0; }
+.spot-side.right { align-self: center; }
+.spot-side { align-self: center; }
+@media (max-width: 860px) { .spot-quote .quotes blockquote { margin-inline: auto; } }
+.spot-card-name { z-index: 2; }

@@ -24,6 +24,7 @@ import { bg, img, photos } from "../../lib/images";
 import { Icon } from "../../components/icons";
 import { Credits } from "../../components/Credits";
 import { QuoteCarousel } from "../../components/QuoteCarousel";
+import { Intro, TiltCard } from "../../components/Motion";
 import { TrustBox } from "../../components/TrustBox";
 import { ThemeButton } from "../../components/ThemePicker";
 import {
@@ -61,6 +62,7 @@ export function PublicSite() {
   ];
   return (
     <>
+      {page === "" && <Intro />}
       <header className={`pub-header${overHero ? " over-hero" : ""}`}>
         <div className="wrap">
           <button className="brand" onClick={() => nav("")}>
@@ -262,11 +264,12 @@ function Home() {
       <section className="section">
         <div className="wrap">
           <h2 className="reveal">Træning til dit mål</h2>
-          <div className="offer-teasers">
+          <div className="offer-stack">
             {OFFERS.map((o, i) => (
               <button
                 key={o.id}
-                className={`offer-teaser reveal d${i + 1}`}
+                className="offer-teaser stacked"
+                style={{ "--i": i } as React.CSSProperties}
                 onClick={() => nav("tilbud")}
               >
                 <span className="ot-img" style={bg(img(o.photo))} aria-hidden="true" />
@@ -281,25 +284,34 @@ function Home() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="wrap">
-          <div className="duo glass reveal">
-            <div className="about-strip">
-              <Avatar name={site.trainerName} photo={t.photo} size={132} />
-              <div className="stack" style={{ gap: 10, minWidth: 0 }}>
-                <span className="small muted">{t.title}</span>
-                <h2>Hej, jeg hedder {site.trainerName}</h2>
-                <div>
-                  <button className="btn ghost" onClick={() => nav("om")}>
-                    Mere om mig
-                    <Icon name="arrow-right" size={16} />
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="quote-card">
+      <section className="spot">
+        <div className="spot-word" aria-hidden="true">
+          {site.trainerName}
+        </div>
+        <div className="wrap spot-grid">
+          <div className="spot-side reveal">
+            <span className="small muted">{t.title} i {site.city}</span>
+            <p>
+              {t.yearsExperience != null
+                ? `${t.yearsExperience} år med at hjælpe folk stærkere. Du får en plan, der passer til din krop og din hverdag, og en træner, der følger med.`
+                : "Du får en plan, der passer til din krop og din hverdag, og en træner, der følger med."}
+            </p>
+          </div>
+          <TiltCard className="spot-card reveal clip">
+            {t.photo ? <img src={t.photo} alt={site.trainerName} /> : <Avatar name={site.trainerName} size={220} />}
+            <span className="spot-card-name">
+              <b>{site.trainerName}</b>
+              <span>{t.title}</span>
+            </span>
+          </TiltCard>
+          <div className="spot-side right reveal d2">
+            <div className="spot-quote">
               <QuoteCarousel quotes={site.quotes} />
             </div>
+            <button className="btn ghost" onClick={() => nav("om")}>
+              Mere om mig
+              <Icon name="arrow-right" size={16} />
+            </button>
           </div>
         </div>
       </section>
