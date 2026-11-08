@@ -1822,3 +1822,6 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
 .yt-play .small { opacity: 0.65; }
 .yt-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; transition: transform 0.2s var(--ease-out); }
 .yt-play:hover .yt-icon { transform: scale(1.06); }
+.end-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.end-cta-inner .tp-link { background: rgba(244, 240, 234, 0.08); border-color: rgba(244, 240, 234, 0.16); color: #f4f0ea; }
+.end-cta-inner .tp-arrow { color: rgba(244, 240, 234, 0.6); }

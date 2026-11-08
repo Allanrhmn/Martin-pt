@@ -205,7 +205,7 @@ function ExerciseModal(props: {
       }
     >
       {fromLibrary ? (
-        <ExerciseInfo ex={{ ...(v as Exercise), notes: '', videoUrl: '', videoFile: undefined }} />
+        <ExerciseInfo ex={{ ...(v as Exercise), notes: '', videoFile: undefined }} />
       ) : (
         <>
           <Field label="Navn">

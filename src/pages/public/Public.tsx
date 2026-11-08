@@ -24,6 +24,7 @@ import { bg, img, photos } from "../../lib/images";
 import { Icon } from "../../components/icons";
 import { Credits } from "../../components/Credits";
 import { ThemeButton } from "../../components/ThemePicker";
+import { TrustBox } from "../../components/TrustBox";
 import {
   CookieNotice,
   Cookies,
@@ -315,10 +316,13 @@ function Home() {
           <div className="end-cta-inner reveal">
             <h2>Klar til at starte?</h2>
             <p>Udfyld et kort skema, og vælg en tid til opstartsmødet.</p>
-            <button className="btn lg" onClick={() => nav("tilmeld")}>
-              Tilmeld og book
-              <Icon name="arrow-right" size={20} />
-            </button>
+            <div className="end-cta-row">
+              <button className="btn lg" onClick={() => nav("tilmeld")}>
+                Tilmeld og book
+                <Icon name="arrow-right" size={20} />
+              </button>
+              <TrustBox />
+            </div>
           </div>
         </div>
       </section>
