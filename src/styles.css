@@ -1687,7 +1687,7 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
 
 /* Toppen: billedet starter under menuen, så navnet ikke ligger oven i håret */
 @media (min-width: 861px) {
-  .hero.photo.light-hero .photo-bg { top: var(--pub-h); background-position: 72% top; background-size: auto calc(100% - 0px); background-repeat: no-repeat; }
+  .hero.photo.light-hero .photo-bg { top: var(--pub-h); background-position: 72% 0; background-size: cover; background-repeat: no-repeat; }
 }
 .pub-header.over-hero { background: #e8e3de !important; }
 .pub-header:not(.over-hero) { background: color-mix(in srgb, var(--bg) 86%, transparent); border-color: var(--line); }
@@ -1716,3 +1716,5 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
 
 /* Bunden */
 .pub-footer { background: var(--surface-2); border-top: 0; }
+
+.hero.photo.light-hero { background: #e8e3de !important; }
