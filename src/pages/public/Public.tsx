@@ -62,7 +62,6 @@ export function PublicSite() {
     nav(p);
   };
   const links: [string, string][] = [
-    ["", "Start"],
     ["om", "Om mig"],
     ["tilbud", "Hvad tilbyder jeg"],
     ["tilmeld", "Tilmeld og book"],
