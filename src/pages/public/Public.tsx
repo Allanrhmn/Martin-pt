@@ -50,7 +50,7 @@ export function PublicSite() {
   const overHero = page === "" && top && !menu;
   useEffect(() => {
     const titles: Record<string, string> = {
-      "": `${site.businessName} · Personlig træning i ${site.city}`,
+      "": `${site.businessName} · Online personlig træning`,
       om: `Om ${site.trainerName} · ${site.businessName}`,
       tilbud: `Hvad tilbyder jeg · ${site.businessName}`,
       tilmeld: `Tilmeld og book · ${site.businessName}`,
@@ -147,7 +147,7 @@ export function PublicSite() {
               <Logo />
             </button>
             <span>
-              {site.trainerName} · Personlig træner · {site.city}
+              {site.trainerName} · Online personlig træner
             </span>
             {site.cvr && <span>CVR {site.cvr}</span>}
             {site.address && <span>{site.address}</span>}
@@ -277,12 +277,12 @@ function Home() {
       <section className="section meet">
         <div className="wrap meet-grid">
           <div className="meet-photo reveal">
-            <img src={photos.martin} alt={`${site.trainerName}, ${t.title.toLowerCase()} i ${site.city}`} loading="lazy" decoding="async" />
+            <img src={photos.martin} alt={`${site.trainerName}, online ${t.title.toLowerCase()}`} loading="lazy" decoding="async" />
           </div>
           <div className="meet-text reveal">
             <h2>Hej, jeg er {site.trainerName}</h2>
             <p>
-              Jeg er {t.title.toLowerCase()} i {site.city}
+              Jeg er online {t.title.toLowerCase()}
               {t.yearsExperience != null ? ` og har trænet folk i ${t.yearsExperience} år` : ""}. Du får en plan, der
               passer til din krop og din hverdag, og en træner, der følger med hele vejen.
             </p>
@@ -458,7 +458,7 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
               Hej, jeg hedder <em>{site.trainerName}</em>
             </h1>
             <p className="about-meta">
-              {t.title} i {site.city}
+              Online {t.title.toLowerCase()}
               {t.yearsExperience != null && ` · ${t.yearsExperience} år som træner`}
             </p>
             <blockquote className="about-quote">“{t.quote || site.quotes[0]}”</blockquote>

@@ -14,7 +14,7 @@ export const site = {
   heroTitle: 'Bliv stærkere',
   /** Vises i accentfarve efter heroTitle */
   heroAccent: 'med en plan',
-  heroText: 'Personlig træning, kost og opfølgning i Odense.',
+  heroText: 'Online personlig træning med program, kostplan og opfølgning i en app.',
   aboutTitle: 'Om mig',
   // Teksten om Martin, billede, specialer og videolink rettes under "Min profil" i admin.
   /** Citater i karrusellen på forsiden og “Om mig” */

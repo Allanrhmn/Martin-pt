@@ -48,7 +48,7 @@ export const DEFAULT_TRAINER: TrainerProfile = {
       photo: 'img/martin.webp',
       title: 'Personlig træner',
       quote: 'Du skal ikke være i form for at starte. Du skal starte for at komme i form.',
-      bio: 'Jeg hedder Martin og er personlig træner i Odense. Jeg træner primært folk, der vil blive stærkere, tabe sig eller komme tilbage efter en skade.\n\nNår du starter, mødes vi til et opstartsmøde. Inden da har du fortalt mig om dine mål og eventuelle skader, så jeg har et udkast til dit program klar, når vi ses.\n\nDit program, din kostvejledning og mine noter ligger her på siden, og du kan skrive til mig eller tage et videokald, når du har spørgsmål.',
+      bio: 'Jeg hedder Martin og er online personlig træner. Jeg træner primært folk, der vil blive stærkere, tabe sig eller komme tilbage efter en skade.\n\nNår du starter, mødes vi til et opstartsmøde. Inden da har du fortalt mig om dine mål og eventuelle skader, så jeg har et udkast til dit program klar, når vi ses.\n\nDit program, din kostvejledning og mine noter ligger her på siden, og du kan skrive til mig eller tage et videokald, når du har spørgsmål.',
       specialties: ['Styrketræning', 'Vægttab', 'Genoptræning efter skader', 'Begyndere'],
       education: ['Uddannet personlig træner', 'Kursus i kost og ernæring'],
       yearsExperience: 5,
