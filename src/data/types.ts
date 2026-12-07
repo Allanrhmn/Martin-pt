@@ -165,6 +165,8 @@ export interface Goal {
   createdAt: string
   /** Sat på delmål: id for det langsigtede mål, delmålet hører under */
   parentId?: string
+  /** 'short' = kortsigtet mål. Mål uden parentId og uden term er langsigtede */
+  term?: 'short' | 'long'
 }
 
 export interface Note {

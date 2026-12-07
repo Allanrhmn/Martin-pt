@@ -844,15 +844,16 @@ function FoodPicker({ title, onPick, onClose }: { title: string; onPick: (f: Foo
   )
 }
 
-type GoalDraft = { id?: string; title: string; target: string; deadline: string; parentId: string; done: boolean }
+type GoalDraft = { id?: string; title: string; target: string; deadline: string; parentId: string; done: boolean; term: 'short' | 'long' }
 
 function GoalsTab({ clientId }: { clientId: string }) {
   const db = useDb()
   const intake = db.intakes.find((x) => x.clientId === clientId)
   const goals = db.goals.filter((g) => g.clientId === clientId)
   const [edit, setEdit] = useState<GoalDraft | null>(null)
-  const blank = (parentId = '', title = ''): GoalDraft => ({ title, target: '', deadline: '', parentId, done: false })
-  const open = (g: Goal) => setEdit({ id: g.id, title: g.title, target: g.target, deadline: g.deadline.slice(0, 10), parentId: g.parentId ?? '', done: g.done })
+  const blank = (term: 'short' | 'long', parentId = '', title = ''): GoalDraft => ({ title, target: '', deadline: '', parentId, done: false, term })
+  const open = (g: Goal) =>
+    setEdit({ id: g.id, title: g.title, target: g.target, deadline: g.deadline.slice(0, 10), parentId: g.parentId ?? '', done: g.done, term: g.term === 'short' || g.parentId ? 'short' : 'long' })
   return (
     <div className="stack-lg">
       {intake?.goalText && (
@@ -860,26 +861,30 @@ function GoalsTab({ clientId }: { clientId: string }) {
           <span className="small muted">Kundens udkast fra tilmeldingen</span>
           <blockquote>“{intake.goalText}”</blockquote>
           {intake.goals.length > 0 && <p className="small muted" style={{ marginBottom: 12 }}>{intake.goals.join(', ')}</p>}
-          <button className="btn ghost sm" onClick={() => setEdit(blank('', intake.goalText))}>
+          <button className="btn ghost sm" onClick={() => setEdit(blank('long', '', intake.goalText))}>
             Brug som langsigtet mål
           </button>
         </section>
       )}
       <div className="row">
-        <button className="btn" onClick={() => setEdit(blank())}>
+        <button className="btn" onClick={() => setEdit(blank('short'))}>
+          <Icon name="plus" size={18} />
+          Kortsigtet mål
+        </button>
+        <button className="btn ghost" onClick={() => setEdit(blank('long'))}>
           <Icon name="plus" size={18} />
           Langsigtet mål
         </button>
       </div>
       {goals.length === 0 ? (
-        <Empty icon="target">Ingen mål endnu. Lav et langsigtet mål og del det op i kortsigtede mål.</Empty>
+        <Empty icon="target">Ingen mål endnu. Sæt et kortsigtet mål for de næste uger, eller et langsigtet mål, som du deler op i kortsigtede mål.</Empty>
       ) : (
         <GoalTree
           goals={goals}
           actions={(g, isRoot) => (
             <>
               {isRoot && (
-                <button className="btn ghost sm" onClick={() => setEdit(blank(g.id))}>
+                <button className="btn ghost sm" onClick={() => setEdit(blank('short', g.id))}>
                   <Icon name="plus" size={16} />
                   Kortsigtet mål
                 </button>
@@ -902,8 +907,8 @@ function GoalsTab({ clientId }: { clientId: string }) {
 function GoalModal({ clientId, draft, goals, onClose }: { clientId: string; draft: GoalDraft; goals: Goal[]; onClose: () => void }) {
   const [f, setF] = useState(draft)
   const hasKids = !!f.id && goals.some((g) => g.parentId === f.id)
-  const roots = goals.filter((g) => !g.parentId && g.id !== f.id)
-  const isSub = !!f.parentId
+  const roots = goals.filter((g) => !g.parentId && g.term !== 'short' && g.id !== f.id)
+  const isSub = f.term === 'short'
   const save = () => {
     if (!f.title.trim()) return
     saveGoal({
@@ -913,7 +918,8 @@ function GoalModal({ clientId, draft, goals, onClose }: { clientId: string; draf
       target: f.target.trim(),
       deadline: f.deadline ? new Date(f.deadline).toISOString() : '',
       done: f.done,
-      parentId: f.parentId || undefined,
+      parentId: isSub && f.parentId ? f.parentId : undefined,
+      term: f.term,
     })
     onClose()
   }
@@ -948,14 +954,14 @@ function GoalModal({ clientId, draft, goals, onClose }: { clientId: string; draf
           <Field label="Målepunkt" hint="valgfrit">
             <input id="goal-target" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Fx 60 kg × 5" />
           </Field>
-          <Field label="Deadline" hint="valgfrit">
+          <Field label="Deadline" hint={isSub ? 'valgfrit, fx om 2-4 uger' : 'valgfrit'}>
             <input id="goal-date" type="date" value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} />
           </Field>
         </div>
-        {!hasKids && roots.length > 0 && (
-          <Field label="Hører under">
+        {isSub && !hasKids && roots.length > 0 && (
+          <Field label="Hører under" hint="valgfrit">
             <select id="goal-parent" value={f.parentId} onChange={(e) => setF({ ...f, parentId: e.target.value })}>
-              <option value="">Intet. Det er et langsigtet mål</option>
+              <option value="">Intet. Det står for sig selv</option>
               {roots.map((r) => (
                 <option key={r.id} value={r.id}>{r.title}</option>
               ))}

@@ -23,6 +23,10 @@ export const site = {
     'En dag … eller dag 1. Invester i dig selv!',
     'Den bedste træning er den, du møder op til.',
   ],
+  /** true = videokald åbner inde i appen (Daily). Kræver DAILY_API_KEY i Supabase og funktionen video-call. */
+  inAppVideo: false,
+  /** Uddannelsesbeviser, der vises som mærker på forsiden og på “Om mig”. Kun titel, udsteder og år. */
+  certificates: [{ title: 'UEFA C1 Diploma', issuer: 'Dansk Boldspil-Union (DBU)', year: 2025 }] as { title: string; issuer: string; year: number }[],
   steps: [
     { title: 'Tilmeld dig', text: 'Fortæl om dine mål. Det tager 5 minutter.' },
     { title: 'Opstartsmøde', text: 'Vi mødes, og du får dit program.' },

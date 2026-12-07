@@ -7,7 +7,7 @@ import { site } from '../../config'
 import { PageHead, Shell } from '../../components/Shell'
 import { ActivityRings, Avatar, ConfirmButton, CopyText, Empty, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
-import { VolumeChart, ChatThread, GoalLine, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
+import { VolumeChart, ChatThread, GoalLine, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, goalOrder, isShortGoal, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, relative, startOfDay, time, duration } from '../../lib/util'
 import { estimatedMinutes, fmtKg, personalRecords, weekStreak, weeklyVolume } from '../../lib/training'
 import { bg, dayPhoto, photos } from '../../lib/images'
@@ -93,7 +93,12 @@ function Overview({ me }: { me: Profile }) {
   const unread = unreadForClient(db, me.id)
   const note = db.notes.filter((n) => n.clientId === me.id && n.shared).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
   const allGoals = db.goals.filter((g) => g.clientId === me.id)
-  const goals = allGoals.filter((g) => !g.done && !g.parentId)
+  const goalIds = new Set(allGoals.map((g) => g.id))
+  // Kortsigtede mål først, så kunden ser det næste skridt
+  const goals = [
+    ...allGoals.filter((g) => !g.done && isShortGoal(g, goalIds)).sort(goalOrder),
+    ...allGoals.filter((g) => !g.done && !isShortGoal(g, goalIds)).sort(goalOrder),
+  ]
   const done = db.logs.filter((l) => l.clientId === me.id && l.finishedAt)
   const streak = weekStreak(db.logs, me.id)
   const lastFb = done.filter((l) => l.feedback).sort((a, b) => b.feedback!.createdAt.localeCompare(a.feedback!.createdAt))[0]

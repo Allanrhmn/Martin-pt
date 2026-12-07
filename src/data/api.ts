@@ -567,14 +567,36 @@ export function saveTrainer(t: TrainerProfile) {
   })
 }
 
-/** Sender et link til videokald i chatten og returnerer linket */
+const callerName = (clientId: string, from: Role) =>
+  from === 'trainer' ? site.trainerName : getDb().profiles.find((p) => p.id === clientId)?.name.split(' ')[0] ?? 'Kunden'
+
+/** Sender trænerens eksterne videolink i chatten og returnerer linket. Bruges kun, hvis videokald i appen ikke er sat op. */
 export function startVideoCall(clientId: string, from: Role) {
-  const db = getDb()
-  const link = db.trainer.videoLink
+  const link = getDb().trainer.videoLink
   if (!link) return null
-  const who = from === 'trainer' ? site.trainerName : db.profiles.find((p) => p.id === clientId)?.name.split(' ')[0] ?? 'Kunden'
-  sendMessage(clientId, from, `${who} har startet et videokald. Deltag her: ${link}`)
+  sendMessage(clientId, from, `${callerName(clientId, from)} har startet et videokald. Deltag her: ${link}`)
   return link
+}
+
+/** Henter adgang til kundens private videorum i appen (Daily) */
+export async function joinVideoRoom(clientId: string): Promise<{ ok: true; url: string } | { ok: false; error: string; notConfigured?: boolean }> {
+  const { data, error } = await supabase.functions.invoke('video-call', { body: { clientId } })
+  if (error) {
+    let j: any = null
+    try {
+      j = await (error as any).context?.json?.()
+    } catch {}
+    return { ok: false, error: j?.error ?? 'Videokaldet kunne ikke startes. Prøv igen.', notConfigured: j?.code === 'not_configured' }
+  }
+  const d = data as { url?: string; token?: string; error?: string }
+  if (!d?.url || !d.token) return { ok: false, error: d?.error ?? 'Videokaldet kunne ikke startes. Prøv igen.' }
+  return { ok: true, url: `${d.url}?t=${encodeURIComponent(d.token)}` }
+}
+
+/** Fortæller den anden part i chatten, at der er startet et videokald i appen */
+export function announceVideoCall(clientId: string, from: Role) {
+  const where = from === 'trainer' ? 'Tryk på Videokald her i chatten for at deltage.' : 'Tryk på Videokald for at deltage.'
+  sendMessage(clientId, from, `${callerName(clientId, from)} har startet et videokald. ${where}`)
 }
 
 // ---------- Frit pas og dagsform ----------

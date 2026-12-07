@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import type { Db, Exercise, Goal, NutritionPlan, Program, Role } from '../data/types'
-import { exerciseMap, freeSlots, markRead, sendMessage, startVideoCall } from '../data/api'
+import { announceVideoCall, exerciseMap, freeSlots, joinVideoRoom, markRead, sendMessage, startVideoCall } from '../data/api'
+import { supabaseReady } from '../lib/supabase'
+import { site } from '../config'
+import { createPortal } from 'react-dom'
 import { useDb } from '../data/store'
 import { addDays, dateLong, dayLong, relative, startOfDay, time, duration } from '../lib/util'
 import { estimatedMinutes } from '../lib/training'
@@ -11,16 +14,75 @@ import { ExerciseArt, ExerciseInfo, youTubeId } from './exercise'
 
 // ---------- Chat ----------
 
-/** Knap der åbner trænerens faste videolink og lægger linket i chatten */
+/**
+ * Knap til videokald. Opkaldet åbner inde i appen (Daily) med det login, man allerede har.
+ * Er videokald i appen ikke sat op endnu, bruges trænerens faste videolink som før.
+ */
 export function VideoCallButton({ clientId, me, className = 'btn ghost sm', label = 'Videokald' }: { clientId: string; me: Role; className?: string; label?: string }) {
   const db = useDb()
   const link = db.trainer.videoLink
-  if (!link) return null
+  const [busy, setBusy] = useState(false)
+  const [room, setRoom] = useState<string | null>(null)
+  const [err, setErr] = useState('')
+  const inApp = supabaseReady && site.inAppVideo
+  if (!inApp && !link) return null
+  const start = async () => {
+    if (busy) return
+    setErr('')
+    if (!inApp) {
+      startVideoCall(clientId, me)
+      window.open(link, '_blank', 'noopener')
+      return
+    }
+    setBusy(true)
+    const r = await joinVideoRoom(clientId)
+    setBusy(false)
+    if (r.ok) {
+      setRoom(r.url)
+      // Kun den, der ringer op, sender en besked. Den anden part deltager via samme knap.
+      const last = getLastMessage(db, clientId)
+      if (!(last && last.text.includes('har startet et videokald') && Date.now() - Date.parse(last.createdAt) < 30 * 60 * 1000)) announceVideoCall(clientId, me)
+    } else if (r.notConfigured && link) {
+      startVideoCall(clientId, me)
+      window.open(link, '_blank', 'noopener')
+    } else setErr(r.error)
+  }
   return (
-    <a className={className} href={link} target="_blank" rel="noreferrer" onClick={() => startVideoCall(clientId, me)}>
-      <Icon name="video" size={18} />
-      {label}
-    </a>
+    <>
+      <button type="button" className={className} onClick={start} disabled={busy} title={err || undefined}>
+        <Icon name="video" size={18} />
+        {busy ? 'Forbinder ...' : label}
+      </button>
+      {err && <span className="small" role="alert" style={{ color: 'var(--warn)' }}>{err}</span>}
+      {room && <VideoCallWindow url={room} onClose={() => setRoom(null)} />}
+    </>
+  )
+}
+
+function getLastMessage(db: Db, clientId: string) {
+  return db.messages.filter((m) => m.clientId === clientId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+}
+
+/** Videokaldet i fuld skærm oven på appen */
+function VideoCallWindow({ url, onClose }: { url: string; onClose: () => void }) {
+  useEffect(() => {
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [])
+  return createPortal(
+    <div className="call-window" role="dialog" aria-modal="true" aria-label="Videokald">
+      <div className="call-bar">
+        <b>Videokald</b>
+        <button className="btn sm" onClick={onClose}>
+          <Icon name="x" size={16} />
+          Luk
+        </button>
+      </div>
+      <iframe src={url} title="Videokald" allow="camera; microphone; fullscreen; display-capture; autoplay; speaker-selection" />
+    </div>,
+    document.body,
   )
 }
 
@@ -323,15 +385,33 @@ export function GoalLine({ goal, right, progress }: { goal: Goal; right?: React.
   )
 }
 
-const goalOrder = (a: Goal, b: Goal) =>
+/** Kortsigtet mål: et delmål under et langsigtet mål, eller et kortsigtet mål for sig selv */
+export const isShortGoal = (g: Goal, ids?: Set<string>) => g.term === 'short' || (!!g.parentId && (!ids || ids.has(g.parentId)))
+
+export const goalOrder = (a: Goal, b: Goal) =>
   Number(a.done) - Number(b.done) || (a.deadline || '9').localeCompare(b.deadline || '9') || a.createdAt.localeCompare(b.createdAt)
 
 /** Langsigtede mål med deres delmål nedenunder */
 export function GoalTree({ goals, actions }: { goals: Goal[]; actions?: (g: Goal, isRoot: boolean) => React.ReactNode }) {
   const ids = new Set(goals.map((g) => g.id))
-  const roots = goals.filter((g) => !g.parentId || !ids.has(g.parentId)).sort(goalOrder)
+  const free = goals.filter((g) => g.term === 'short' && (!g.parentId || !ids.has(g.parentId))).sort(goalOrder)
+  const roots = goals.filter((g) => g.term !== 'short' && (!g.parentId || !ids.has(g.parentId))).sort(goalOrder)
   return (
     <div className="stack">
+      {free.length > 0 && (
+        <section className="panel tight goal-card">
+          <div className="goal-root">
+            <span className="small muted">Kortsigtede mål</span>
+          </div>
+          <ul className="list sub-goals">
+            {free.map((k) => (
+              <li key={k.id}>
+                <GoalLine goal={k} right={actions?.(k, false)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {roots.map((r) => {
         const kids = goals.filter((g) => g.parentId === r.id).sort(goalOrder)
         return (

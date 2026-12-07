@@ -287,6 +287,7 @@ function Home() {
               passer til din krop og din hverdag, og en træner, der følger med hele vejen.
             </p>
             <blockquote>“{t.quote || site.quotes[0]}”</blockquote>
+            <Certificates />
             <button className="textlink" onClick={() => nav("om")}>
               Mere om mig <Icon name="arrow-right" size={16} />
             </button>
@@ -438,6 +439,26 @@ function About() {
   return <AboutContent onSignup={() => nav("tilmeld")} />;
 }
 
+/** Mærker for Martins uddannelsesbeviser */
+function Certificates() {
+  if (site.certificates.length === 0) return null;
+  return (
+    <ul className="cert-list" aria-label="Uddannelse">
+      {site.certificates.map((c) => (
+        <li key={c.title} className="cert">
+          <Icon name="trophy" size={20} />
+          <span>
+            <b>{c.title}</b>
+            <span className="small muted">
+              {c.issuer} · {c.year}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** "Om mig" bygget fra trænerens profil. Bruges også som forhåndsvisning i admin. */
 export function AboutContent({ onSignup }: { onSignup?: () => void }) {
   const db = useDb();
@@ -462,6 +483,7 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
               {t.yearsExperience != null && ` · ${t.yearsExperience} år som træner`}
             </p>
             <blockquote className="about-quote">“{t.quote || site.quotes[0]}”</blockquote>
+            <Certificates />
           </div>
         </div>
 

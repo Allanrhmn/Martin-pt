@@ -195,7 +195,7 @@ function ClientList() {
                       Besked
                       {!!unread && <span className="badge">{unread}</span>}
                     </button>
-                    {db.trainer.videoLink && <VideoCallButton clientId={c.id} me="trainer" label="Video" />}
+                    <VideoCallButton clientId={c.id} me="trainer" label="Video" />
                     <button className="btn ghost sm" onClick={() => nav(`admin/kunder/${c.id}/log`)}>
                       <Icon name="chart" size={16} />
                       Log

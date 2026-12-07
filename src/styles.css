@@ -1825,3 +1825,14 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
 .end-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .end-cta-inner .tp-link { background: rgba(244, 240, 234, 0.08); border-color: rgba(244, 240, 234, 0.16); color: #f4f0ea; }
 .end-cta-inner .tp-arrow { color: rgba(244, 240, 234, 0.6); }
+
+/* Uddannelsesbeviser */
+.cert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.cert { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, var(--surface)); }
+.cert > svg { color: var(--accent); flex: none; }
+.cert > span { display: grid; line-height: 1.25; }
+
+/* Videokald i appen */
+.call-window { position: fixed; inset: 0; z-index: 80; background: #0b0a0a; display: flex; flex-direction: column; }
+.call-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); color: #fff; }
+.call-window iframe { flex: 1; width: 100%; border: 0; }
