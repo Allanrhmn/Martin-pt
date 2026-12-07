@@ -27,6 +27,12 @@ export const site = {
   inAppVideo: false,
   /** Uddannelsesbeviser, der vises som mærker på forsiden og på “Om mig”. Kun titel, udsteder og år. */
   certificates: [{ title: 'UEFA C1 Diploma', issuer: 'Dansk Boldspil-Union (DBU)', year: 2025 }] as { title: string; issuer: string; year: number }[],
+  /** Tal under knapperne i toppen af forsiden. Tæller op, når siden åbnes. years = trænerens antal år fra "Min profil". */
+  stats: [
+    { value: 290, suffix: '+', label: 'øvelser med video' },
+    { value: 'years', suffix: '', label: 'år som træner' },
+    { value: 100, suffix: ' %', label: 'online, i din egen app' },
+  ] as { value: number | 'years'; suffix: string; label: string }[],
   steps: [
     { title: 'Tilmeld dig', text: 'Fortæl om dine mål. Det tager 5 minutter.' },
     { title: 'Opstartsmøde', text: 'Vi mødes, og du får dit program.' },

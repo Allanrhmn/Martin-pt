@@ -22,6 +22,7 @@ import type { Experience } from "../../data/types";
 import { Logo, CopyText, Field, YesNo } from "../../components/ui";
 import { bg, img, photos } from "../../lib/images";
 import { Icon } from "../../components/icons";
+import { CountUp } from "../../components/Motion";
 import { Credits } from "../../components/Credits";
 import { ThemeButton } from "../../components/ThemePicker";
 import { TrustBox } from "../../components/TrustBox";
@@ -230,6 +231,7 @@ function Home() {
     <>
       <section className="hero photo home-hero light-hero" ref={heroRef}>
         <div className="photo-bg" style={bg(photos.hero)} aria-hidden="true" />
+        <span className="hero-glow" aria-hidden="true" />
         <div className="wrap hero-copy">
           <h1>
             <span className="line">
@@ -249,6 +251,20 @@ function Home() {
               Se hvad jeg tilbyder
             </button>
           </div>
+          <dl className="hero-stats">
+            {site.stats.map((s) => {
+              const v = s.value === "years" ? t.yearsExperience : s.value;
+              if (v == null || v <= 0) return null;
+              return (
+                <div key={s.label}>
+                  <dt>{s.label}</dt>
+                  <dd>
+                    <CountUp to={v} suffix={s.suffix} />
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
         </div>
       </section>
 
@@ -261,12 +277,14 @@ function Home() {
             </button>
           </div>
           <div className="offer-grid">
-            {OFFERS.map((o) => (
-              <button key={o.id} className="offer-card reveal" onClick={() => nav("tilbud")}>
+            {OFFERS.map((o, i) => (
+              <button key={o.id} className="offer-card reveal" style={{ transitionDelay: `${i * 0.1}s` }} onClick={() => nav("tilbud")}>
                 <span className="oc-img">
                   <img src={img(o.photo)} alt="" loading="lazy" decoding="async" />
                 </span>
-                <h3>{o.title}</h3>
+                <h3>
+                  {o.title} <Icon name="arrow-right" size={18} />
+                </h3>
                 <p>{o.short}</p>
               </button>
             ))}
@@ -276,7 +294,7 @@ function Home() {
 
       <section className="section meet">
         <div className="wrap meet-grid">
-          <div className="meet-photo reveal">
+          <div className="meet-photo reveal clip-in">
             <img src={photos.martin} alt={`${site.trainerName}, online ${t.title.toLowerCase()}`} loading="lazy" decoding="async" />
           </div>
           <div className="meet-text reveal">
@@ -300,7 +318,7 @@ function Home() {
           <h2 className="reveal">Sådan kommer du i gang</h2>
           <ol className="steps-plain">
             {site.steps.map((s, i) => (
-              <li className="reveal" key={s.title}>
+              <li className="reveal" key={s.title} style={{ transitionDelay: `${i * 0.12}s` }}>
                 <span className="sp-n">{i + 1}</span>
                 <div>
                   <h3>{s.title}</h3>
