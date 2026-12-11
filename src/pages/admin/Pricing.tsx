@@ -65,21 +65,8 @@ export function PricingPage() {
           <section key={p.id} className="panel stack pkg-edit">
             <div className="row-between">
               <h3>Pakke {i + 1}</h3>
-              <ConfirmButton onConfirm={() => setF({ ...f, packages: f.packages.filter((x) => x.id !== p.id) })} confirmText="Slet pakken">
-                Slet
-              </ConfirmButton>
-            </div>
-            <div className="fields">
-              <Field label="Navn">
-                <input id={`pk-name-${i}`} value={p.name} onChange={(e) => setPkg(p.id, { name: e.target.value })} placeholder="Fx Online coaching" />
-              </Field>
-              <Field label={p.billing === 'once' ? 'Pris i alt' : 'Pris pr. måned'} hint="kr. inkl. moms">
-                <NumInput id={`pk-price-${i}`} value={p.price} onValue={(n) => setPkg(p.id, { price: n || null })} min={0} inputMode="numeric" placeholder={p.billing === 'once' ? 'Fx 6000' : 'Fx 799'} />
-              </Field>
-            </div>
-            <fieldset className="pay-type">
-              <legend>Betaling</legend>
-              <div className="seg" role="radiogroup">
+              <div className="pkg-tools">
+              <div className="seg" role="radiogroup" aria-label="Betaling">
                 <label className={p.billing !== 'once' ? 'on' : ''}>
                   <input type="radio" name={`pk-bill-${i}`} checked={p.billing !== 'once'} onChange={() => setPkg(p.id, { billing: 'monthly' })} />
                   Hver måned
@@ -89,12 +76,24 @@ export function PricingPage() {
                   Engangsbetaling
                 </label>
               </div>
-              {p.billing === 'once' && (
-                <Field label="Forløbets længde" hint="uger, så appen ved hvornår det udløber">
-                  <NumInput id={`pk-weeks-${i}`} value={p.weeks ?? null} onValue={(n) => setPkg(p.id, { weeks: n || null })} min={1} inputMode="numeric" placeholder="Fx 8" />
-                </Field>
-              )}
-            </fieldset>
+              <ConfirmButton onConfirm={() => setF({ ...f, packages: f.packages.filter((x) => x.id !== p.id) })} confirmText="Slet pakken">
+                Slet
+              </ConfirmButton>
+              </div>
+            </div>
+            <div className="fields">
+              <Field label="Navn">
+                <input id={`pk-name-${i}`} value={p.name} onChange={(e) => setPkg(p.id, { name: e.target.value })} placeholder="Fx Online coaching" />
+              </Field>
+              <Field label={p.billing === 'once' ? 'Pris i alt' : 'Pris pr. måned'} hint="kr. inkl. moms">
+                <NumInput id={`pk-price-${i}`} value={p.price} onValue={(n) => setPkg(p.id, { price: n || null })} min={0} inputMode="numeric" placeholder={p.billing === 'once' ? 'Fx 6000' : 'Fx 799'} />
+              </Field>
+            </div>
+            {p.billing === 'once' && (
+              <Field label="Forløbets længde" hint="uger, så appen ved hvornår det udløber">
+                <NumInput id={`pk-weeks-${i}`} value={p.weeks ?? null} onValue={(n) => setPkg(p.id, { weeks: n || null })} min={1} inputMode="numeric" placeholder="Fx 8" />
+              </Field>
+            )}
             <Field label="Kort beskrivelse">
               <input id={`pk-desc-${i}`} value={p.description} onChange={(e) => setPkg(p.id, { description: e.target.value })} placeholder="Fx Program, kost og opfølgning i appen" />
             </Field>
