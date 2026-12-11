@@ -2418,6 +2418,23 @@ button.dash-sched { cursor: pointer; }
 .msg-actions .sep { width: 1px; height: 20px; background: color-mix(in srgb, var(--ink) 14%, transparent); margin-inline: 4px; }
 @media (hover: none) { .msg-more { opacity: 0.6; } }
 .msg-row.flash .bubble { animation: msg-flash 1.2s ease-out; }
+
+/* Swipe til højre for at svare */
+.msgs { overflow-x: hidden; }
+.msg-row { touch-action: pan-y; }
+.msg-row .msg-stack { transform: translateX(var(--dx, 0px)); transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.msg-row.swiping .msg-stack { transition: none; }
+.swipe-hint {
+  position: absolute; top: 50%; left: 4px; width: 32px; height: 32px; margin-top: -16px; border-radius: 50%;
+  display: grid; place-items: center; pointer-events: none; color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  opacity: var(--swipe, 0); transform: scale(calc(0.5 + var(--swipe, 0) * 0.5));
+  transition: opacity 0.2s, transform 0.2s, background 0.15s, color 0.15s;
+}
+.msg-row.swiping .swipe-hint { transition: background 0.15s, color 0.15s; }
+.msg-row.me .swipe-hint { left: auto; right: 4px; }
+.swipe-hint.ready { background: var(--accent); color: #fff; }
 @keyframes msg-flash { 0%, 40% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: none; } }
 
 /* Svar-bjælke og billede over skrivefeltet */

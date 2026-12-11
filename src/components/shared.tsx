@@ -314,13 +314,63 @@ function MessageRow({
   useEffect(() => {
     if (open) bar.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [open])
+
+  // Swipe for at svare, som i Messenger: andres beskeder mod højre, egne mod venstre.
+  // Kun med finger, og kun når bevægelsen er mest vandret.
+  const SWIPE = 64
+  const dir = mine ? -1 : 1
+  const [dx, setDx] = useState(0)
+  const drag = useRef<{ x: number; y: number; axis: 'x' | 'y' | null; id: number } | null>(null)
+  const swiped = useRef(0)
+  const swipe = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === 'mouse') return
+      drag.current = { x: e.clientX, y: e.clientY, axis: null, id: e.pointerId }
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const d = drag.current
+      if (!d || d.id !== e.pointerId) return
+      const mx = e.clientX - d.x
+      const my = e.clientY - d.y
+      if (!d.axis) {
+        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return
+        d.axis = Math.abs(mx) > Math.abs(my) * 1.2 && mx * dir > 0 ? 'x' : 'y'
+        if (d.axis === 'x') (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+      }
+      if (d.axis !== 'x') return
+      const v = Math.max(0, mx * dir)
+      // Bliver tungere efter grænsen, så det føles elastisk
+      const next = v < SWIPE ? v : SWIPE + (v - SWIPE) * 0.25
+      if (dx < SWIPE && next >= SWIPE) navigator.vibrate?.(10)
+      setDx(next)
+    },
+    onPointerUp: () => {
+      if (drag.current?.axis === 'x') swiped.current = Date.now()
+      if (drag.current?.axis === 'x' && dx >= SWIPE) onReply()
+      drag.current = null
+      setDx(0)
+    },
+    onPointerCancel: () => {
+      drag.current = null
+      setDx(0)
+    },
+  }
   return (
-    <div id={`msg-${m.id}`} className={`msg-row ${mine ? 'me' : 'them'}${open ? ' open' : ''}`}>
+    <div
+      id={`msg-${m.id}`}
+      className={`msg-row ${mine ? 'me' : 'them'}${open ? ' open' : ''}${dx ? ' swiping' : ''}`}
+      style={{ '--dx': `${dx * dir}px`, '--swipe': Math.min(1, dx / SWIPE) } as React.CSSProperties}
+      {...swipe}
+    >
+      <span className={`swipe-hint${dx >= SWIPE ? ' ready' : ''}`} aria-hidden="true">
+        <Icon name="reply" size={18} />
+      </span>
       <div className="msg-stack">
         <div
           className={`bubble ${mine ? 'me' : 'them'}${m.image && !m.text ? ' img-only' : ''}`}
           onClick={(e) => {
             if ((e.target as HTMLElement).closest('a, button, img')) return
+            if (Date.now() - swiped.current < 400) return
             onToggle()
           }}
         >
