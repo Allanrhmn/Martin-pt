@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { activeProgram, freeSlots, billing, isPaid, kr, refreshSubscriptions, book, deleteMyAccount, cancelBooking, exerciseMap, startFreeWorkout, markFeedbackRead, startWorkout, unreadFeedback, unreadForClient, upcoming } from '../../data/api'
+import { activeProgram, freeSlots, billing, isPaid, kr, per, refreshSubscriptions, book, deleteMyAccount, cancelBooking, exerciseMap, startFreeWorkout, markFeedbackRead, startWorkout, unreadFeedback, unreadForClient, upcoming } from '../../data/api'
 import type { BookingKind, Db, Profile } from '../../data/types'
 import { site } from '../../config'
 import { PageHead, Shell } from '../../components/Shell'
@@ -464,7 +464,7 @@ function Payment({ me }: { me: Profile }) {
                 <article key={p.id} className={`price-card glass${p.id === chosenId ? ' chosen' : ''}`}>
                   {p.id === chosenId && <span className="pill ok" style={{ alignSelf: 'flex-start' }}>Valgt til dig</span>}
                   <h3>{p.name}</h3>
-                  <p className="price"><b>{kr(p.price!)}</b> <span className="muted">/ md.</span></p>
+                  <p className="price"><b>{kr(p.price!)}</b> <span className="muted">{per(p)}</span></p>
                   {p.description && <p className="muted">{p.description}</p>}
                   {p.features.length > 0 && (
                     <ul className="checks">
@@ -473,6 +473,13 @@ function Payment({ me }: { me: Profile }) {
                       ))}
                     </ul>
                   )}
+                  {p.billing === 'once' ? (
+                    <div className="stack" style={{ gap: 8, marginTop: 'auto' }}>
+                      <button className="btn" disabled={!!busy} onClick={() => go(`once-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'once' })}>
+                        {busy === `once-${p.id}` ? 'Åbner …' : `Betal ${kr(p.price!)}`}
+                      </button>
+                    </div>
+                  ) : (
                   <div className="stack" style={{ gap: 8, marginTop: 'auto' }}>
                     <button className="btn" disabled={!!busy} onClick={() => go(`sub-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'subscription' })}>
                       {busy === `sub-${p.id}` ? 'Åbner …' : 'Betal hver måned'}
@@ -481,6 +488,7 @@ function Payment({ me }: { me: Profile }) {
                       {busy === `once-${p.id}` ? 'Åbner …' : paid ? 'Betal én måned mere' : 'Betal én måned'}
                     </button>
                   </div>
+                  )}
                 </article>
               ))}
             </div>
@@ -489,7 +497,8 @@ function Payment({ me }: { me: Profile }) {
 
         {db.pricing.paymentsEnabled && !recurring && pkgs.length > 0 && (
           <p className="small muted" style={{ maxWidth: '62ch' }}>
-            Hver måned trækkes automatisk fra dit kort, indtil du opsiger. Én måned kan betales med kort eller MobilePay. Betalingen foregår hos Stripe, og vi ser aldrig dine kortoplysninger. Læs <a href="/betingelser" target="_blank" rel="noreferrer">handelsbetingelserne</a>.
+            {pkgs.some((p) => p.billing !== 'once') && 'Hver måned trækkes automatisk fra dit kort, indtil du opsiger. Én måned kan betales med kort eller MobilePay.'}
+            {pkgs.some((p) => p.billing === 'once') && ' Et forløb betales én gang med kort eller MobilePay.'} Betalingen foregår hos Stripe, og vi ser aldrig dine kortoplysninger. Læs <a href="/betingelser" target="_blank" rel="noreferrer">handelsbetingelserne</a>.
           </p>
         )}
       </div>

@@ -12,7 +12,7 @@ import {
 import {
   createTrainer,
   hasTrainer,
-  kr,
+  kr,  per,
   login,
   sendPasswordReset,
   signup,
@@ -423,7 +423,7 @@ function Prices() {
           >
             <h3>{p.name}</h3>
             <p className="price">
-              <b>{kr(p.price!)}</b> <span className="muted">/ md.</span>
+              <b>{kr(p.price!)}</b> <span className="muted">{per(p)}</span>
             </p>
             {p.description && <p className="muted">{p.description}</p>}
             {p.features.length > 0 && (
@@ -887,7 +887,7 @@ function Signup() {
                 <option value="">Ved ikke endnu</option>
                 {pkgs.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name}, {kr(p.price!)}/md.
+                    {p.name}, {kr(p.price!)} {per(p)}
                   </option>
                 ))}
               </select>

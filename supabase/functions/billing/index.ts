@@ -38,7 +38,9 @@ Deno.serve(async (req) => {
       const pkg = (pricing.packages ?? []).find((p: any) => p.id === body.packageId && p.active && p.price > 0)
       if (!pkg) return json({ error: 'Pakken findes ikke længere.' }, 400)
 
-      const recurring = body.mode !== 'once'
+      // En pakke sat til engangsbetaling kan ikke købes som abonnement
+      const once = pkg.billing === 'once'
+      const recurring = !once && body.mode !== 'once'
       const { data: sub } = await admin.from('subscriptions').select('*').eq('client_id', me.id).maybeSingle()
       if (recurring && sub?.mode === 'subscription' && ['active', 'trialing', 'past_due', 'unpaid'].includes(sub.status))
         return json({ error: 'Du har allerede et abonnement.' }, 400)
@@ -51,7 +53,8 @@ Deno.serve(async (req) => {
       }
 
       const amount = Math.round(Number(pkg.price) * 100)
-      const meta = { client_id: me.id, package_id: pkg.id, package_name: pkg.name, amount: String(amount) }
+      const weeks = once && Number(pkg.weeks) > 0 ? String(Math.round(Number(pkg.weeks))) : ''
+      const meta = { client_id: me.id, package_id: pkg.id, package_name: pkg.name, amount: String(amount), ...(weeks ? { weeks } : {}) }
       const session = await stripe.checkout.sessions.create({
         mode: recurring ? 'subscription' : 'payment',
         customer,
@@ -63,7 +66,7 @@ Deno.serve(async (req) => {
             price_data: {
               currency: 'dkk',
               unit_amount: amount,
-              product_data: { name: recurring ? pkg.name : `${pkg.name}, 1 måned` },
+              product_data: { name: recurring || once ? pkg.name : `${pkg.name}, 1 måned` },
               ...(recurring ? { recurring: { interval: 'month' as const } } : {}),
             },
           },

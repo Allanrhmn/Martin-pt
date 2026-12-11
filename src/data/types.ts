@@ -206,6 +206,12 @@ export interface Message {
   createdAt: string
   readByTrainer: boolean
   readByClient: boolean
+  /** Svar på en bestemt besked (dens id) */
+  replyTo?: string | null
+  /** Billede som data-URL, gjort mindre i browseren før det sendes */
+  image?: string | null
+  /** Én emoji pr. person */
+  reactions?: Partial<Record<Role, string>>
 }
 
 /** Ét logget sæt. weight er kg pr. stang/håndvægt, reps er gentagelser eller sekunder ved tidsøvelser. */
@@ -265,6 +271,10 @@ export interface PricePackage {
   name: string
   /** Kroner pr. måned inkl. moms */
   price: number | null
+  /** Månedlig betaling (standard) eller én samlet betaling for hele forløbet */
+  billing?: 'monthly' | 'once'
+  /** Forløbets længde i uger ved engangsbetaling */
+  weeks?: number | null
   description: string
   features: string[]
   active: boolean

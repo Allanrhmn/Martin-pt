@@ -55,7 +55,10 @@ Deno.serve(async (req) => {
           const curEnd = cur?.current_period_end ? new Date(cur.current_period_end) : null
           const start = cur?.status === 'paid' && curEnd && curEnd > new Date() ? curEnd : new Date()
           const end = new Date(start)
-          end.setMonth(end.getMonth() + 1)
+          // Et forløb med fast længde (fx 8 uger), ellers én måned
+          const weeks = Number(m.weeks) || 0
+          if (weeks > 0) end.setDate(end.getDate() + weeks * 7)
+          else end.setMonth(end.getMonth() + 1)
           // Et aktivt abonnement skal ikke overskrives af en enkelt betaling
           if (cur?.mode === 'subscription' && ['active', 'trialing'].includes(cur.status)) break
           await admin.from('subscriptions').upsert({

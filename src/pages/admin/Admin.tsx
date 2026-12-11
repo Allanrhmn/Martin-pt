@@ -380,7 +380,7 @@ function Messages() {
                 <span className="grow" style={{ minWidth: 0 }}>
                   <b className="small">{c.name}</b>
                   <span className="small muted" style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {m ? m.text : 'Ingen beskeder'}
+                    {m ? m.text || (m.image ? 'Billede' : '') : 'Ingen beskeder'}
                   </span>
                 </span>
                 {!!unread && <span className="badge">{unread}</span>}

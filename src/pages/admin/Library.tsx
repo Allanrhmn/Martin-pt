@@ -245,7 +245,15 @@ function ExerciseModal(props: {
 export function TemplateList() {
   const db = useDb()
   const { nav } = useRouter()
-  const templates = db.programs.filter((p) => p.isTemplate).sort((a, b) => a.name.localeCompare(b.name, 'da'))
+  const [q, setQ] = useState('')
+  const all = db.programs.filter((p) => p.isTemplate).sort((a, b) => a.name.localeCompare(b.name, 'da'))
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  // Søger i navn, dagenes navne og øvelserne i programmet
+  const haystack = (p: Program) => {
+    const exs = new Map(db.exercises.map((e) => [e.id, e.name]))
+    return [p.name, ...p.days.map((d) => d.name), ...p.days.flatMap((d) => d.items.map((i) => exs.get(i.exerciseId) ?? ''))].join(' ').toLowerCase()
+  }
+  const templates = words.length ? all.filter((p) => { const h = haystack(p); return words.every((w) => h.includes(w)) }) : all
   const usage = (id: string) => db.programs.filter((p) => p.fromTemplateId === id).length
   return (
     <>
@@ -265,9 +273,17 @@ export function TemplateList() {
           </button>
         }
       />
+      {all.length > 0 && (
+        <div className="search" style={{ maxWidth: 420, marginBottom: 16 }}>
+          <Icon name="search" size={18} />
+          <input type="search" aria-label="Søg i programmer" placeholder="Søg fx full body, hjemme eller squat" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+      )}
       <section className="panel tight">
-        {templates.length === 0 ? (
+        {all.length === 0 ? (
           <Empty>Ingen skabeloner endnu.</Empty>
+        ) : templates.length === 0 ? (
+          <Empty icon="search">Ingen programmer matcher “{q.trim()}”.</Empty>
         ) : (
           <ul className="list">
             {templates.map((t) => (

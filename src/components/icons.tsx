@@ -153,6 +153,21 @@ const P: Record<string, React.ReactNode> = {
     </>
   ),
   heart: <path d="M12 20s-7.5-4.6-9-9.5C2 7 4.2 4.5 7 4.5c2 0 3.5 1.2 5 3 1.5-1.8 3-3 5-3 2.8 0 5 2.5 4 6-1.5 4.9-9 9.5-9 9.5z" />,
+  image: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M20.5 15.5l-4.5-4.5-8 8" />
+    </>
+  ),
+  reply: <path d="M9.5 7L4.5 12l5 5M5 12h9.5a5 5 0 0 1 5 5v1" />,
+  smile: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M8.5 14.2c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8" />
+      <path d="M9.3 9.6h.01M14.7 9.6h.01" strokeWidth="2.4" />
+    </>
+  ),
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />

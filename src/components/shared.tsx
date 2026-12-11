@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import type { Db, Exercise, Goal, NutritionPlan, Program, Role } from '../data/types'
-import { announceVideoCall, exerciseMap, freeSlots, joinVideoRoom, markRead, sendMessage, startVideoCall } from '../data/api'
+import type { Db, Exercise, Goal, Message, NutritionPlan, Program, Role } from '../data/types'
+import { announceVideoCall, exerciseMap, freeSlots, joinVideoRoom, markRead, reactToMessage, sendMessage, shrinkImage, startVideoCall } from '../data/api'
 import { supabaseReady } from '../lib/supabase'
 import { site } from '../config'
 import { createPortal } from 'react-dom'
@@ -145,12 +145,41 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
     if (first.current || nearBottom || last?.from === me) end.current?.scrollIntoView({ block: 'nearest' })
     first.current = false
   }, [msgs.length, clientId])
+  const [replyTo, setReplyTo] = useState<string | null>(null)
+  const [image, setImage] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const [imgErr, setImgErr] = useState('')
+  const [zoom, setZoom] = useState<string | null>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const byId = new Map(msgs.map((m) => [m.id, m]))
+  const otherName = me === 'client' ? site.trainerName : (db.profiles.find((p) => p.id === clientId)?.name.split(' ')[0] ?? 'Kunden')
+  const who = (r: Role) => (r === me ? 'Dig' : otherName)
+  const canSend = !!text.trim() || !!image
   const send = () => {
-    if (!text.trim()) return
-    sendMessage(clientId, me, text.trim())
+    if (!canSend) return
+    sendMessage(clientId, me, text.trim(), { replyTo, image })
     setText('')
+    setReplyTo(null)
+    setImage(null)
     if (ta.current) ta.current.style.height = ''
   }
+  const pick = async (f: File | undefined) => {
+    setImgErr('')
+    if (!f) return
+    if (!f.type.startsWith('image/')) return setImgErr('Vælg et billede.')
+    try {
+      setImage(await shrinkImage(f))
+    } catch {
+      setImgErr('Billedet kunne ikke læses. Prøv et andet.')
+    }
+  }
+  const jump = (id: string) => {
+    const el = document.getElementById(`msg-${id}`)
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el?.classList.add('flash')
+    window.setTimeout(() => el?.classList.remove('flash'), 1200)
+  }
+  const replyTarget = replyTo ? byId.get(replyTo) : undefined
   return (
     <div className="chat-pane">
       <div className="chat-head">
@@ -163,14 +192,60 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
           m.text.includes('har startet et videokald') ? (
             <CallCard key={m.id} text={m.text} at={m.createdAt} mine={m.from === me} clientId={clientId} me={me} />
           ) : (
-            <div key={m.id} className={`bubble ${m.from === me ? 'me' : 'them'}`}>
-              <Linkify text={m.text} />
-              <time>{relative(m.createdAt)}</time>
-            </div>
+            <MessageRow
+              key={m.id}
+              m={m}
+              me={me}
+              quoted={m.replyTo ? byId.get(m.replyTo) : undefined}
+              who={who}
+              open={open === m.id}
+              onToggle={() => setOpen(open === m.id ? null : m.id)}
+              onReply={() => {
+                setReplyTo(m.id)
+                setOpen(null)
+                ta.current?.focus()
+              }}
+              onReact={(e) => {
+                reactToMessage(m.id, me, e)
+                setOpen(null)
+              }}
+              onJump={jump}
+              onZoom={setZoom}
+            />
           ),
         )}
         <div ref={end} />
       </div>
+      {zoom && (
+        <Modal title="Billede" onClose={() => setZoom(null)}>
+          <img src={zoom} alt="" style={{ width: '100%', borderRadius: 12, display: 'block' }} />
+        </Modal>
+      )}
+      {(replyTarget || image || imgErr) && (
+        <div className="compose-extra">
+          {replyTarget && (
+            <div className="reply-bar">
+              <Icon name="reply" size={16} />
+              <span className="grow" style={{ minWidth: 0 }}>
+                <b>Svar til {who(replyTarget.from).toLowerCase() === 'dig' ? 'dig selv' : who(replyTarget.from)}</b>
+                <span className="reply-text">{snippet(replyTarget)}</span>
+              </span>
+              <button type="button" className="icon-btn sm" aria-label="Fortryd svar" onClick={() => setReplyTo(null)}>
+                <Icon name="x" size={16} />
+              </button>
+            </div>
+          )}
+          {image && (
+            <div className="img-preview">
+              <img src={image} alt="Billede, der sendes" />
+              <button type="button" className="icon-btn sm" aria-label="Fjern billede" onClick={() => setImage(null)}>
+                <Icon name="x" size={16} />
+              </button>
+            </div>
+          )}
+          {imgErr && <p className="small" role="alert" style={{ color: 'var(--warn)', margin: 0 }}>{imgErr}</p>}
+        </div>
+      )}
       <form
         className="composer"
         onSubmit={(e) => {
@@ -178,6 +253,10 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
           send()
         }}
       >
+        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => (void pick(e.target.files?.[0]), (e.target.value = ''))} />
+        <button type="button" className="icon-btn attach" aria-label="Vedhæft billede" onClick={() => file.current?.click()}>
+          <Icon name="image" />
+        </button>
         <textarea
           ref={ta}
           id={`chat-${clientId}`}
@@ -198,10 +277,97 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
             }
           }}
         />
-        <button className="icon-btn accent" disabled={!text.trim()} aria-label="Send">
-          <Icon name="arrow-right" />
+        <button className="icon-btn accent send" disabled={!canSend} aria-label="Send">
+          <Icon name="arrow-up" />
         </button>
       </form>
+    </div>
+  )
+}
+
+const QUICK_EMOJI = ['👍', '❤️', '😂', '💪', '🔥', '👏']
+
+function snippet(m: Message) {
+  const t = m.text.replace(/\s+/g, ' ').trim()
+  if (t) return t.length > 90 ? `${t.slice(0, 90)}…` : t
+  return m.image ? 'Billede' : ''
+}
+
+/** Én besked med svar-citat, billede, reaktioner og en lille handlingsbjælke */
+function MessageRow({
+  m, me, quoted, who, open, onToggle, onReply, onReact, onJump, onZoom,
+}: {
+  m: Message
+  me: Role
+  quoted?: Message
+  who: (r: Role) => string
+  open: boolean
+  onToggle: () => void
+  onReply: () => void
+  onReact: (emoji: string) => void
+  onJump: (id: string) => void
+  onZoom: (src: string) => void
+}) {
+  const mine = m.from === me
+  const reacts = Object.entries(m.reactions ?? {}) as [Role, string][]
+  const bar = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (open) bar.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [open])
+  return (
+    <div id={`msg-${m.id}`} className={`msg-row ${mine ? 'me' : 'them'}${open ? ' open' : ''}`}>
+      <div className="msg-stack">
+        <div
+          className={`bubble ${mine ? 'me' : 'them'}${m.image && !m.text ? ' img-only' : ''}`}
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('a, button, img')) return
+            onToggle()
+          }}
+        >
+          {quoted && (
+            <button type="button" className="quote" onClick={() => onJump(quoted.id)}>
+              <b>{who(quoted.from)}</b>
+              <span>{snippet(quoted)}</span>
+            </button>
+          )}
+          {m.image && (
+            <img className="msg-img" src={m.image} alt="Billede" loading="lazy" onClick={() => onZoom(m.image!)} />
+          )}
+          {m.text && <span className="msg-text"><Linkify text={m.text} /></span>}
+          <time>{relative(m.createdAt)}</time>
+        </div>
+        {reacts.length > 0 && (
+          <div className="reacts">
+            {reacts.map(([r, e]) => (
+              <button key={r} type="button" className={`react-chip${r === me ? ' mine' : ''}`} title={`${who(r)} reagerede`} onClick={() => r === me && onReact(e)}>
+                {e}
+              </button>
+            ))}
+          </div>
+        )}
+        {open && (
+          <div
+            className="msg-actions"
+            role="toolbar"
+            aria-label="Reager eller svar"
+            ref={bar}
+          >
+            {QUICK_EMOJI.map((e) => (
+              <button key={e} type="button" className={m.reactions?.[me] === e ? 'on' : ''} aria-label={`Reager med ${e}`} onClick={() => onReact(e)}>
+                {e}
+              </button>
+            ))}
+            <span className="sep" />
+            <button type="button" className="act-reply" onClick={onReply}>
+              <Icon name="reply" size={17} />
+              Svar
+            </button>
+          </div>
+        )}
+      </div>
+      <button type="button" className="msg-more" aria-label="Reager eller svar" aria-expanded={open} onClick={onToggle}>
+        <Icon name="smile" size={18} />
+      </button>
     </div>
   )
 }

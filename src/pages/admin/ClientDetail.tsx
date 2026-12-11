@@ -26,7 +26,7 @@ import {
   deleteClient,
   clientPay,
   setClientBilling,
-  kr,
+  kr,  per,
 } from '../../data/api'
 import type { BookingKind, FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
 import { FOODS, FOOD_CATEGORIES, type Food } from '../../data/foods'
@@ -185,7 +185,7 @@ function BillingPanel({ clientId }: { clientId: string }) {
             <option value="">Ingen valgt</option>
             {pkgs.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}, {kr(p.price!)}/md.
+                {p.name}, {kr(p.price!)} {per(p)}
               </option>
             ))}
           </select>

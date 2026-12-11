@@ -383,9 +383,50 @@ export function upcoming(db: Db, clientId?: string): Booking[] {
 
 // ---------- Beskeder ----------
 
-export function sendMessage(clientId: string, from: Role, text: string) {
+export function sendMessage(clientId: string, from: Role, text: string, extra: { replyTo?: string | null; image?: string | null } = {}) {
   update((d) => {
-    d.messages.push({ id: uid('msg'), clientId, from, text: text.trim(), createdAt: nowIso(), readByTrainer: from === 'trainer', readByClient: from === 'client' })
+    d.messages.push({
+      id: uid('msg'),
+      clientId,
+      from,
+      text: text.trim(),
+      createdAt: nowIso(),
+      readByTrainer: from === 'trainer',
+      readByClient: from === 'client',
+      ...(extra.replyTo ? { replyTo: extra.replyTo } : {}),
+      ...(extra.image ? { image: extra.image } : {}),
+    })
+  })
+}
+
+/** Sæt eller fjern sin emoji på en besked. Samme emoji igen fjerner den. */
+export function reactToMessage(id: string, who: Role, emoji: string) {
+  update((d) => {
+    const m = d.messages.find((x) => x.id === id)
+    if (!m) return
+    const r = { ...(m.reactions ?? {}) }
+    if (r[who] === emoji) delete r[who]
+    else r[who] = emoji
+    m.reactions = r
+  })
+}
+
+/** Gør et billede mindre (maks 1280 px, JPEG), så det kan sendes i en besked */
+export function shrinkImage(file: File, max = 1280): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height))
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * s)
+      c.height = Math.round(img.height * s)
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+      URL.revokeObjectURL(url)
+      resolve(c.toDataURL('image/jpeg', 0.8))
+    }
+    img.onerror = () => (URL.revokeObjectURL(url), reject(new Error('Billedet kunne ikke læses')))
+    img.src = url
   })
 }
 
@@ -685,6 +726,10 @@ export function payState(s: Subscription | undefined, manualUntil?: string): { l
 }
 
 export const kr = (n: number) => `${n.toLocaleString('da-DK')} kr.`
+
+/** Teksten efter prisen: "/ md." eller fx "for 8 uger" ved engangsbetaling */
+export const per = (p: { billing?: 'monthly' | 'once'; weeks?: number | null }) =>
+  p.billing === 'once' ? (p.weeks ? `for ${p.weeks} uger` : 'engangsbeløb') : '/ md.'
 
 export { refreshSubscriptions }
 
