@@ -171,7 +171,7 @@ function BillingPanel({ clientId }: { clientId: string }) {
         <p className="small muted">
           Stripe: {sub.packageName ?? 'pakke'}
           {sub.amount ? `, ${kr(sub.amount / 100)}` : ''}
-          {sub.currentPeriodEnd && ` · ${sub.mode === 'subscription' && !sub.cancelAtPeriodEnd ? 'fornyes' : 'betalt til'} ${dateLong(sub.currentPeriodEnd)}`}
+          {sub.currentPeriodEnd && `, ${sub.mode === 'subscription' && !sub.cancelAtPeriodEnd ? 'fornyes' : 'betalt til'} ${dateLong(sub.currentPeriodEnd)}`}
         </p>
       )}
       {intake?.manualPaidUntil && <p className="small muted">Du har registreret betaling til og med {dateLong(intake.manualPaidUntil)}.</p>}
@@ -185,7 +185,7 @@ function BillingPanel({ clientId }: { clientId: string }) {
             <option value="">Ingen valgt</option>
             {pkgs.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} · {kr(p.price!)}/md.
+                {p.name}, {kr(p.price!)}/md.
               </option>
             ))}
           </select>
@@ -315,7 +315,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
         <h3>{prog ? 'Skift program' : 'Giv kunden et program'}</h3>
         {intake && (
           <p className="small muted">
-            Kunden vil træne {intake.daysPerWeek} gange om ugen · {intake.experience.toLowerCase()} · {intake.trainingPlaces.join(' og ').toLowerCase()}
+            Kunden vil træne {intake.daysPerWeek} gange om ugen, {intake.experience.toLowerCase()}, {intake.trainingPlaces.join(' og ').toLowerCase()}
           </p>
         )}
         <div className="row">
@@ -347,7 +347,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
               <li key={p.id} className="row-between">
                 <span>
                   <b>{p.name || 'Uden navn'}</b>
-                  <span className="small muted"> · {p.days.length} dage · opdateret {dateLong(p.updatedAt)}</span>
+                  <span className="small muted">, {p.days.length} dage, opdateret {dateLong(p.updatedAt)}</span>
                 </span>
                 <span className="row">
                   <button className="btn ghost sm" onClick={() => nav(`admin/programmer/${p.id}`)}>
@@ -370,7 +370,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
               <p className="label">Aktivt program</p>
               <h2>{prog.name}</h2>
               <p className="small muted">
-                {prog.weeks} uger · opdateret {dateLong(prog.updatedAt)}
+                {prog.weeks} uger, opdateret {dateLong(prog.updatedAt)}
               </p>
             </div>
             <div className="row">
@@ -401,7 +401,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
               <li key={p.id} className="row-between">
                 <span>
                   <b>{p.name}</b>
-                  <span className="small muted"> · {dateLong(p.createdAt)}</span>
+                  <span className="small muted">, {dateLong(p.createdAt)}</span>
                 </span>
                 <span className="row">
                   <button className="btn ghost sm" onClick={() => (publishProgram(p.id), toast('Programmet er aktivt igen'))}>
@@ -506,11 +506,11 @@ function LogTab({ clientId }: { clientId: string }) {
                   <span className="tile-ico"><Icon name="dumbbell" /></span>
                   <span className="grow">
                     <b>{l.dayName}</b>
-                    <span className="small muted" style={{ display: 'block' }}>{relative(l.startedAt)} · {duration(mins)} · {l.sets.filter((s) => s.done).length} sæt</span>
+                    <span className="small muted" style={{ display: 'block' }}>{relative(l.startedAt)}, {duration(mins)}, {l.sets.filter((s) => s.done).length} sæt</span>
                     {l.readiness && (
                       <span className="row" style={{ gap: 6, marginTop: 4 }}>
                         <ReadinessChip score={readinessScore(l.readiness)} />
-                        <span className="small muted">Søvn {l.readiness.sleep} · energi {l.readiness.energy} · ømhed {l.readiness.soreness}</span>
+                        <span className="small muted">Søvn {l.readiness.sleep}, energi {l.readiness.energy}, ømhed {l.readiness.soreness}</span>
                       </span>
                     )}
                   </span>
@@ -541,7 +541,7 @@ function LogTab({ clientId }: { clientId: string }) {
                             return (
                               <tr key={iid}>
                                 <td>{ex?.name ?? 'Slettet øvelse'}</td>
-                                <td className="n muted" data-label="Planlagt">{p ? `${p.sets} × ${p.reps} · ${p.load}` : '–'}</td>
+                                <td className="n muted" data-label="Planlagt">{p ? `${p.sets} × ${p.reps}, ${p.load}` : '–'}</td>
                                 <td className="n" data-label="Faktisk">
                                   {sets
                                     .filter((s) => s.done)
@@ -614,7 +614,7 @@ function NutritionTab({ clientId }: { clientId: string }) {
 
       <div className="row-between">
         <span className="row" style={{ gap: 8 }}>
-          <span className={`pill ${p.draft ? 'warn' : 'ok'}`}>{p.draft ? `Kladde · ${first} kan ikke se den` : `${first} kan se kostplanen`}</span>
+          <span className={`pill ${p.draft ? 'warn' : 'ok'}`}>{p.draft ? `Kladde, ${first} kan ikke se den` : `${first} kan se kostplanen`}</span>
           {db.pricing.paymentsEnabled && !clientPay(db, clientId).paid && <span className="pill warn">Ikke betalt</span>}
         </span>
         {others.length > 0 && (
@@ -828,8 +828,8 @@ function FoodPicker({ title, onPick, onClose }: { title: string; onPick: (f: Foo
               <span className="grow" style={{ minWidth: 0 }}>
                 <b className="small" style={{ display: 'block' }}>{f.name}</b>
                 <span className="small muted">
-                  {search && `${f.category} · `}
-                  {fmt(f.kcal)} kcal · {fmt(f.protein)} g protein pr. 100 {f.unit ?? 'g'}{f.piece ? ` · 1 stk. ≈ ${f.piece} g` : ''}
+                  {search && `${f.category}, `}
+                  {fmt(f.kcal)} kcal, {fmt(f.protein)} g protein pr. 100 {f.unit ?? 'g'}{f.piece ? `, 1 stk. ≈ ${f.piece} g` : ''}
                 </span>
               </span>
               <button type="button" className="icon-btn accent sm" onClick={() => onPick(f)} aria-label={`Tilføj ${f.name}`}>
@@ -1108,7 +1108,7 @@ function FeedbackBox({ logId, current, sentAt }: { logId: string; current: strin
     return (
       <div className="feedback">
         <div className="row-between">
-          <span className="label">Din feedback{sentAt ? ` · ${dateLong(sentAt)}` : ''}</span>
+          <span className="label">Din feedback{sentAt ? `, ${dateLong(sentAt)}` : ''}</span>
           <button className="btn quiet sm" onClick={() => setEdit(true)}>Ret</button>
         </div>
         <p className="pre">{current}</p>

@@ -1913,3 +1913,370 @@ input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px
   .hero-stats dd { font-size: 1.5rem; }
   .hero-stats dt { font-size: 0.8rem; line-height: 1.3; }
 }
+
+/* ================= Forsiderne i appen: bløde, farvede kort ================= */
+:root {
+  --tint-sage: #1d2a24; --tint-sage-ink: #cfe3d6; --tint-sage-bar: #8fc0a2;
+  --tint-butter: #2e2818; --tint-butter-ink: #f1dfa8; --tint-butter-bar: #e6c25a;
+  --tint-lilac: #252236; --tint-lilac-ink: #d9d2f2; --tint-lilac-bar: #a898e0;
+  --tint-blush: #33201f; --tint-blush-ink: #f4cfcb; --tint-blush-bar: #ef6a5f;
+  --tint-sand: #2a2420; --tint-sand-ink: #eaddd0; --tint-sand-bar: #c9a98c;
+  --dash-r: 22px; --dash-card: #171414;
+}
+:root[data-theme='light'] {
+  --tint-sage: #dbe7de; --tint-sage-ink: #1a2a21; --tint-sage-bar: #4f8a66;
+  --tint-butter: #f6e7b6; --tint-butter-ink: #2e2610; --tint-butter-bar: #1a1612;
+  --tint-lilac: #e3dcf2; --tint-lilac-ink: #221c3a; --tint-lilac-bar: #5b4b9a;
+  --tint-blush: #f6d8d4; --tint-blush-ink: #3a1714; --tint-blush-bar: #d71f26;
+  --tint-sand: #ece2d7; --tint-sand-ink: #2a2017; --tint-sand-bar: #8a6a4d;
+  --dash-card: #ffffff;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --tint-sage: #dbe7de; --tint-sage-ink: #1a2a21; --tint-sage-bar: #4f8a66;
+    --tint-butter: #f6e7b6; --tint-butter-ink: #2e2610; --tint-butter-bar: #1a1612;
+    --tint-lilac: #e3dcf2; --tint-lilac-ink: #221c3a; --tint-lilac-bar: #5b4b9a;
+    --tint-blush: #f6d8d4; --tint-blush-ink: #3a1714; --tint-blush-bar: #d71f26;
+    --tint-sand: #ece2d7; --tint-sand-ink: #2a2017; --tint-sand-bar: #8a6a4d;
+    --dash-card: #ffffff;
+  }
+}
+.tint-sage { --t: var(--tint-sage); --ti: var(--tint-sage-ink); --tb: var(--tint-sage-bar); }
+.tint-butter { --t: var(--tint-butter); --ti: var(--tint-butter-ink); --tb: var(--tint-butter-bar); }
+.tint-lilac { --t: var(--tint-lilac); --ti: var(--tint-lilac-ink); --tb: var(--tint-lilac-bar); }
+.tint-blush { --t: var(--tint-blush); --ti: var(--tint-blush-ink); --tb: var(--tint-blush-bar); }
+.tint-sand { --t: var(--tint-sand); --ti: var(--tint-sand-ink); --tb: var(--tint-sand-bar); }
+
+.dash { display: grid; gap: clamp(18px, 2.4vw, 28px); }
+.dash-hello { display: flex; align-items: center; gap: 14px; }
+.dash-hello h1 { margin: 2px 0 0; font-size: clamp(2rem, 4.6vw, 3rem); letter-spacing: -0.035em; line-height: 1.05; }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: clamp(18px, 2.6vw, 32px); align-items: start; }
+.dash-main, .dash-side { display: grid; gap: clamp(18px, 2.2vw, 26px); min-width: 0; }
+.dash-side { position: sticky; top: 20px; }
+@media (max-width: 960px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } .dash-side { position: static; } }
+.dash-sec { display: grid; gap: 14px; }
+.dash-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dash-h h2 { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.75rem); letter-spacing: -0.03em; }
+.dash-count { color: var(--muted); font-weight: 600; }
+.dash .photo-card.dash-hero, .dash .feedback, .dash .dash-card, .dash .notice { border-radius: var(--dash-r); }
+
+/* Pil i en hvid cirkel */
+.go-arrow { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--dash-card); color: var(--ink); flex: none; transition: transform 0.3s var(--ease-out); }
+.go-arrow svg { transform: rotate(-45deg); }
+
+/* Store tal-kort */
+.dash-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dash-tile { position: relative; display: grid; align-content: start; gap: 4px; min-height: 148px; padding: 18px 18px 16px; border: 0; border-radius: var(--dash-r); background: var(--t); color: var(--ti); text-align: left; font: inherit; cursor: default; overflow: hidden; }
+button.dash-tile { cursor: pointer; }
+.dt-label { font-weight: 600; font-size: 0.95rem; }
+.dt-value { font-family: var(--display); font-weight: 700; font-size: clamp(2.4rem, 4.4vw, 3.4rem); letter-spacing: -0.04em; line-height: 1; margin-top: auto; font-variant-numeric: tabular-nums; }
+.dt-value small { font-size: 0.45em; letter-spacing: -0.01em; opacity: 0.6; margin-left: 2px; }
+.dt-sub { font-size: 0.82rem; opacity: 0.72; max-width: calc(100% - 46px); }
+.dash-tile .go-arrow { position: absolute; right: 12px; bottom: 12px; width: 38px; height: 38px; }
+.dash-tile { min-height: 156px; }
+.dash-tile .dt-value { margin-top: 18px; }
+
+/* Fremskridtskort */
+.dash-progress { display: grid; gap: 6px; width: 100%; padding: 18px 20px 20px; border: 0; border-radius: var(--dash-r); background: var(--t); color: var(--ti); text-align: left; font: inherit; cursor: pointer; }
+.dash-progress:disabled { cursor: default; opacity: 1; }
+.dp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; }
+.dp-kicker { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; background: var(--dash-card); color: var(--ink); font-size: 0.82rem; font-weight: 600; }
+.dp-meta { font-size: 0.86rem; opacity: 0.75; }
+.dp-title { font-family: var(--display); font-weight: 700; font-size: clamp(1.25rem, 2.2vw, 1.6rem); letter-spacing: -0.025em; line-height: 1.15; }
+.dp-bar { display: block; height: 6px; margin-top: 10px; border-radius: 3px; background: color-mix(in srgb, var(--ti) 16%, transparent); overflow: hidden; }
+.dp-bar i { display: block; height: 100%; border-radius: 3px; background: var(--tb); transition: width 0.8s var(--ease-out); }
+
+/* Månedskalender */
+.dash-cal { background: var(--dash-card); border: 1px solid var(--line); border-radius: var(--dash-r); padding: 18px 16px 14px; }
+.dc-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 10px; }
+.dc-head b { font-family: var(--display); font-size: 1.2rem; letter-spacing: -0.02em; }
+.dc-nav { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.dc-nav:hover { background: var(--surface-2); }
+.dc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; justify-items: center; }
+.dc-wd { font-size: 0.72rem; color: var(--muted); padding-bottom: 4px; }
+.dc-day { width: 100%; max-width: 40px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-size: 0.9rem; font-variant-numeric: tabular-nums; border: 0; background: none; color: var(--ink); font-family: inherit; }
+button.dc-day { cursor: pointer; }
+.dc-day.out { color: var(--muted); opacity: 0.45; }
+.dc-day.today { outline: 1.5px dashed var(--muted); outline-offset: -3px; }
+.dc-day.done { background: var(--t); color: var(--ti); font-weight: 600; }
+.dc-day.booked { background: var(--ink); color: var(--bg); font-weight: 700; }
+.dc-legend { display: flex; gap: 14px; margin: 10px 6px 0; }
+.dc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dc-legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--t); }
+.dc-legend i.dark { background: var(--ink); }
+
+/* Punkter i tidsplanen */
+.dash-sched { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px 12px 12px; border: 0; border-radius: var(--dash-r); background: var(--t); color: var(--ti); text-align: left; font: inherit; }
+button.dash-sched { cursor: pointer; }
+.si-ico { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--dash-card); color: var(--ink); }
+.si-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.si-text b { font-weight: 600; line-height: 1.3; }
+.si-text .small { opacity: 0.75; }
+.dash-sched .booking-note { display: block; opacity: 0.85; }
+.dash-sched .pill { flex: none; }
+.dash-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dash-quick button { border-radius: 16px; }
+
+@media (hover: hover) {
+  button.dash-tile, .dash-progress:not(:disabled), button.dash-sched { transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out); }
+  button.dash-tile:hover, .dash-progress:not(:disabled):hover, button.dash-sched:hover { transform: translateY(-3px); box-shadow: 0 18px 30px -22px rgba(0, 0, 0, 0.45); }
+  button.dash-tile:hover .go-arrow, .dash-progress:hover .go-arrow { transform: rotate(45deg); }
+}
+.dash-tile:focus-visible, .dash-progress:focus-visible, .dash-sched:focus-visible, .dc-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  button.dash-tile, .dash-progress, button.dash-sched, .go-arrow, .dp-bar i { transition: none; }
+}
+.dash-sched .booking-note { display: block; margin: 2px 0 0; padding: 0; border: 0; background: none; font-style: italic; opacity: 0.8; }
+@media (max-width: 600px) { .dash-tile { min-height: 132px; } .dash-tile .dt-value { margin-top: 12px; } }
+
+/* ============ Kundeappen designsystem (masterprompt) ============ */
+:root { --t-press: 140ms; --t-panel: 220ms; --t-confirm: 320ms; }
+/* Kompakte sidetitler i appen (offentlige sider beholder de store) */
+.shell .page-head { margin-bottom: 20px; }
+.shell .page-head h1 { font-size: clamp(1.65rem, 2.6vw, 2.5rem) !important; line-height: 1.08; letter-spacing: -0.02em; }
+.shell .page-head p { margin-top: 4px; }
+/* Grupperet sidebar */
+.nav-group { display: block; padding: 18px 14px 6px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.nav-group:first-child { padding-top: 4px; }
+/* Tryk-feedback */
+.btn, .icon-btn, .kind-card, .scale button, .tl-card summary { transition: transform var(--t-press) ease-out, background var(--t-press), border-color var(--t-press), color var(--t-press); }
+.btn:active:not(:disabled), .icon-btn:active, .kind-card:active, .scale button:active { transform: scale(0.97); }
+
+/* ---- Hjem: ugestrip ---- */
+.week-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.week-strip li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; border-radius: 14px; }
+.week-strip .ws-day { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.week-strip .ws-dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 0.9rem; background: var(--surface-2); color: var(--ink); }
+.week-strip li.future .ws-dot { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+.week-strip li.trained .ws-dot { background: var(--accent); color: var(--accent-ink); }
+.week-strip li.today { background: var(--surface-2); }
+.week-strip li.today .ws-day { color: var(--ink); }
+
+/* ---- Tomme tilstande med handling ---- */
+.empty-help { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 20px; border-radius: var(--r-lg); border: 1px dashed var(--glass-edge); background: var(--surface); }
+.empty-help > svg { color: var(--muted); flex: none; }
+.empty-help > div { flex: 1 1 220px; min-width: 0; }
+.empty-help p { margin-top: 2px; }
+.empty-help.small-empty { padding: 14px 16px; }
+
+/* ---- Træningspas ---- */
+.wo-head { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; margin: -8px 0 16px; padding: 10px 4px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.wo-head-main { flex: 1; min-width: 0; }
+.wo-head h1 { font-size: clamp(1.25rem, 2.2vw, 1.6rem); line-height: 1.1; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-head-meta { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.wo-count { font-size: 0.82rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wo-count b { color: var(--ink); }
+.wo-head .wo-progress { flex: 1; max-width: 260px; }
+.wo-progress > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width var(--t-confirm) ease-out; }
+.wo-cancel { color: var(--muted); }
+.ex-card.current { border-color: var(--line); box-shadow: inset 3px 0 0 0 var(--accent), var(--glass-shadow); }
+.ex-card.done { border-color: var(--line); }
+.ex-card.done .ex-card-head b, .ex-card.done .ex-card-head h3 { color: var(--muted); }
+.ex-info { display: grid; gap: 6px; margin-top: 8px; }
+.ex-info-row { display: flex; gap: 10px; align-items: baseline; margin: 0; font-size: 0.88rem; flex-wrap: wrap; }
+.ex-info-lbl { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); min-width: 92px; }
+.ex-info-row.accent { color: var(--accent-text); }
+.ex-info-row.accent .ex-info-lbl { color: var(--accent-text); }
+.set-grid { grid-template-columns: 32px minmax(0, 104px) minmax(0, 88px) 48px; justify-content: start; }
+.set-grid input { font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .set-grid { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 46px; padding-inline: 14px; } }
+
+/* Dagsform */
+.readiness .rd-row { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.readiness legend { width: 100%; padding: 0; margin-bottom: 4px; }
+.rd-word { color: var(--accent-text); font-weight: 600; min-height: 1.2em; }
+.scale button[aria-checked='true'][data-tone='high'] { background: var(--ok-soft); color: var(--ok); box-shadow: inset 0 0 0 2px var(--ok); }
+.scale button[aria-checked='true'][data-tone='mid'] { background: var(--warn-soft); color: var(--warn); box-shadow: inset 0 0 0 2px var(--warn); }
+.scale button[aria-checked='true'][data-tone='low'] { background: var(--danger-soft); color: var(--danger); box-shadow: inset 0 0 0 2px var(--danger); }
+.rd-ends { display: flex; justify-content: space-between; gap: 8px; }
+.rd-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rd-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); animation: rise-in var(--t-panel) ease-out both; }
+.rd-summary > svg { color: var(--accent-text); }
+.rd-chip { font-size: 0.78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); }
+.rd-chip[data-tone='high'] { background: var(--ok-soft); color: var(--ok); }
+.rd-chip[data-tone='mid'] { background: var(--warn-soft); color: var(--warn); }
+.rd-chip[data-tone='low'] { background: var(--danger-soft); color: var(--danger); }
+
+/* ---- Booking ---- */
+.book-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+@media (max-width: 1000px) { .book-grid { grid-template-columns: minmax(0, 1fr); } }
+.step-h { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; margin: 0 0 12px; }
+.step-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 0.85rem; background: var(--accent-soft); color: var(--accent-text); flex: none; }
+.kind-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.kind-card { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center; padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.kind-card .kind-ico { grid-row: span 2; }
+.kind-card .small { color: var(--muted); }
+.kind-card:hover { border-color: var(--glass-edge); }
+.kind-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kind-card[aria-checked='true'] { border-color: var(--accent); background: var(--accent-soft); }
+.kind-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--accent-text); flex: none; }
+.book-sum { display: flex; gap: 12px; align-items: center; }
+.booking-card { padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 10px; }
+.booking-card.is-new { animation: book-pop var(--t-confirm) ease-out both; border-color: var(--accent); }
+.booking-actions { gap: 8px; flex-wrap: wrap; }
+@keyframes book-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+/* ---- Beskeder ---- */
+.chat-page { display: flex; flex-direction: column; height: calc(100dvh - 104px); min-height: 420px; }
+.chat-page .chat-pane { flex: 1; min-height: 0; }
+.chat-page .msgs { max-height: none; min-height: 0; }
+.chat-page .chat-head { min-height: 0; padding: 8px 14px; }
+@media (max-width: 860px) { .chat-page { height: calc(100dvh - var(--nav-h, 64px) - 96px - env(safe-area-inset-bottom, 0px)); } }
+.call-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); max-width: 420px; }
+.call-card.me { align-self: flex-end; }
+.call-card .grow { min-width: 140px; }
+.call-card time { display: block; font-size: 0.78rem; color: var(--muted); }
+.call-ico { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); flex: none; }
+
+/* ---- Historik ---- */
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tl-card { border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.tl-card summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+.tl-card summary::-webkit-details-marker { display: none; }
+.tl-card summary:hover { background: var(--surface-2); }
+.tl-card summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tl-date { display: grid; place-items: center; width: 46px; flex: none; line-height: 1.05; }
+.tl-date b { font-family: var(--display); font-size: 1.35rem; }
+.tl-date span { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+.tl-chev { color: var(--muted); flex: none; transition: transform var(--t-panel) ease-out; }
+.tl-card[open] .tl-chev { transform: rotate(90deg); }
+.tl-body { padding: 4px 16px 16px 76px; display: grid; gap: 12px; animation: rise-in var(--t-panel) ease-out both; }
+.tl-ex { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tl-ex li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.tl-ex .mono { font-variant-numeric: tabular-nums; color: var(--muted); }
+@media (max-width: 560px) { .tl-body { padding-left: 16px; } .tl-card summary .pill { display: none; } .tl-card summary .pill.solid { display: inline-flex; } }
+
+/* ---- Rekorder ---- */
+.dash-tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { .dash-tiles.three { grid-template-columns: minmax(0, 1fr); } }
+.rec-row { display: flex; align-items: center; gap: 14px; }
+.rec-val { display: grid; justify-items: end; text-align: right; gap: 2px; font-variant-numeric: tabular-nums; }
+.rec-pr { color: var(--warn); vertical-align: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-summary, .tl-body, .booking-card.is-new { animation: none; }
+  .btn:active:not(:disabled), .icon-btn:active, .kind-card:active, .scale button:active { transform: none; }
+  .tl-chev, .wo-progress > span { transition: none; }
+}
+/* Hjem: kompakt titel, genveje og nøgletal */
+.shell .dash-hello h1 { font-size: clamp(1.65rem, 2.8vw, 2.5rem); }
+.dash-quick { display: grid; gap: 8px; }
+.dash-quick button { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px 8px 8px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: 0.92rem; transition: transform var(--t-press) ease-out, background var(--t-press); }
+.dash-quick button:hover { background: var(--surface-2); }
+.dash-quick button:active { transform: scale(0.97); }
+.dash-quick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dash-quick .tile-ico { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent-text); }
+.dash-quick .badge { margin-left: auto; }
+@media (max-width: 1440px) { .role-client .dash-tiles:not(.three) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .role-client .dash-tile { min-height: 128px; } }
+.wo-head .wo-cancel { color: var(--muted); font-weight: 500; } .wo-head .wo-cancel:hover { color: var(--danger); }
+.rec-val b { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ex-card-head .btn.sm { white-space: nowrap; }
+.ex-card-head .row { row-gap: 4px; }
+@media (max-width: 420px) { .ex-card-head { padding: 14px; gap: 10px; } .ex-card-head .btn.sm { padding-inline: 8px; } }
+
+/* ============ Kundeappen: mindre skabelon, mere EnergizeMe ============
+   Ingen pastelkort, ingen runde pile, færre bokse. Tal og typografi bærer siden,
+   tynde linjer deler den op, og rød bruges kun til handling og status. */
+.role-client { --dash-r: 10px; --r-lg: 12px; }
+.role-client .panel, .role-client .ex-card, .role-client .tl-card, .role-client .booking-card,
+.role-client .empty-help, .role-client .dash-cal, .role-client .rd-summary, .role-client .call-card { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.role-client .panel { background: var(--surface-solid); border: 1px solid var(--line); }
+.role-client .main > *, .role-client .page-in > * { animation-duration: 0.22s; }
+
+/* Overskrifter: kondenseret versal, som på forsiden */
+.role-client .dash-h h2, .role-client .step-h, .role-client .panel h3, .role-client .panel-head h3 {
+  font-family: var(--display); text-transform: uppercase; letter-spacing: 0.01em; font-weight: 700; }
+.role-client .dash-h h2 { font-size: 1.35rem; }
+.role-client .dash-h { padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+
+/* Nøgletal: en række tal med lodrette skillelinjer i stedet for farvede kort */
+.role-client .dash-tiles { gap: 0; border-bottom: 1px solid var(--line); }
+.role-client .dash-tiles:not(.three) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.role-client .dash-tile { background: none; color: var(--ink); border-radius: 0; min-height: 0; padding: 14px 16px 16px; gap: 2px; }
+.role-client .dash-tile + .dash-tile { border-left: 1px solid var(--line); }
+.role-client .dash-tile:first-child { padding-left: 0; }
+.role-client .dash-tile .go-arrow { display: none; }
+.role-client .dash-tile .dt-label { order: 2; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.role-client .dash-tile .dt-value { order: 1; margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(2.2rem, 3.4vw, 2.9rem); line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.role-client .dash-tile .dt-sub { order: 3; font-size: 0.8rem; color: var(--muted); }
+.role-client button.dash-tile:hover .dt-label { color: var(--accent-text); }
+@media (max-width: 640px) {
+  .role-client .dash-tiles:not(.three), .role-client .dash-tiles.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .role-client .dash-tile:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .role-client .dash-tile:nth-child(n + 3) { border-top: 1px solid var(--line); }
+}
+
+/* Mål: tynd liste med en smal bar i stedet for farvede kort */
+.role-client .dash-progress { background: none; color: var(--ink); border-radius: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.role-client .dash-progress .dp-kicker { color: var(--muted); }
+.role-client .dash-progress .dp-bar { height: 4px; background: var(--surface-3); }
+.role-client .dash-progress .dp-bar > * { background: var(--accent); }
+.role-client .dash-progress .go-arrow { display: none; }
+
+/* Kalender og aftaler: ingen kort, bare linjer */
+.role-client .dash-cal { background: none; border: 0; border-top: 2px solid var(--ink); border-radius: 0; padding: 12px 0 0; }
+.role-client .dash-sched { background: none; color: var(--ink); border-radius: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.role-client .dash-sched .si-ico { background: none; width: auto; height: auto; color: var(--muted); }
+.role-client .dash-sched .small { color: var(--muted); }
+.role-client .dash-side { gap: 18px; }
+
+/* Genveje: tekstlinks med pil, ikke knapper i et gitter */
+.role-client .dash-quick { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--line); }
+.role-client .dash-quick button { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; min-height: 46px; padding: 0; }
+.role-client .dash-quick button::after { content: '→'; margin-left: auto; color: var(--muted); transition: transform var(--t-press) ease-out; }
+.role-client .dash-quick button:hover { background: none; color: var(--accent-text); }
+.role-client .dash-quick button:hover::after { transform: translateX(3px); color: var(--accent-text); }
+.role-client .dash-quick .badge + *, .role-client .dash-quick .badge { margin-left: auto; }
+.role-client .dash-quick .tile-ico { background: none; width: 24px; height: 24px; color: var(--muted); }
+
+/* Næste pas: foto beholdes, men chips bliver til almindelig tekst */
+.role-client .photo-card .chip { background: none !important; border: 0 !important; padding: 0; border-radius: 0; color: rgba(255, 255, 255, 0.8); backdrop-filter: none; }
+.role-client .photo-card .chips { gap: 16px; }
+.role-client .photo-card { border-radius: var(--dash-r); }
+
+/* Ugestrip: tal i stedet for runde bobler */
+.role-client .week-strip { gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.role-client .week-strip li { border-radius: 0; padding: 10px 0; }
+.role-client .week-strip li.today { background: none; box-shadow: inset 0 -2px 0 var(--ink); }
+.role-client .week-strip .ws-dot { background: none; border: 0 !important; width: auto; height: 22px; font-family: var(--display); font-size: 1.15rem; }
+.role-client .week-strip li.trained .ws-dot { background: none; color: var(--accent-text); }
+
+/* Booking: radiorækker i stedet for et gitter af kort */
+.role-client .kind-grid { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--line); }
+@media (min-width: 900px) { .role-client .kind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } }
+.role-client .kind-card { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 0; }
+.role-client .kind-card[aria-checked='true'] { background: none; box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; }
+.role-client .kind-ico { background: none; width: 28px; height: 28px; color: var(--muted); }
+.role-client .kind-card[aria-checked='true'] .kind-ico { color: var(--accent-text); }
+.role-client .step-n { background: none; border: 1.5px solid currentColor; color: var(--ink); width: 24px; height: 24px; font-family: var(--body); }
+.role-client .booking-card { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 0; }
+
+/* Historik: én liste med skillelinjer */
+.role-client .timeline { gap: 0; border-top: 1px solid var(--line); }
+.role-client .tl-card { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.role-client .tl-card summary { padding-inline: 0; }
+.role-client .tl-card summary:hover { background: none; }
+.role-client .tl-card summary:hover b { color: var(--accent-text); }
+.role-client .tl-body { padding-left: 60px; padding-right: 0; }
+.role-client .tl-card .pill:not(.solid) { background: none; padding: 0; color: var(--muted); font-weight: 500; }
+.role-client .feedback { background: none; border: 0; border-left: 3px solid var(--accent); border-radius: 0; padding: 4px 0 4px 14px; }
+
+/* Tomme tilstande: rolig tekst, ingen stiplet boks */
+.role-client .empty-help { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 16px 0; }
+
+/* Træningspas */
+.role-client .ex-card { background: var(--surface-solid); }
+.role-client .rd-summary { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 0; }
+.role-client .rd-chip { background: none !important; padding: 0 10px 0 0; }
+.role-client .call-card { background: var(--surface-solid); border-radius: 10px; }
+/* Kalender: træning = rød prik under datoen, møde = fyldt mørk, i dag = understreg */
+.role-client .dc-day { border-radius: 6px; position: relative; }
+.role-client .dc-day.done { background: none; color: var(--ink); font-weight: 700; }
+.role-client .dc-day.done::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }
+.role-client .dc-day.today { outline: 0; box-shadow: inset 0 -2px 0 var(--ink); border-radius: 0; }
+.role-client .dc-legend i { background: var(--accent); width: 6px; height: 6px; }
+.role-client .dc-legend i.dark { background: var(--ink); width: 10px; height: 10px; border-radius: 3px; }
+.role-client .dc-day.booked { border-radius: 6px; }
+.role-client .dash-tile .dt-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.role-client .dash-tiles:not(.three) .dt-sub { display: none; }

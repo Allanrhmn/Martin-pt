@@ -142,8 +142,8 @@ function PaymentOverview() {
                       {s?.packageName
                         ? `${s.packageName}${s.amount ? `, ${kr(s.amount / 100)}` : ''}`
                         : (db.pricing.packages.find((p) => p.id === intake?.packageId)?.name ?? 'Ingen pakke')}
-                      {intake?.manualPaidUntil && ` · betalt til ${dateLong(intake.manualPaidUntil)} (registreret af dig)`}
-                      {s?.currentPeriodEnd && st.tone === 'ok' && ` · ${s.mode === 'subscription' && !s.cancelAtPeriodEnd ? 'fornyes' : 'betalt til'} ${dateLong(s.currentPeriodEnd)}`}
+                      {intake?.manualPaidUntil && `, betalt til ${dateLong(intake.manualPaidUntil)} (registreret af dig)`}
+                      {s?.currentPeriodEnd && st.tone === 'ok' && `, ${s.mode === 'subscription' && !s.cancelAtPeriodEnd ? 'fornyes' : 'betalt til'} ${dateLong(s.currentPeriodEnd)}`}
                     </span>
                   </span>
                   <span className={`pill ${st.tone}`}>{st.label}</span>

@@ -4,7 +4,6 @@ import { useDb } from '../../data/store'
 import { FREE, addExerciseToLog, addSet, discardWorkout, exerciseMap, finishWorkout, readinessScore, removeExerciseFromLog, setReadiness, updateSet } from '../../data/api'
 import type { LoggedSet, ProgramDay, Profile } from '../../data/types'
 import { ExerciseBrowser } from '../admin/Library'
-import { PageHead } from '../../components/Shell'
 import { site } from '../../config'
 import { Icon } from '../../components/icons'
 import { ExerciseArt } from '../../components/exercise'
@@ -46,9 +45,14 @@ export function Workout({ me, logId }: { me: Profile; logId: string }) {
         title="Pas gennemført"
         onClose={() => nav('kunde')}
         footer={
-          <button className="btn" onClick={() => nav('kunde')}>
-            Til overblikket
-          </button>
+          <>
+            <button className="btn ghost" onClick={() => nav('kunde/historik')}>
+              Se dine pas
+            </button>
+            <button className="btn" onClick={() => nav('kunde')}>
+              Til forsiden
+            </button>
+          </>
         }
       >
         <div className="stat-line">
@@ -100,27 +104,35 @@ export function Workout({ me, logId }: { me: Profile; logId: string }) {
 
   return (
     <>
-      <PageHead
-        title={day.name}
-        back={{ label: 'Hjem', onClick: () => nav('kunde') }}
-        sub={`${doneCount} af ${total} sæt gennemført`}
-        actions={
-          <ConfirmButton
-            onConfirm={() => {
-              discardWorkout(log.id)
-              nav('kunde')
-            }}
-            confirmText="Slet passet"
-          >
-            Annuller pas
-          </ConfirmButton>
-        }
-      />
-      <div className="wo-progress" style={{ marginBottom: 18 }} aria-hidden="true">
-        <div style={{ width: `${total ? (doneCount / total) * 100 : 0}%` }} />
-      </div>
+      <header className="wo-head">
+        <button className="icon-btn sm" onClick={() => nav('kunde')} aria-label="Tilbage til Hjem">
+          <Icon name="chevron-left" size={20} />
+        </button>
+        <div className="wo-head-main">
+          <h1>{day.name}</h1>
+          <div className="wo-head-meta">
+            <span className="wo-count">
+              <b>{doneCount}</b>/{total} sæt
+            </span>
+            <span className="wo-progress" role="progressbar" aria-label="Sæt gennemført" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
+              <span style={{ width: `${total ? (doneCount / total) * 100 : 0}%` }} />
+            </span>
+          </div>
+        </div>
+        <ConfirmButton
+          className="btn quiet sm wo-cancel"
+          onConfirm={() => {
+            discardWorkout(log.id)
+            nav('kunde')
+          }}
+          confirmText="Ja, slet passet"
+        >
+          Annuller
+        </ConfirmButton>
+      </header>
       <div className="stack" style={{ paddingBottom: rest ? 170 : 0 }}>
         {!log.readiness && doneCount === 0 && <ReadinessCheck logId={log.id} />}
+        {log.readiness && <ReadinessSummary r={log.readiness} />}
         {log.readiness && readinessScore(log.readiness) <= 2.5 && doneCount < 3 && (
           <div className="notice">
             <Icon name="heart" size={20} />
@@ -164,20 +176,24 @@ export function Workout({ me, logId }: { me: Profile; logId: string }) {
               {(it.note || last.length > 0 || sug) && (
                 <div className="ex-foot" style={{ paddingTop: 0 }}>
                   {it.note && <p className="small">{it.note}</p>}
-                  {last.length > 0 && (
-                    <p className="tip">
-                      <Icon name="clock" size={16} />
-                      Sidst: {last[0]!.weight != null ? `${fmtKg(last[0]!.weight)} × ` : ''}
-                      {last.map((s) => s.reps).join(', ')}
-                      {timed ? ' sek.' : ''}
-                    </p>
-                  )}
-                  {sug && (
-                    <p className="tip accent">
-                      <Icon name="trophy" size={16} />
-                      {sug.text}
-                    </p>
-                  )}
+                  <div className="ex-info">
+                    {last.length > 0 && (
+                      <p className="ex-info-row">
+                        <span className="ex-info-lbl">Sidste gang</span>
+                        <span className="mono">
+                          {last[0]!.weight != null ? `${fmtKg(last[0]!.weight)} × ` : ''}
+                          {last.map((s) => s.reps).join(', ')}
+                          {timed ? ' sek.' : ''}
+                        </span>
+                      </p>
+                    )}
+                    {sug && (
+                      <p className="ex-info-row accent">
+                        <span className="ex-info-lbl">Forslag i dag</span>
+                        <span>{sug.text}</span>
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
               <div className="set-grid head">
@@ -231,7 +247,6 @@ export function Workout({ me, logId }: { me: Profile; logId: string }) {
           </label>
           <button className="btn lg block" onClick={finish} disabled={doneCount === 0}>
             Afslut pas
-            <Icon name="arrow-right" size={20} />
           </button>
         </section>
       </div>
@@ -262,6 +277,9 @@ function ScrollToCurrent({ id }: { id: string | null }) {
     }
     if (!id) return
     const t = window.setTimeout(() => {
+      // Flyt ikke siden, mens man skriver i et felt
+      const a = document.activeElement
+      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       document.getElementById(`ex-${id}`)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
     }, 350)
@@ -355,38 +373,68 @@ function useWakeLock(on: boolean) {
 }
 
 /** Hurtigt check-in før passet: søvn, energi og ømhed fra 1 til 5 */
+const READINESS: { k: 'sleep' | 'energy' | 'soreness'; label: string; words: string[]; invert?: boolean }[] = [
+  { k: 'sleep', label: 'Søvn i nat', words: ['Meget dårlig', 'Dårlig', 'OK', 'God', 'Rigtig god'] },
+  { k: 'energy', label: 'Energi lige nu', words: ['Helt flad', 'Træt', 'OK', 'Frisk', 'Fuld af energi'] },
+  // Høj ømhed er ikke godt, så skalaen farves omvendt
+  { k: 'soreness', label: 'Ømhed i musklerne', words: ['Ingen', 'Lidt', 'Noget', 'Meget', 'Rigtig øm'], invert: true },
+]
+
+/** Farve for et svar: 1-2 dårligt, 3 neutralt, 4-5 godt (omvendt for ømhed) */
+const tone = (n: number, invert?: boolean) => {
+  const v = invert ? 6 - n : n
+  return v <= 2 ? 'low' : v === 3 ? 'mid' : 'high'
+}
+
 function ReadinessCheck({ logId }: { logId: string }) {
   const [r, setR] = useState({ sleep: 0, energy: 0, soreness: 0 })
-  const rows: [keyof typeof r, string, string, string][] = [
-    ['sleep', 'Søvn i nat', 'Dårlig', 'Rigtig god'],
-    ['energy', 'Energi lige nu', 'Træt', 'Fuld af energi'],
-    ['soreness', 'Ømhed i musklerne', 'Ingen', 'Meget øm'],
-  ]
-  const ready = r.sleep && r.energy && r.soreness
+  const missing = READINESS.filter((x) => !r[x.k]).length
   return (
     <section className="panel stack readiness">
       <div className="row-between">
         <h3>Hvordan har du det i dag?</h3>
         <button className="btn quiet sm" onClick={() => setReadiness(logId, { sleep: 3, energy: 3, soreness: 3 })}>Spring over</button>
       </div>
-      {rows.map(([k, label, lo, hi]) => (
-        <div key={k} className="stack" style={{ gap: 6 }}>
-          <span className="row-between small">
+      {READINESS.map(({ k, label, words, invert }) => (
+        <fieldset key={k} className="rd-row">
+          <legend className="row-between small">
             <b>{label}</b>
-            <span className="muted">1 = {lo} · 5 = {hi}</span>
-          </span>
-          <div className="scale" role="group" aria-label={label}>
+            <span className="rd-word" aria-live="polite">{r[k] ? words[r[k] - 1] : ''}</span>
+          </legend>
+          <div className="scale" role="radiogroup" aria-label={label}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" aria-pressed={r[k] === n} onClick={() => setR({ ...r, [k]: n })}>
+              <button key={n} type="button" role="radio" aria-checked={r[k] === n} aria-label={`${n}: ${words[n - 1]}`} data-tone={tone(n, invert)} onClick={() => setR({ ...r, [k]: n })}>
                 {n}
               </button>
             ))}
           </div>
-        </div>
+          <span className="rd-ends small muted">
+            <span>{words[0]}</span>
+            <span>{words[4]}</span>
+          </span>
+        </fieldset>
       ))}
-      <button className="btn" disabled={!ready} onClick={() => setReadiness(logId, r)}>
-        Gem dagsform
-      </button>
+      <div className="rd-foot">
+        <button className="btn" disabled={missing > 0} onClick={() => setReadiness(logId, r)}>
+          Gem dagsform
+        </button>
+        {missing > 0 && <span className="small muted">Vælg et svar i {missing === 3 ? 'hver række' : missing === 1 ? 'den sidste række' : `${missing} rækker mere`}.</span>}
+      </div>
     </section>
+  )
+}
+
+/** Dagsformen foldet sammen, når den er gemt */
+function ReadinessSummary({ r }: { r: { sleep: number; energy: number; soreness: number } }) {
+  return (
+    <div className="rd-summary" aria-label="Dagsform">
+      <Icon name="heart" size={18} />
+      <span className="small">Dagsform</span>
+      {READINESS.map(({ k, label, words, invert }) => (
+        <span key={k} className="rd-chip" data-tone={tone(r[k], invert)}>
+          {label.split(' ')[0]}: {words[r[k] - 1] ?? r[k]}
+        </span>
+      ))}
+    </div>
   )
 }

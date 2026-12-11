@@ -13,6 +13,7 @@ import { ExerciseLibrary, ProgramEditorPage, TemplateList } from './Library'
 import { MyProfile } from './MyProfile'
 import { PricingPage } from './Pricing'
 import { AboutContent } from '../public/Public'
+import { MonthCalendar, ScheduleItem, StatTile, type Tint } from '../../components/Dashboard'
 
 export function AdminApp({ me }: { me: Profile }) {
   const db = useDb()
@@ -51,100 +52,92 @@ const ATT: Record<string, [string, string, string, string]> = {
   program: ['clipboard', 'warn', 'Lav program', '/program'],
   inaktiv: ['clock', 'muted', 'Skriv', '/beskeder'],
 }
+const ATT_TINT: Record<string, Tint> = { besked: 'blush', skade: 'butter', feedback: 'lilac', dagsform: 'blush', program: 'butter', inaktiv: 'sand' }
 
 function Overview({ me }: { me: Profile }) {
   const db = useDb()
   const { nav } = useRouter()
   const att = attentionList(db)
-  const next = upcoming(db).filter((b) => new Date(b.start).getTime() < Date.now() + 7 * 86400000)
+  const all = upcoming(db)
+  const next = all.filter((b) => new Date(b.start).getTime() < Date.now() + 7 * 86400000)
   const cs = clients(db)
   const name = (id: string) => db.profiles.find((p) => p.id === id)?.name ?? 'Ukendt'
   const weekLogs = db.logs.filter((l) => l.finishedAt && daysAgo(l.startedAt) < 7).length
+  const unread = cs.reduce((n, c) => n + unreadForTrainer(db, c.id), 0)
+  const today = startOfDay(new Date()).getTime()
+  const todays = next.filter((b) => startOfDay(new Date(b.start)).getTime() === today)
   return (
-    <>
-      <div className="greet">
+    <div className="dash">
+      <header className="dash-hello">
         <div className="grow">
           <p className="small muted">{dayLong(new Date())}</p>
-          <h1>Hej {me.name}</h1>
+          <h1>Velkommen tilbage, {me.name.split(' ')[0]}</h1>
         </div>
-      </div>
-      <div className="stack-lg">
-        <div className="stat-tiles">
-          <div className="stat-tile accent">
-            <Icon name="users" size={26} />
-            <div>
-              <b>{cs.length}</b>
-              <span className="small muted">kunder</span>
-            </div>
+      </header>
+      <div className="dash-grid">
+        <div className="dash-main">
+          <div className="dash-tiles">
+            <StatTile tint="sage" label="Kunder" value={cs.length} sub="aktive" onClick={() => nav('admin/kunder')} />
+            <StatTile tint="butter" label="I dag" value={todays.length} sub={todays.length === 1 ? 'møde' : 'møder'} onClick={() => nav('admin/kalender')} />
+            <StatTile tint="lilac" label="Pas" value={weekLogs} sub="logget de sidste 7 dage" />
+            <StatTile tint="blush" label="Beskeder" value={unread} sub="venter på svar" onClick={() => nav('admin/beskeder')} />
           </div>
-          <div className="stat-tile">
-            <span className="tile-ico"><Icon name="calendar" /></span>
-            <div>
-              <b>{next.length}</b>
-              <span className="small muted">møder de næste 7 dage</span>
-            </div>
-          </div>
-          <div className="stat-tile">
-            <span className="tile-ico"><Icon name="flame" /></span>
-            <div>
-              <b>{weekLogs}</b>
-              <span className="small muted">loggede pas den sidste uge</span>
-            </div>
-          </div>
-        </div>
-        <div className="grid-2">
-          <section className="panel tight">
-            <div className="panel-head">
-              <h3>Kræver opmærksomhed</h3>
-              <span className="pill">{att.length}</span>
+          <div className="dash-sec">
+            <div className="dash-h">
+              <h2>Kræver opmærksomhed {att.length > 0 && <span className="dash-count">({att.length})</span>}</h2>
             </div>
             {att.length === 0 ? (
-              <Empty icon="check">Ingen kunder kræver noget lige nu.</Empty>
+              <section className="panel tight dash-card">
+                <Empty icon="check">Ingen kunder kræver noget lige nu.</Empty>
+              </section>
             ) : (
-              <ul className="list">
+              <div className="stack" style={{ gap: 10 }}>
                 {att.map((a, i) => (
-                  <li key={i} className="hover">
-                    <button className="rowlink" onClick={() => nav(`admin/kunder/${a.clientId}${ATT[a.kind][3]}`)}>
-                      <span className={`tile-ico ${ATT[a.kind][1]}`}>
-                        <Icon name={ATT[a.kind][0]} />
-                      </span>
-                      <span className="grow">{a.text}</span>
-                      <span className="pill solid">{ATT[a.kind][2]}</span>
-                    </button>
-                  </li>
+                  <ScheduleItem
+                    key={i}
+                    tint={ATT_TINT[a.kind] ?? 'sand'}
+                    icon={ATT[a.kind][0]}
+                    title={a.text}
+                    onClick={() => nav(`admin/kunder/${a.clientId}${ATT[a.kind][3]}`)}
+                    right={<span className="pill solid">{ATT[a.kind][2]}</span>}
+                  />
                 ))}
-              </ul>
+              </div>
             )}
-          </section>
-          <section className="panel tight">
-            <div className="panel-head">
-              <h3>Næste 7 dage</h3>
-              <button className="btn quiet sm" onClick={() => nav('admin/kalender')}>
-                Kalender
-              </button>
-            </div>
-            {next.length === 0 ? (
-              <Empty icon="calendar">Ingen møder i kalenderen.</Empty>
-            ) : (
-              <ul className="list">
-                {next.map((b) => (
-                  <li key={b.id} className="hover">
-                    <button className="rowlink" onClick={() => nav(`admin/kunder/${b.clientId}`)}>
-                      <span className="when" style={{ minWidth: 118 }}>{relative(b.start)}</span>
-                      <span className="grow">
-                        <b>{name(b.clientId)}</b>
-                        <span className="small muted"> · {b.kind}</span>
-                        {b.note && <span className="booking-note">“{b.note}”</span>}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          </div>
         </div>
+        <aside className="dash-side">
+          <div className="dash-h">
+            <h2>Kalender</h2>
+            <button className="btn quiet sm" onClick={() => nav('admin/kalender')}>
+              Åbn
+            </button>
+          </div>
+          <MonthCalendar booked={all.map((b) => b.start)} done={db.logs.filter((l) => l.finishedAt).map((l) => l.startedAt)} />
+          <div className="stack" style={{ gap: 10 }}>
+            {next.length === 0 ? (
+              <ScheduleItem tint="sand" icon="calendar" title="Ingen møder de næste 7 dage" sub="Kunderne booker selv ud fra dine faste tider" onClick={() => nav('admin/kalender')} />
+            ) : (
+              next.slice(0, 5).map((b) => (
+                <ScheduleItem
+                  key={b.id}
+                  tint={b.kind === 'Videokald' ? 'sage' : 'sand'}
+                  icon={b.kind === 'Videokald' ? 'video' : 'calendar'}
+                  title={`${name(b.clientId)}, ${b.kind}`}
+                  sub={
+                    <>
+                      {relative(b.start)}
+                      {b.note && <span className="booking-note">“{b.note}”</span>}
+                    </>
+                  }
+                  onClick={() => nav(`admin/kunder/${b.clientId}`)}
+                />
+              ))
+            )}
+          </div>
+        </aside>
       </div>
-    </>
+    </div>
   )
 }
 

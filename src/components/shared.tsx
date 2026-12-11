@@ -86,6 +86,28 @@ function VideoCallWindow({ url, onClose }: { url: string; onClose: () => void })
   )
 }
 
+/** Besked om et videokald vist som et lille mødekort */
+function CallCard({ text, at, mine, clientId, me }: { text: string; at: string; mine: boolean; clientId: string; me: Role }) {
+  const link = text.match(/https?:\/\/\S+/)?.[0]
+  const who = text.split(' har startet')[0]
+  return (
+    <div className={`call-card ${mine ? 'me' : 'them'}`}>
+      <span className="call-ico"><Icon name="video" size={20} /></span>
+      <div className="grow">
+        <b>{who} har startet et videokald</b>
+        <time>{relative(at)}</time>
+      </div>
+      {link ? (
+        <a className="btn sm" href={link} target="_blank" rel="noreferrer">
+          Deltag i videokald
+        </a>
+      ) : (
+        <VideoCallButton clientId={clientId} me={me} className="btn sm" label="Deltag i videokald" />
+      )}
+    </div>
+  )
+}
+
 /** Gør links i beskeder klikbare */
 function Linkify({ text }: { text: string }) {
   const parts = text.split(/(https?:\/\/\S+)/g)
@@ -109,12 +131,19 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
   const msgs = db.messages.filter((m) => m.clientId === clientId).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const [text, setText] = useState('')
   const end = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const ta = useRef<HTMLTextAreaElement>(null)
+  const first = useRef(true)
   useEffect(() => {
     markRead(clientId, me)
   }, [clientId, me, msgs.length])
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'nearest' })
+    // Ruller kun ned, hvis man allerede er nederst, eller selv har skrevet. Ellers bliver man, hvor man læser.
+    const el = box.current
+    const last = msgs[msgs.length - 1]
+    const nearBottom = !el || el.scrollHeight - el.scrollTop - el.clientHeight < 120
+    if (first.current || nearBottom || last?.from === me) end.current?.scrollIntoView({ block: 'nearest' })
+    first.current = false
   }, [msgs.length, clientId])
   const send = () => {
     if (!text.trim()) return
@@ -128,14 +157,18 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
         <div className="grow" style={{ minWidth: 0 }}>{title}</div>
         <VideoCallButton clientId={clientId} me={me} />
       </div>
-      <div className="msgs">
-        {msgs.length === 0 && <Empty>Ingen beskeder endnu.</Empty>}
-        {msgs.map((m) => (
-          <div key={m.id} className={`bubble ${m.from === me ? 'me' : 'them'}`}>
-            <Linkify text={m.text} />
-            <time>{relative(m.createdAt)}</time>
-          </div>
-        ))}
+      <div className="msgs" ref={box}>
+        {msgs.length === 0 && <Empty>Ingen beskeder endnu. Skriv et spørgsmål, så svarer {me === 'client' ? site.trainerName : 'kunden'} her.</Empty>}
+        {msgs.map((m) =>
+          m.text.includes('har startet et videokald') ? (
+            <CallCard key={m.id} text={m.text} at={m.createdAt} mine={m.from === me} clientId={clientId} me={me} />
+          ) : (
+            <div key={m.id} className={`bubble ${m.from === me ? 'me' : 'them'}`}>
+              <Linkify text={m.text} />
+              <time>{relative(m.createdAt)}</time>
+            </div>
+          ),
+        )}
         <div ref={end} />
       </div>
       <form
@@ -195,7 +228,7 @@ export function ProgramView({ program, db, action }: { program: Program; db: Db;
             <div>
               <h3>{day.name}</h3>
               <p className="small muted">
-                {day.items.length} øvelser · ca. {duration(estimatedMinutes(day))}
+                {day.items.length} øvelser, ca. {duration(estimatedMinutes(day))}
               </p>
             </div>
             {action?.(day.id)}
@@ -319,7 +352,7 @@ export function NutritionView({ plan }: { plan: NutritionPlan }) {
         <div className="panel tight">
           <div className="panel-head">
             <h3>Kostplan</h3>
-            {hasItems(plan) && <span className="small muted">ca. {fmt(dayTotals(plan).kcal)} kcal · {fmt(dayTotals(plan).protein)} g protein</span>}
+            {hasItems(plan) && <span className="small muted">ca. {fmt(dayTotals(plan).kcal)} kcal, {fmt(dayTotals(plan).protein)} g protein</span>}
           </div>
           <ul className="list">
             {plan.meals.map((m) => {
@@ -332,7 +365,7 @@ export function NutritionView({ plan }: { plan: NutritionPlan }) {
                       {m.time && <span className="mono muted" style={{ marginRight: 8 }}>{m.time}</span>}
                       {m.name}
                     </b>
-                    {items.length > 0 && <span className="small muted">{fmt(t.kcal)} kcal · {fmt(t.protein)} g protein</span>}
+                    {items.length > 0 && <span className="small muted">{fmt(t.kcal)} kcal, {fmt(t.protein)} g protein</span>}
                   </div>
                   {items.length > 0 && (
                     <ul className="food-list">
@@ -366,7 +399,7 @@ export function GoalLine({ goal, right, progress }: { goal: Goal; right?: React.
         {(goal.target || goal.deadline) && (
           <p className="small muted">
             {goal.target && <span className="mono">{goal.target}</span>}
-            {goal.target && goal.deadline && ' · '}
+            {goal.target && goal.deadline && ', '}
             {goal.deadline && `senest ${dateLong(goal.deadline)}`}
           </p>
         )}

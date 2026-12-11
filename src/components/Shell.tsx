@@ -13,6 +13,8 @@ export interface NavItem {
   count?: number
   /** Vises i bundmenuen på telefon. Resten ligger under "Mere". */
   primary?: boolean
+  /** Overskrift i sidemenuen, fx "Træning". Punkter med samme gruppe står samlet. */
+  group?: string
 }
 
 export function Shell({ me, items, base, children }: { me: Profile; items: NavItem[]; base: string; children: React.ReactNode }) {
@@ -33,18 +35,21 @@ export function Shell({ me, items, base, children }: { me: Profile; items: NavIt
   const restCount = rest.reduce((n, i) => n + (i.count ?? 0), 0)
 
   return (
-    <div className="shell">
+    <div className={`shell role-${me.role}`}>
       <aside className="side">
         <button className="brand" onClick={() => go('')}>
           <Logo />
         </button>
         <nav aria-label="Menu">
-          {items.map((it) => (
-            <button key={it.path} className="navitem" aria-current={current === it.path ? 'page' : undefined} onClick={() => go(it.path)}>
-              <Icon name={it.icon} />
-              {it.label}
-              {!!it.count && <span className="badge">{it.count}</span>}
-            </button>
+          {items.map((it, i) => (
+            <React.Fragment key={it.path}>
+              {it.group && it.group !== items[i - 1]?.group && <span className="nav-group">{it.group}</span>}
+              <button className="navitem" aria-current={current === it.path ? 'page' : undefined} onClick={() => go(it.path)}>
+                <Icon name={it.icon} />
+                {it.label}
+                {!!it.count && <span className="badge">{it.count}</span>}
+              </button>
+            </React.Fragment>
           ))}
         </nav>
         <div className="side-foot">

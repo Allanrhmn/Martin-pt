@@ -91,6 +91,7 @@ const recent = new Map<string, number>()
 let timer: number | undefined
 
 function enqueue(p: Pending) {
+  if (preview) return
   const k = `${p.table}:${p.id}`
   queue.set(k, p)
   recent.set(k, Date.now())
@@ -278,12 +279,26 @@ function listen() {
 
 // ---------- Login ----------
 
+// ---------- Forhåndsvisning (kun under udvikling) ----------
+
+let preview = false
+/** Viser appen med eksempeldata uden login. Intet sendes til Supabase. */
+export function startPreview(data: Partial<Db>, id: string) {
+  preview = true
+  db = { ...emptyDb(), ...data }
+  userId = id
+  status = 'ready'
+  emit()
+}
+
 async function onUser(id: string | null) {
+  if (preview) return
   if (id === userId && status === 'ready') return
   status = 'loading'
   emit()
   userId = id
   await loadPublic()
+  if (preview) return
   if (id) {
     await loadAll()
     listen()

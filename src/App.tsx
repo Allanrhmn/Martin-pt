@@ -9,6 +9,12 @@ const AdminApp = lazy(() => import('./pages/admin/Admin').then((m) => ({ default
 const ClientApp = lazy(() => import('./pages/client/Client').then((m) => ({ default: m.ClientApp })))
 import { supabaseReady } from './lib/supabase'
 
+// Under udvikling: /?preview=kunde eller /?preview=traener viser appen med eksempeldata
+if (import.meta.env.DEV) {
+  const who = new URLSearchParams(location.search).get('preview')
+  if (who) void import('./dev/preview').then((m) => m.runPreview(who))
+}
+
 /** Viser fejl fra gem-køen som en besked nederst */
 function ErrorToasts() {
   const toast = useToast()

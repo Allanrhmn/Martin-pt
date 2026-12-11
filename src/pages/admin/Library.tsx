@@ -125,7 +125,7 @@ export function ExerciseLibrary() {
                     <span className="grow" style={{ minWidth: 0 }}>
                       <b style={{ display: 'block' }}>{e.name}</b>
                       <span className="small muted" style={{ display: 'block' }}>
-                        {e.muscle ?? e.group} · {e.equipment}
+                        {e.muscle ?? e.group}, {e.equipment}
                       </span>
                       <span className="row" style={{ gap: 4, marginTop: 6 }}>
                         {(e.videoUrl || e.videoFile) && <span className="pill accent"><Icon name="video" size={12} />Video</span>}
@@ -277,7 +277,7 @@ export function TemplateList() {
                   <span className="grow">
                     <b>{t.name}</b>
                     <span className="small muted" style={{ display: 'block' }}>
-                      {t.days.length} dage · {t.weeks} uger · {t.days.map((d) => `${d.name.split('·')[0]!.trim()} ca. ${duration(estimatedMinutes(d))}`).join(', ')}
+                      {t.days.length} dage, {t.weeks} uger, {t.days.map((d) => `${d.name.split('·')[0]!.trim()} ca. ${duration(estimatedMinutes(d))}`).join(', ')}
                     </span>
                   </span>
                   <span className="pill">{usage(t.id)} kunder</span>
@@ -352,7 +352,7 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
         back={{ label: client ? client.name : 'Alle skabeloner', onClick: onDone }}
         sub={
           <>
-            {p.draft && <span className="pill warn" style={{ marginRight: 8 }}>Kladde · {first} kan ikke se det</span>}
+            {p.draft && <span className="pill warn" style={{ marginRight: 8 }}>Kladde, {first} kan ikke se det</span>}
             Oprettet {dateLong(original.createdAt)}
           </>
         }
@@ -619,7 +619,7 @@ export function ExerciseBrowser(props: {
             <button key={g} className="group-tile" style={bg(groupPhoto(g))} onClick={() => setGroup(g)}>
               <b>{g}</b>
               <span className="small">
-                {count(g)} øvelser{usedIn(g) ? ` · ${usedIn(g)} valgt` : ''}
+                {count(g)} øvelser{usedIn(g) ? `, ${usedIn(g)} valgt` : ''}
               </span>
             </button>
           ))}
@@ -669,7 +669,7 @@ export function ExerciseBrowser(props: {
                   <ExerciseArt ex={e} size={52} />
                   <span className="grow" style={{ minWidth: 0 }}>
                     <b className="small" style={{ display: 'block' }}>{e.name}</b>
-                    <span className="small muted">{e.muscle ?? e.group} · {e.equipment}</span>
+                    <span className="small muted">{e.muscle ?? e.group}, {e.equipment}</span>
                   </span>
                   {n > 0 && <span className="pill accent"><Icon name="check" size={12} />I {props.dayName.split('·')[0]!.trim()}</span>}
                   <button className="icon-btn accent sm" onClick={() => props.onPick(e)} aria-label={`Tilføj ${e.name}`}>

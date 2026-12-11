@@ -51,11 +51,11 @@ export function PublicSite() {
   const overHero = page === "" && top && !menu;
   useEffect(() => {
     const titles: Record<string, string> = {
-      "": `${site.businessName} · Online personlig træning`,
-      om: `Om ${site.trainerName} · ${site.businessName}`,
-      tilbud: `Hvad tilbyder jeg · ${site.businessName}`,
-      tilmeld: `Tilmeld og book · ${site.businessName}`,
-      login: `Log ind · ${site.businessName}`,
+      "": `${site.businessName} – Online personlig træning`,
+      om: `Om ${site.trainerName} – ${site.businessName}`,
+      tilbud: `Hvad tilbyder jeg – ${site.businessName}`,
+      tilmeld: `Tilmeld og book – ${site.businessName}`,
+      login: `Log ind – ${site.businessName}`,
     };
     document.title = titles[page] ?? site.businessName;
   }, [page]);
@@ -115,7 +115,6 @@ export function PublicSite() {
                 onClick={() => go(p)}
               >
                 {label}
-                <Icon name="arrow-right" size={18} />
               </button>
             ))}
           </nav>
@@ -148,7 +147,7 @@ export function PublicSite() {
               <Logo />
             </button>
             <span>
-              {site.trainerName} · Online personlig træner
+              {site.trainerName}, Online personlig træner
             </span>
             {site.cvr && <span>CVR {site.cvr}</span>}
             {site.address && <span>{site.address}</span>}
@@ -245,7 +244,6 @@ function Home() {
           <div className="row">
             <button className="btn lg" onClick={() => nav("tilmeld")}>
               Kom i gang
-              <Icon name="arrow-right" size={20} />
             </button>
             <button className="btn ghost lg" onClick={() => nav("tilbud")}>
               Se hvad jeg tilbyder
@@ -273,7 +271,7 @@ function Home() {
           <div className="sec-head reveal">
             <h2>Det kan jeg hjælpe dig med</h2>
             <button className="textlink" onClick={() => nav("tilbud")}>
-              Se det hele <Icon name="arrow-right" size={16} />
+              Se det hele
             </button>
           </div>
           <div className="offer-grid">
@@ -283,7 +281,7 @@ function Home() {
                   <img src={img(o.photo)} alt="" loading="lazy" decoding="async" />
                 </span>
                 <h3>
-                  {o.title} <Icon name="arrow-right" size={18} />
+                  {o.title}
                 </h3>
                 <p>{o.short}</p>
               </button>
@@ -307,7 +305,7 @@ function Home() {
             <blockquote>“{t.quote || site.quotes[0]}”</blockquote>
             <Certificates />
             <button className="textlink" onClick={() => nav("om")}>
-              Mere om mig <Icon name="arrow-right" size={16} />
+              Mere om mig
             </button>
           </div>
         </div>
@@ -338,7 +336,6 @@ function Home() {
             <div className="end-cta-row">
               <button className="btn lg" onClick={() => nav("tilmeld")}>
                 Tilmeld og book
-                <Icon name="arrow-right" size={20} />
               </button>
               <TrustBox />
             </div>
@@ -395,7 +392,6 @@ function Offers() {
           <p>Udfyld et kort skema, og vælg en tid, der passer dig.</p>
           <button className="btn lg" onClick={() => nav("tilmeld")}>
             Tilmeld og book
-            <Icon name="arrow-right" size={20} />
           </button>
         </div>
       </div>
@@ -442,7 +438,6 @@ function Prices() {
             )}
             <span className="btn" style={{ marginTop: "auto" }}>
               Vælg og tilmeld
-              <Icon name="arrow-right" size={18} />
             </span>
           </button>
         ))}
@@ -468,7 +463,7 @@ function Certificates() {
           <span>
             <b>{c.title}</b>
             <span className="small muted">
-              {c.issuer} · {c.year}
+              {c.issuer}, {c.year}
             </span>
           </span>
         </li>
@@ -498,7 +493,7 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
             </h1>
             <p className="about-meta">
               Online {t.title.toLowerCase()}
-              {t.yearsExperience != null && ` · ${t.yearsExperience} år som træner`}
+              {t.yearsExperience != null && `, ${t.yearsExperience} år som træner`}
             </p>
             <blockquote className="about-quote">“{t.quote || site.quotes[0]}”</blockquote>
             <Certificates />
@@ -553,7 +548,6 @@ export function AboutContent({ onSignup }: { onSignup?: () => void }) {
             {onSignup && (
               <button className="btn lg block" onClick={onSignup}>
                 Book et opstartsmøde
-                <Icon name="arrow-right" size={20} />
               </button>
             )}
           </aside>
@@ -645,7 +639,6 @@ function Login() {
             onClick={() => nav("tilmeld")}
           >
             Ny kunde? Tilmeld dig
-            <Icon name="arrow-right" size={16} />
           </button>
         </form>
         {noTrainer && <CreateTrainer onDone={() => setNoTrainer(false)} />}
@@ -894,7 +887,7 @@ function Signup() {
                 <option value="">Ved ikke endnu</option>
                 {pkgs.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} · {kr(p.price!)}/md.
+                    {p.name}, {kr(p.price!)}/md.
                   </option>
                 ))}
               </select>
@@ -1253,7 +1246,6 @@ function Signup() {
                 : f.booking
                   ? "Opret profil og book"
                   : "Opret profil uden at booke"}
-            <Icon name="arrow-right" size={20} />
           </button>
         </form>
       </section>

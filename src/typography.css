@@ -1,0 +1,78 @@
+/* =====================================================================
+   Typografi (2026-12-09, Allans regler)
+   Kun to familier, begge hostet af os selv via @fontsource-variable:
+   - Overskrifter: Funnel Display, vægt 600, letter-spacing -0.02em
+   - Brødtekst: Host Grotesk, 17px, linjehøjde 1.5, højst 75 tegn pr. linje
+   Ingen monospace, tal med tabular-nums. Ingen versal-etiketter.
+   ===================================================================== */
+:root, :root[data-theme] {
+  --display: 'Funnel Display Variable', 'Host Grotesk Variable', sans-serif;
+  --body: 'Host Grotesk Variable', sans-serif;
+}
+
+body {
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+input, textarea, select, button { font-family: inherit; font-variant-numeric: tabular-nums; }
+
+/* Overskrifter */
+:is(h1, h2, h3, h4, .brand) {
+  font-family: var(--display) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  font-style: normal !important;
+}
+:is(h1, h2, h3, h4) :is(em, i) { font-family: inherit !important; font-style: normal !important; }
+
+/* Store tal bruger overskriftsskriften, men med faste cifre */
+.big-num, .stat b, .stat-tile b, .mini-stat b, .ring .ring-txt b, .rest .rest-time,
+.role-client .dash-tile .dt-value, .rx-table td.n, .sheet-row .rx, .rec-val b, .ring-legend b {
+  font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+}
+
+/* Læsbar linjelængde */
+p, .lead, .muted.pre, .feedback, .bubble { max-width: 75ch; }
+
+/* Ingen monospace */
+.legal-table span:first-child, code, kbd, samp, pre { font-family: var(--body); font-variant-numeric: tabular-nums; }
+
+/* Ingen versal-etiketter: almindelige bogstaver og normal spatiering */
+.about-head h1,
+.about-strip h2,
+.brand,
+.day-tile h3,
+.ex-info-lbl,
+.group-tile b,
+.hero h1,
+.hero-card h2,
+.label,
+.legal h1,
+.legal h2,
+.nav-group,
+.now-tag,
+.offer-teaser .ot-text b,
+.photo-card h2,
+.pub-drawer button,
+.quotes blockquote,
+.role-client .dash-h h2,
+.role-client .dash-tile .dt-label,
+.role-client .panel h3,
+.role-client .panel-head h3,
+.role-client .step-h,
+.rx-table th,
+.rx-table.cards td[data-label]::before,
+.section h2,
+.set-grid.head,
+.small-head,
+.tl-date span,
+.week-strip .ws-day {
+  text-transform: none !important;
+  letter-spacing: normal;
+}
+
+/* Ingen pil efter tekstlinks */
+.role-client .dash-quick button::after { content: none !important; }
