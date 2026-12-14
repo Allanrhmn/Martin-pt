@@ -91,7 +91,7 @@ const recent = new Map<string, number>()
 let timer: number | undefined
 
 function enqueue(p: Pending) {
-  if (preview) return
+  if (preview) return savePreview()
   const k = `${p.table}:${p.id}`
   queue.set(k, p)
   recent.set(k, Date.now())
@@ -282,10 +282,26 @@ function listen() {
 // ---------- Forhåndsvisning (kun under udvikling) ----------
 
 let preview = false
+const PREVIEW_KEY = 'energizeme-preview'
+/** Forhåndsvisningen gemmer ændringer i browseren, så de overlever en genindlæsning */
+function savePreview() {
+  window.clearTimeout(timer)
+  timer = window.setTimeout(() => {
+    try {
+      localStorage.setItem(PREVIEW_KEY, JSON.stringify(db))
+    } catch {}
+  }, 200)
+}
 /** Viser appen med eksempeldata uden login. Intet sendes til Supabase. */
 export function startPreview(data: Partial<Db>, id: string) {
   preview = true
-  db = { ...emptyDb(), ...data }
+  let saved: Partial<Db> = {}
+  // /?preview=traener&nulstil starter forfra med eksempeldata
+  if (new URLSearchParams(location.search).has('nulstil')) localStorage.removeItem(PREVIEW_KEY)
+  try {
+    saved = JSON.parse(localStorage.getItem(PREVIEW_KEY) ?? '{}')
+  } catch {}
+  db = { ...emptyDb(), ...data, ...saved }
   userId = id
   status = 'ready'
   emit()
