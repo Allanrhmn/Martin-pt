@@ -3,7 +3,7 @@
 // og de rækker, der er ændret, sendes til Supabase lidt efter.
 // Ændringer fra andre (fx en ny besked) kommer ind via Realtime.
 import { useSyncExternalStore } from 'react'
-import type { Db, Profile, Subscription } from './types'
+import type { Booking, Db, Message, Profile, Subscription } from './types'
 import { DEFAULT_AVAILABILITY, DEFAULT_PRICING, DEFAULT_SETTINGS, DEFAULT_TRAINER, libraryExercises } from './defaults'
 import { supabase } from '../lib/supabase'
 
@@ -234,11 +234,38 @@ async function loadAll() {
 
 let channel: ReturnType<typeof supabase.channel> | null = null
 
+// ---------- Notifikationer ----------
+
+/** Noget nyt fra den anden part, som vises som banner øverst (se components/Banners.tsx) */
+export type AppNotice = { kind: 'message'; message: Message } | { kind: 'booking' | 'cancel'; booking: Booking }
+
+/** Er ændringen noget nyt fra den anden part? Kaldes før spejlet opdateres. */
+function noticeFor(table: string, ev: string, row: any): AppNotice | null {
+  if (ev === 'DELETE' || !row?.data || row.data.deleted) return null
+  const me = db.profiles.find((p) => p.id === userId)
+  if (!me) return null
+  if (table === 'messages') {
+    const m = row.data as Message
+    // Kun nye beskeder fra den anden; reaktioner og "læst" er opdateringer af eksisterende
+    if (m.from === me.role || db.messages.some((x) => x.id === m.id)) return null
+    return { kind: 'message', message: m }
+  }
+  if (table === 'bookings') {
+    const b = row.data as Booking
+    const before = db.bookings.find((x) => x.id === b.id)
+    if (!before && b.status === 'booket') return { kind: 'booking', booking: b }
+    if (before && before.status !== 'aflyst' && b.status === 'aflyst') return { kind: 'cancel', booking: b }
+  }
+  return null
+}
+
 function applyChange(table: string, ev: string, row: any, oldRow: any) {
   const id = (row?.id ?? row?.client_id ?? oldRow?.id ?? oldRow?.client_id) as string
   if (!id) return
   const last = recent.get(`${table}:${id}`) ?? 0
   if (Date.now() - last < 4000 || queue.has(`${table}:${id}`)) return
+  const notice = noticeFor(table, ev, row)
+  if (notice) queueMicrotask(() => window.dispatchEvent(new CustomEvent<AppNotice>('app-notice', { detail: notice })))
   const next: Db = { ...db }
   if (table === 'subscriptions') {
     const cid = (row?.client_id ?? oldRow?.client_id) as string
@@ -292,6 +319,11 @@ function savePreview() {
     } catch {}
   }, 200)
 }
+/** Forhåndsvisning: lader som om en række kom ind via Realtime, fx en ny besked */
+export function previewIncoming(table: 'messages' | 'bookings', data: Message | Booking) {
+  if (preview) applyChange(table, 'INSERT', { id: data.id, client_id: data.clientId, data }, null)
+}
+
 /** Viser appen med eksempeldata uden login. Intet sendes til Supabase. */
 export function startPreview(data: Partial<Db>, id: string) {
   preview = true

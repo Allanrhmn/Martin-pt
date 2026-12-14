@@ -10,6 +10,7 @@ import './styles.css'
 import '@fontsource-variable/funnel-display'
 import '@fontsource-variable/host-grotesk'
 import './buttons-glass.css'
+import './banners.css'
 import './typography.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

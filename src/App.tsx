@@ -4,6 +4,7 @@ import { endPasswordRecovery, usePasswordRecovery, useSession, useStatus } from 
 import { setNewPassword } from './data/api'
 import { Field, Modal, ToastProvider, useToast, Logo, Spinner } from './components/ui'
 import { PublicSite } from './pages/public/Public'
+import { Banners } from './components/Banners'
 // Trænerens og kundens app hentes først, når man er logget ind, så forsiden loader hurtigt
 const AdminApp = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.AdminApp })))
 const ClientApp = lazy(() => import('./pages/client/Client').then((m) => ({ default: m.ClientApp })))
@@ -98,6 +99,7 @@ export function App() {
       <ToastProvider>
         <ErrorToasts />
         <Routes />
+        <Banners />
       </ToastProvider>
     </RouterProvider>
   )

@@ -1,6 +1,6 @@
 // Eksempeldata til at se appen uden login under udvikling: åbn /?preview=kunde eller /?preview=traener.
 // Kommer ikke med på den rigtige side (bruges kun, når import.meta.env.DEV er sand).
-import { startPreview } from '../data/store'
+import { previewIncoming, startPreview } from '../data/store'
 import type { Db } from '../data/types'
 
 const now = new Date()
@@ -64,4 +64,13 @@ const data: Partial<Db> = {
 
 export function runPreview(who: string) {
   startPreview(data, who === 'traener' ? T : C)
+  // &banner viser notifikationsbannere: en besked og en booking, som om de kom fra den anden
+  if (!new URLSearchParams(location.search).has('banner')) return
+  const trainer = who === 'traener'
+  const at = () => new Date().toISOString()
+  const msg = (id: string, text: string) => ({
+    id: `${id}-${Date.now()}`, clientId: C, from: trainer ? 'client' : 'trainer', text, createdAt: at(), readByTrainer: false, readByClient: false,
+  }) as any
+  setTimeout(() => previewIncoming('messages', msg('demo1', trainer ? 'Hej Martin! Kan vi rykke torsdagens træning til kl. 18? Jeg har et møde, der trækker ud.' : 'Flot pas i går! Næste gang prøver vi 42,5 kg i squat.')), 1200)
+  setTimeout(() => previewIncoming('bookings', { id: `demo-b-${Date.now()}`, clientId: C, start: day(3, 17), minutes: 30, kind: 'Videokald', status: 'booket', note: '', createdAt: at() } as any), 3200)
 }
