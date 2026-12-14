@@ -25,6 +25,8 @@ export const site = {
   ],
   /** true = videokald åbner inde i appen (Daily). Kræver DAILY_API_KEY i Supabase og funktionen video-call. */
   inAppVideo: false,
+  /** Offentlig nøgle til push-beskeder (Web Push). Den private ligger kun i Supabase (VAPID_PRIVATE_KEY). */
+  vapidPublicKey: 'BGW4logAQIuvBqDtW4CXQqS9S6E4OcwVh_loFKY6XfIhVrUpwmeF8-yizuCGywoIZsY3l-hxqEzJlZoeqfWWjjM',
   /** Uddannelsesbeviser, der vises som mærker på forsiden og på “Om mig”. Kun titel, udsteder og år. */
   certificates: [{ title: 'UEFA C1 Diploma', issuer: 'Dansk Boldspil-Union (DBU)', year: 2025 }] as { title: string; issuer: string; year: number }[],
   /** Tal under knapperne i toppen af forsiden. Tæller op, når siden åbnes. years = trænerens antal år fra "Min profil". */

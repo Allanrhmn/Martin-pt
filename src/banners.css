@@ -61,3 +61,14 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .banner { background: var(--bg); }
 }
+
+/* Kortet, hvor man slår push-beskeder til */
+.push-card { display: flex; gap: 14px; align-items: center; }
+.push-card > svg { flex: none; color: var(--accent); }
+.push-card h3 { margin-bottom: 2px; }
+.push-card.panel { margin-bottom: 16px; }
+.push-card.compact {
+  margin-bottom: 12px; padding: 10px 12px 10px 16px; border-radius: 18px;
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+}
+@media (max-width: 560px) { .push-card:not(.compact) { flex-wrap: wrap; } }

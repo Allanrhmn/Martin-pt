@@ -309,6 +309,7 @@ function listen() {
 // ---------- Forhåndsvisning (kun under udvikling) ----------
 
 let preview = false
+export const isPreview = () => preview
 const PREVIEW_KEY = 'energizeme-preview'
 /** Forhåndsvisningen gemmer ændringer i browseren, så de overlever en genindlæsning */
 function savePreview() {
@@ -350,6 +351,7 @@ async function onUser(id: string | null) {
   if (id) {
     await loadAll()
     listen()
+    void import('../lib/push').then((m) => m.resyncPush())
   } else {
     channel?.unsubscribe()
     channel = null

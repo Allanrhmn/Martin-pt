@@ -6,6 +6,7 @@ import type { BookingKind, Db, Profile } from '../../data/types'
 import { site } from '../../config'
 import { PageHead, Shell } from '../../components/Shell'
 import { Avatar, ConfirmButton, CopyText, Empty, LoadButton, useToast } from '../../components/ui'
+import { PushCard } from '../../components/PushCard'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, goalOrder, isShortGoal, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, relative, startOfDay, time, duration } from '../../lib/util'
@@ -46,6 +47,7 @@ export function ClientApp({ me }: { me: Profile }) {
       {section === 'betaling' && <Payment me={me} />}
       {section === 'beskeder' && (
         <>
+          <PushCard compact />
           <section className="panel tight chat-page">
             <ChatThread
               clientId={me.id}
@@ -738,6 +740,9 @@ function Contact({ me }: { me: Profile }) {
           </>
         )}
       </section>
+      <div style={{ marginTop: 16 }}>
+        <PushCard />
+      </div>
       <section className="panel stack" style={{ marginTop: 16 }}>
         <h3>Dine data</h3>
         <p className="small muted">Sletning kan ikke fortrydes.</p>

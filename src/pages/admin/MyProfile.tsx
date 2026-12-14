@@ -6,6 +6,7 @@ import type { TrainerProfile } from '../../data/types'
 import { site } from '../../config'
 import { PageHead } from '../../components/Shell'
 import { Avatar, Field, useToast } from '../../components/ui'
+import { PushCard } from '../../components/PushCard'
 import { Icon } from '../../components/icons'
 
 /** Skalerer et billede ned til maks 640 px og returnerer det som data-URL */
@@ -53,6 +54,7 @@ export function MyProfile() {
           </button>
         }
       />
+      <PushCard />
       <form
         className="stack-lg"
         onSubmit={(e) => {

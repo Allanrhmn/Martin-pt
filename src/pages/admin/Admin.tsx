@@ -5,6 +5,7 @@ import { clientPay, readinessScore, activeProgram, attentionList, cancelBooking,
 import type { AvailabilityWindow, Profile, Settings } from '../../data/types'
 import { PageHead, Shell } from '../../components/Shell'
 import { Avatar, ConfirmButton, Empty, Field, NumInput, ReadinessChip, useToast } from '../../components/ui'
+import { PushCard } from '../../components/PushCard'
 import { Icon } from '../../components/icons'
 import { ChatThread, VideoCallButton } from '../../components/shared'
 import { dayLong, daysAgo, relative, startOfDay, time, uid } from '../../lib/util'
@@ -369,6 +370,7 @@ function Messages() {
   return (
     <>
       <PageHead title="Beskeder" />
+      <PushCard compact />
       <section className={`panel tight chat ${showChat ? 'show-chat' : ''}`}>
         <div className="chat-threads">
           {sorted.map((c) => {

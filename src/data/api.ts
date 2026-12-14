@@ -23,6 +23,7 @@ import type {
 import { addDays, atTime, isoWeekday, minutesOf, nowIso, startOfDay, uid } from '../lib/util'
 import { parseLoad, repsRange, isTimed, lastSetsForExercise, suggestion } from '../lib/training'
 import { site } from '../config'
+import { forgetDevice, notifyPush } from '../lib/push'
 
 // ---------- Login ----------
 
@@ -45,6 +46,7 @@ export async function login(email: string, password: string): Promise<Result> {
 
 export async function logout() {
   await flush()
+  await forgetDevice().catch(() => {})
   await supabase.auth.signOut()
 }
 
@@ -362,8 +364,10 @@ export function freeSlots(db: Db, from: Date, days: number): Date[] {
 
 export function book(clientId: string, start: Date, kind: BookingKind, note = '') {
   window.setTimeout(() => void flush().then(refreshBusy), 0)
+  const id = uid('b')
+  notifyPush('bookings', id)
   update((d) => {
-    d.bookings.push({ id: uid('b'), clientId, start: start.toISOString(), minutes: d.settings.slotMinutes, kind, status: 'booket', note: note.trim(), createdAt: nowIso() })
+    d.bookings.push({ id, clientId, start: start.toISOString(), minutes: d.settings.slotMinutes, kind, status: 'booket', note: note.trim(), createdAt: nowIso() })
   })
 }
 
@@ -372,6 +376,7 @@ export function cancelBooking(id: string) {
     const b = d.bookings.find((x) => x.id === id)
     if (b) b.status = 'aflyst'
   })
+  notifyPush('bookings', id)
 }
 
 export function upcoming(db: Db, clientId?: string): Booking[] {
@@ -384,9 +389,11 @@ export function upcoming(db: Db, clientId?: string): Booking[] {
 // ---------- Beskeder ----------
 
 export function sendMessage(clientId: string, from: Role, text: string, extra: { replyTo?: string | null; image?: string | null } = {}) {
+  const id = uid('msg')
+  notifyPush('messages', id)
   update((d) => {
     d.messages.push({
-      id: uid('msg'),
+      id,
       clientId,
       from,
       text: text.trim(),
