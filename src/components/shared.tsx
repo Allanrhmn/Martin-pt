@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { useDb } from '../data/store'
 import { addDays, dateLong, dayLong, relative, startOfDay, time, duration } from '../lib/util'
 import { estimatedMinutes } from '../lib/training'
-import { Empty, MG, Modal, fmtRest } from './ui'
+import { Empty, LoadButton, MG, Modal, Spinner, fmtRest } from './ui'
 import { Icon } from './icons'
 import { dayTotals, fmt, hasItems, mealTotals, unitOf } from '../lib/nutrition'
 import { ExerciseArt, ExerciseInfo, youTubeId } from './exercise'
@@ -49,10 +49,10 @@ export function VideoCallButton({ clientId, me, className = 'btn ghost sm', labe
   }
   return (
     <>
-      <button type="button" className={className} onClick={start} disabled={busy} title={err || undefined}>
+      <LoadButton type="button" className={className} onClick={start} loading={busy} loadingText="Forbinder" title={err || undefined}>
         <Icon name="video" size={18} />
-        {busy ? 'Forbinder ...' : label}
-      </button>
+        {label}
+      </LoadButton>
       {err && <span className="small" role="alert" style={{ color: 'var(--warn)' }}>{err}</span>}
       {room && <VideoCallWindow url={room} onClose={() => setRoom(null)} />}
     </>
@@ -150,6 +150,7 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
   const [open, setOpen] = useState<string | null>(null)
   const [imgErr, setImgErr] = useState('')
   const [zoom, setZoom] = useState<string | null>(null)
+  const [shrinking, setShrinking] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const byId = new Map(msgs.map((m) => [m.id, m]))
   const otherName = me === 'client' ? site.trainerName : (db.profiles.find((p) => p.id === clientId)?.name.split(' ')[0] ?? 'Kunden')
@@ -167,11 +168,13 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
     setImgErr('')
     if (!f) return
     if (!f.type.startsWith('image/')) return setImgErr('Vælg et billede.')
+    setShrinking(true)
     try {
       setImage(await shrinkImage(f))
     } catch {
       setImgErr('Billedet kunne ikke læses. Prøv et andet.')
     }
+    setShrinking(false)
   }
   const jump = (id: string) => {
     const el = document.getElementById(`msg-${id}`)
@@ -254,8 +257,8 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
         }}
       >
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => (void pick(e.target.files?.[0]), (e.target.value = ''))} />
-        <button type="button" className="icon-btn attach" aria-label="Vedhæft billede" onClick={() => file.current?.click()}>
-          <Icon name="image" />
+        <button type="button" className="icon-btn attach" aria-label="Vedhæft billede" aria-busy={shrinking || undefined} disabled={shrinking} onClick={() => file.current?.click()}>
+          {shrinking ? <Spinner /> : <Icon name="image" />}
         </button>
         <textarea
           ref={ta}

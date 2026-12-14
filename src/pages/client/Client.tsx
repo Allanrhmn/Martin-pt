@@ -5,7 +5,7 @@ import { activeProgram, freeSlots, billing, isPaid, kr, per, refreshSubscription
 import type { BookingKind, Db, Profile } from '../../data/types'
 import { site } from '../../config'
 import { PageHead, Shell } from '../../components/Shell'
-import { Avatar, ConfirmButton, CopyText, Empty, useToast } from '../../components/ui'
+import { Avatar, ConfirmButton, CopyText, Empty, LoadButton, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, goalOrder, isShortGoal, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, relative, startOfDay, time, duration } from '../../lib/util'
@@ -447,9 +447,9 @@ function Payment({ me }: { me: Profile }) {
             </p>
             {sub.hasCustomer && (recurring || sub.mode === 'payment') && (
               <div>
-                <button className="btn ghost" disabled={!!busy} onClick={() => go('portal', { action: 'portal' })}>
-                  {busy === 'portal' ? 'Åbner …' : recurring ? 'Skift kort eller opsig' : 'Se kvitteringer'}
-                </button>
+                <LoadButton className="btn ghost" disabled={!!busy} loading={busy === 'portal'} onClick={() => go('portal', { action: 'portal' })}>
+                  {recurring ? 'Skift kort eller opsig' : 'Se kvitteringer'}
+                </LoadButton>
               </div>
             )}
           </section>
@@ -475,18 +475,18 @@ function Payment({ me }: { me: Profile }) {
                   )}
                   {p.billing === 'once' ? (
                     <div className="stack" style={{ gap: 8, marginTop: 'auto' }}>
-                      <button className="btn" disabled={!!busy} onClick={() => go(`once-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'once' })}>
-                        {busy === `once-${p.id}` ? 'Åbner …' : `Betal ${kr(p.price!)}`}
-                      </button>
+                      <LoadButton className="btn" disabled={!!busy} loading={busy === `once-${p.id}`} loadingText="Åbner betaling" onClick={() => go(`once-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'once' })}>
+                        {`Betal ${kr(p.price!)}`}
+                      </LoadButton>
                     </div>
                   ) : (
                   <div className="stack" style={{ gap: 8, marginTop: 'auto' }}>
-                    <button className="btn" disabled={!!busy} onClick={() => go(`sub-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'subscription' })}>
-                      {busy === `sub-${p.id}` ? 'Åbner …' : 'Betal hver måned'}
-                    </button>
-                    <button className="btn ghost" disabled={!!busy} onClick={() => go(`once-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'once' })}>
-                      {busy === `once-${p.id}` ? 'Åbner …' : paid ? 'Betal én måned mere' : 'Betal én måned'}
-                    </button>
+                    <LoadButton className="btn" disabled={!!busy} loading={busy === `sub-${p.id}`} loadingText="Åbner betaling" onClick={() => go(`sub-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'subscription' })}>
+                      Betal hver måned
+                    </LoadButton>
+                    <LoadButton className="btn ghost" disabled={!!busy} loading={busy === `once-${p.id}`} loadingText="Åbner betaling" onClick={() => go(`once-${p.id}`, { action: 'checkout', packageId: p.id, mode: 'once' })}>
+                      {paid ? 'Betal én måned mere' : 'Betal én måned'}
+                    </LoadButton>
                   </div>
                   )}
                 </article>

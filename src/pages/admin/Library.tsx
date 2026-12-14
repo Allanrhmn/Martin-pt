@@ -4,7 +4,7 @@ import { useDb } from '../../data/store'
 import { MAX_VIDEO_MB, removeExerciseVideo, uploadExerciseVideo, deleteExercise, deleteProgram, emptyProgram, exerciseInUse, exerciseMap, publishProgram, saveExercise, saveProgram } from '../../data/api'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type Program } from '../../data/types'
 import { PageHead } from '../../components/Shell'
-import { ConfirmButton, Empty, Field, DurationInput, MG, Modal, NumInput, RestInput, useToast } from '../../components/ui'
+import { ConfirmButton, Empty, Field, DurationInput, MG, Modal, NumInput, RestInput, Spinner, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
 import { ExerciseArt, ExerciseInfo } from '../../components/exercise'
 import { Credits } from '../../components/Credits'
@@ -744,8 +744,8 @@ function VideoUpload({ exerciseId, url, onChange }: { exerciseId: string; url?: 
               else setErr(r.error)
             }}
           />
-          <Icon name="video" size={20} />
-          <span>{busy ? 'Uploader … Luk ikke vinduet' : 'Upload video fra telefon eller computer'}</span>
+          {busy ? <Spinner className="up-spin" /> : <Icon name="video" size={20} />}
+          <span>{busy ? 'Uploader video. Luk ikke vinduet' : 'Upload video fra telefon eller computer'}</span>
         </label>
       )}
       {err && <p className="error">{err}</p>}

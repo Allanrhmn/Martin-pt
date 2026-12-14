@@ -26,12 +26,13 @@ import {
   deleteClient,
   clientPay,
   setClientBilling,
-  kr,  per,
+  kr,
+  per,
 } from '../../data/api'
 import type { BookingKind, FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
 import { FOODS, FOOD_CATEGORIES, type Food } from '../../data/foods'
 import { dayTotals, fillFromFood, fmt, hasItems, mealTotals, unitOf } from '../../lib/nutrition'
-import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, MG, Modal, NumInput, Sparkline, Tabs, useToast } from '../../components/ui'
+import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, LoadButton, MG, Modal, NumInput, Sparkline, Tabs, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, duration, relative, time, uid } from '../../lib/util'
@@ -67,7 +68,7 @@ export function DeleteClientButton({ clientId, name, className = 'btn quiet sm' 
           footer={
             <>
               <button className="btn ghost" onClick={close} disabled={busy}>Fortryd</button>
-              <button className="btn danger" onClick={run} disabled={busy}>{busy ? 'Sletter …' : 'Slet for altid'}</button>
+              <LoadButton className="btn danger" onClick={run} loading={busy} loadingText="Sletter">Slet for altid</LoadButton>
             </>
           }
         >

@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { RouterProvider } from './router'
 import { endPasswordRecovery, usePasswordRecovery, useSession, useStatus } from './data/store'
 import { setNewPassword } from './data/api'
-import { Field, Modal, ToastProvider, useToast, Logo } from './components/ui'
+import { Field, Modal, ToastProvider, useToast, Logo, Spinner } from './components/ui'
 import { PublicSite } from './pages/public/Public'
 // Trænerens og kundens app hentes først, når man er logget ind, så forsiden loader hurtigt
 const AdminApp = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.AdminApp })))
@@ -64,7 +64,10 @@ function NewPassword() {
 function Loading() {
   return (
     <div className="boot" role="status" aria-label="Indlæser">
-      <Logo />
+      <div className="boot-inner">
+        <Logo />
+        <Spinner kind="ellipsis" />
+      </div>
     </div>
   )
 }

@@ -12,14 +12,15 @@ import {
 import {
   createTrainer,
   hasTrainer,
-  kr,  per,
+  kr,
+  per,
   login,
   sendPasswordReset,
   signup,
 } from "../../data/api";
 import { useDb } from "../../data/store";
 import type { Experience } from "../../data/types";
-import { Logo, CopyText, Field, YesNo } from "../../components/ui";
+import { Logo, CopyText, Field, LoadButton, YesNo } from "../../components/ui";
 import { bg, img, photos } from "../../lib/images";
 import { Icon } from "../../components/icons";
 import { CountUp } from "../../components/Motion";
@@ -611,9 +612,9 @@ function Login() {
           </Field>
           {err && <p className="error">{err}</p>}
           {info && <p className="notice info">{info}</p>}
-          <button className="btn lg block" disabled={busy}>
-            {busy ? "Logger ind …" : "Log ind"}
-          </button>
+          <LoadButton className="btn lg block" loading={busy} loadingText="Logger ind">
+            Log ind
+          </LoadButton>
           <button
             type="button"
             className="btn quiet sm"
@@ -707,9 +708,9 @@ function CreateTrainer({ onDone }: { onDone: () => void }) {
       </Field>
       {err && <p className="error">{err}</p>}
       {msg && <p className="notice info">{msg}</p>}
-      <button className="btn" disabled={busy}>
+      <LoadButton className="btn" loading={busy}>
         Opret trænerkonto
-      </button>
+      </LoadButton>
     </form>
   );
 }
@@ -1238,15 +1239,13 @@ function Signup() {
               {err}
             </p>
           )}
-          <button className="btn lg block" disabled={sending}>
-            {sending
-              ? "Opretter profil …"
-              : step < STEPS.length - 1
-                ? "Næste"
-                : f.booking
-                  ? "Opret profil og book"
-                  : "Opret profil uden at booke"}
-          </button>
+          <LoadButton className="btn lg block" loading={sending} loadingText="Opretter profil">
+            {step < STEPS.length - 1
+              ? "Næste"
+              : f.booking
+                ? "Opret profil og book"
+                : "Opret profil uden at booke"}
+          </LoadButton>
         </form>
       </section>
     </div>

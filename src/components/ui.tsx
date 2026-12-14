@@ -223,6 +223,45 @@ export function PlateBar({ total }: { total: number }) {
   )
 }
 
+/**
+ * Loadere fra loading.io (css-spinner, CC0). "ring" bruges i knapper og små felter,
+ * "ellipsis" som roligt ventetegn under logoet, når appen starter.
+ */
+export function Spinner({ kind = 'ring', className = '', label }: { kind?: 'ring' | 'ellipsis'; className?: string; label?: string }) {
+  return (
+    <span className={`spin spin-${kind} ${className}`} role={label ? 'status' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <span className={`lds-${kind}`}>
+        <span />
+        <span />
+        <span />
+        <span />
+      </span>
+    </span>
+  )
+}
+
+/**
+ * Knap, der viser en spinner, mens noget arbejder (ldButton fra loading.io).
+ * Knappen bliver lidt bredere og spinneren glider ind til højre, så teksten står stille.
+ */
+export function LoadButton({
+  loading,
+  loadingText,
+  children,
+  className = 'btn',
+  disabled,
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { loading: boolean; loadingText?: React.ReactNode }) {
+  return (
+    <button {...rest} className={`${className} ld-ext-right${loading ? ' running' : ''}`} disabled={disabled || loading} aria-busy={loading || undefined}>
+      {loading && loadingText ? loadingText : children}
+      <span className="ld">
+        <Spinner />
+      </span>
+    </button>
+  )
+}
+
 /** EnergizeMe-logoet. Farven følger teksten (hvid i mørkt tema, mørk i lyst). */
 export function Logo({ height = 20 }: { height?: number }) {
   return <span className="logo" role="img" aria-label={site.businessName} style={{ height, width: height * 6.4 }} />
