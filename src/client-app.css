@@ -1,0 +1,344 @@
+/* =====================================================================
+   Kundeappen, ryddet op (2026-12-21)
+   Gælder kun, når en kunde er logget ind: Shell sætter .client-app på <body>,
+   så dialoger og beskeder også følger med. Trænerside og forside er urørte.
+
+   Reglerne:
+   - Neutrale flader. Rød er kun til den ene vigtigste handling og ulæst.
+   - Ingen glas, gløder, farveforløb eller farvede skygger.
+   - Ét hjørne til knapper og felter (10px), ét til flader (14px).
+   - Afstande går op i 4px. Tekstknapper flugter med teksten over dem.
+   - Kendetegnet er vægtstangen: den viser, hvad der skal på stangen.
+   ===================================================================== */
+body.client-app {
+  --bg: #131312; --surface-solid: #1c1b1a; --surface: #1c1b1a; --surface-2: #282725; --surface-3: #393735;
+  --ink: #f1efec; --muted: #a5a19c; --line: rgba(241, 239, 236, 0.1);
+  --accent: #d3262b; --accent-ink: #fff; --accent-text: #ff7a73; --accent-soft: rgba(211, 38, 43, 0.2);
+  --ok: #5fc98b; --ok-soft: rgba(95, 201, 139, 0.14); --ok-ink: #0f1f16;
+  --warn: #e0b25a; --warn-soft: rgba(224, 178, 90, 0.14); --danger: #ff7a73; --danger-soft: rgba(255, 122, 115, 0.14);
+  --glass-strong: #1c1b1a; --glass-edge: var(--line); --glass-shadow: none; --glass-hi: transparent; --body-sec: #6b6762;
+  --mine: #4a4642; --mine-ink: #f6f4f1; --control: 10px; --r: 10px; --r-lg: 14px; --r-xl: 16px; --dash-r: 14px;
+  --float: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--bg); color: var(--ink);
+}
+:root[data-theme='light'] body.client-app {
+  --bg: #f6f5f3; --surface-solid: #fff; --surface: #fff; --surface-2: #efedea; --surface-3: #dedbd6;
+  --ink: #1a1816; --muted: #6a655f; --line: rgba(26, 24, 22, 0.1);
+  --accent: #cf2027; --accent-text: #bb1c22; --accent-soft: rgba(207, 32, 39, 0.1);
+  --ok: #1d7f45; --ok-soft: #e4f2e9; --ok-ink: #fff; --warn: #8a5a00; --warn-soft: #f7eeda; --danger: #bb1c22; --danger-soft: #fae7e6;
+  --mine: #1a1816; --mine-ink: #f6f5f3; --glass-strong: #fff; --body-sec: #b5b0a9; --float: 0 8px 28px rgba(26, 24, 22, 0.12);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) body.client-app {
+    --bg: #f6f5f3; --surface-solid: #fff; --surface: #fff; --surface-2: #efedea; --surface-3: #dedbd6;
+    --ink: #1a1816; --muted: #6a655f; --line: rgba(26, 24, 22, 0.1);
+    --accent: #cf2027; --accent-text: #bb1c22; --accent-soft: rgba(207, 32, 39, 0.1);
+    --ok: #1d7f45; --ok-soft: #e4f2e9; --ok-ink: #fff; --warn: #8a5a00; --warn-soft: #f7eeda; --danger: #bb1c22; --danger-soft: #fae7e6;
+    --mine: #1a1816; --mine-ink: #f6f5f3; --glass-strong: #fff; --body-sec: #b5b0a9; --float: 0 8px 28px rgba(26, 24, 22, 0.12);
+  }
+}
+.client-app :is(b, strong) { font-weight: 600; }
+.client-app :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- Knapper: én flade, ét hjørne ---------- */
+body.client-app :is(.btn, .icon-btn, .slot, .toggle, .rest .rest-btns button, .scale button, .set-check) { border-radius: var(--control) !important; }
+/* :not-kæden matcher buttons-glass.css, så reglen vinder uden !important */
+body.client-app .btn:not(.ghost):not(.outline):not(.quiet):not(.danger):not(.inverse):not(.photo-glass),
+body.client-app .icon-btn.accent {
+  background: var(--accent); color: var(--accent-ink); border: 1px solid transparent; box-shadow: none; text-shadow: none;
+}
+body.client-app .btn:not(.ghost):not(.outline):not(.quiet):not(.danger):not(.inverse):not(.photo-glass):hover:not(:disabled),
+body.client-app .icon-btn.accent:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); box-shadow: none; filter: none; }
+body.client-app :is(.btn.ghost, .btn.outline, .btn.danger, .icon-btn:not(.accent):not(.inverse)) {
+  background: var(--surface-solid); border: 1px solid var(--line); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body.client-app :is(.btn.ghost, .btn.outline, .btn.danger, .icon-btn:not(.accent):not(.inverse)):hover:not(:disabled) { background: var(--surface-2); border-color: var(--line); box-shadow: none; filter: none; }
+body.client-app .btn.danger { color: var(--danger); }
+body.client-app .btn { font-size: 0.95rem; transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.15s var(--ease); }
+body.client-app .btn.sm { font-size: 0.88rem; min-height: 40px; padding: 8px 14px; }
+body.client-app .btn.lg { min-height: 48px; padding: 12px 20px; font-size: 1rem; }
+body.client-app :is(.btn, .icon-btn):hover:not(:disabled) { transform: none; }
+body.client-app :is(.btn, .icon-btn):active:not(:disabled) { transform: scale(0.98); }
+body.client-app .btn:hover > svg { transform: none; }
+/* Tekstknap: flugter med teksten, ingen flade */
+body.client-app .btn.quiet { min-height: 40px; padding: 8px 0; background: none; border-width: 0; white-space: nowrap; color: var(--ink); font-weight: 500; }
+body.client-app .btn.quiet:not(:has(svg)) { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent); text-underline-offset: 4px; }
+body.client-app .btn.quiet:hover:not(:disabled) { background: none; box-shadow: none; text-decoration-color: currentColor; }
+
+.client-app :is(input, textarea, select) { background: var(--surface-2); }
+body.client-app :is(input, textarea, select):focus { border-color: var(--ink); box-shadow: none; }
+
+/* ---------- Skal og menu ---------- */
+.client-app .side { background: var(--surface-solid); padding: 24px 12px 16px; gap: 16px; }
+.client-app .nav-group { padding: 24px 12px 8px; color: var(--muted); font-weight: 500; }
+.client-app .navitem { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 8px !important; transition: background-color 0.15s var(--ease), color 0.15s var(--ease); }
+.client-app .navitem svg { width: 18px; height: 18px; opacity: 1; }
+body.client-app .navitem[aria-current='page'] { background: var(--surface-2); box-shadow: none; font-weight: 500; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.client-app .navitem[aria-current='page'] svg { color: var(--ink); }
+body.client-app .navitem[aria-current='page']::after { display: none; }
+.client-app .side-foot { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 16px 4px 0; gap: 12px; }
+.client-app .badge { min-width: 20px; height: 20px; border-radius: 6px; font-weight: 600; }
+body.client-app .mobile-top { background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.client-app .page-head { gap: 16px; margin-bottom: 24px; }
+body.client-app .page-head h1 { font-size: clamp(1.75rem, 3vw, 2.25rem) !important; line-height: 1.15; }
+body.client-app .page-head p { margin-top: 4px; font-size: 1rem; }
+@media (min-width: 700px) { body.client-app .page-head { display: flex; align-items: flex-end; justify-content: space-between; max-width: none; } }
+@media (max-width: 860px) {
+  .client-app .main { padding-block-start: 20px; }
+  body.client-app .bottom-nav { background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  body.client-app .bottom-nav button[aria-current='page'] { color: var(--ink); }
+  body.client-app .bottom-nav button[aria-current='page'] svg { animation: none; stroke-width: 2.2; }
+  .client-app .bottom-nav .badge { top: 4px; right: auto; left: calc(50% + 10px); min-width: 16px; height: 16px; padding: 0 4px; font-size: 0.7rem; }
+}
+
+/* ---------- Flader og lister ---------- */
+body.client-app :is(.panel, .ex-card, .price-card) { background: var(--surface-solid); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: none; }
+.client-app .panel:not(.tight) { padding: 20px; }
+.client-app .panel-head { padding: 16px 20px; }
+.client-app .list > li { padding: 16px 20px; }
+.client-app .list.boxed { border: 1px solid var(--line); border-radius: var(--control); }
+.client-app .pill { border-radius: 6px; font-weight: 500; }
+.client-app .pill:not(.ok):not(.warn):not(.danger):not(.solid):not(.accent) { background: none; padding: 0; color: var(--muted); }
+.client-app .pill.accent { background: var(--ok-soft); color: var(--ok); }
+.client-app :is(.modal, .toast, .banner) { background: var(--surface-solid); border: 1px solid var(--line); box-shadow: var(--float); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.client-app .modal::before, .client-app .bottom-nav::before, .client-app .banner::before { display: none; }
+.client-app .banner { border-radius: 14px; }
+.client-app .overlay { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.client-app .toast { animation-timing-function: var(--ease); }
+.client-app .menu-grid { gap: 8px; }
+.client-app .menu-grid button { border-radius: var(--control); min-height: 52px; padding: 12px 16px; font-weight: 500; }
+.client-app .menu-grid button[aria-current='page'] { background: var(--surface-3); color: var(--ink); }
+body.client-app .theme-switch .btn[aria-pressed='true'] { border-color: var(--ink); box-shadow: none; }
+.client-app .push-card > svg { color: var(--muted); align-self: flex-start; margin-top: 2px; }
+body.client-app .role-client .empty-help { background: var(--surface-solid); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; }
+.client-app .notice { background: var(--warn-soft); border-radius: var(--control); }
+.client-app .notice.info { background: var(--surface-2); }
+.client-app .notice.info > .ico { color: var(--muted); }
+
+/* ---------- Hjem ---------- */
+.client-app .dash { display: grid; gap: 24px; }
+.client-app .dash-main { display: grid; gap: 32px; min-width: 0; }
+.client-app .dash-hello { min-height: 40px; }
+.client-app .dash-hello h1 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.25rem); line-height: 1.15; }
+.client-app .dash-hello .btn svg { color: var(--accent-text); }
+.client-app .photo-card { border-radius: var(--r-lg); }
+.client-app .photo-card .photo-body { padding: 24px; gap: 20px; width: 100%; }
+.client-app .photo-card h2 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.1; }
+.client-app .hero-line { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; }
+.client-app .hero-kicker, .client-app .hero-meta { font-size: 0.94rem; color: rgba(255, 255, 255, 0.78); }
+.client-app .hero-line h2 { margin: 2px 0 4px; }
+.client-app .hero-bar { --muted: rgba(255, 255, 255, 0.78); }
+.client-app .hero-bar .bar { height: 48px; }
+body.client-app .photo-card .btn.photo-glass { background: rgba(20, 19, 18, 0.72); color: #fff; border: 1px solid rgba(255, 255, 255, 0.24); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.client-app .photo-card .btn.photo-glass:hover { background: rgba(48, 46, 44, 0.86); }
+
+.client-app .dash-sec { display: grid; gap: 0; }
+body.client-app .role-client .dash-h { padding: 0 0 12px; border: 0; min-height: 40px; }
+body.client-app .role-client .dash-h h2 { font-size: 1.3rem; letter-spacing: -0.02em; }
+body.client-app .role-client .dash-tiles { border-block: 1px solid var(--line); }
+body.client-app .role-client .dash-tile { padding: 16px; }
+body.client-app .role-client .dash-tile:first-child { padding-left: 0; }
+body.client-app .role-client .dash-tile .dt-value { font-size: 2rem; }
+.client-app .dash-tile .dt-value small { font-size: 1rem; font-weight: 500; color: var(--muted); margin-left: 1px; letter-spacing: 0; }
+body.client-app .role-client .dash-tile .dt-label { font-size: 0.88rem; font-weight: 400; color: var(--muted); }
+body.client-app .role-client button.dash-tile:hover { transform: none; box-shadow: none; }
+body.client-app .role-client button.dash-tile:hover .dt-label { color: var(--ink); }
+@media (max-width: 640px) {
+  body.client-app .role-client .dash-tile { padding: 12px 8px 12px 12px; }
+  body.client-app .role-client .dash-tile:nth-child(n) { border-top: 0; padding-left: 12px; }
+  body.client-app .role-client .dash-tile:nth-child(n + 2) { border-left: 1px solid var(--line); }
+  body.client-app .role-client .dash-tile:first-child { padding-left: 0; border-left: 0; }
+  body.client-app .role-client .dash-tiles:not(.three) { grid-template-columns: 0.8fr 1.15fr 1fr 1fr; }
+  body.client-app .role-client .dash-tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.client-app .role-client .dash-tile .dt-value { font-size: 1.6rem; white-space: nowrap; }
+  .client-app .dash-tile .dt-value small { font-size: 0.82rem; }
+  body.client-app .role-client .dash-tile .dt-label { font-size: 0.8rem; white-space: nowrap; }
+}
+body.client-app .role-client .week-strip { border-top: 0; margin: 0; }
+.client-app .week-strip + p { margin-top: 12px; }
+body.client-app .role-client .week-strip li { padding: 12px 0; }
+body.client-app .role-client .week-strip .ws-day { font-size: 0.8rem; font-weight: 400; }
+body.client-app .role-client .week-strip .ws-dot { font-size: 1.05rem; font-weight: 500; height: 24px; }
+body.client-app .role-client .week-strip li.trained .ws-dot { color: var(--ok); }
+
+.client-app .goal-rows { border-top: 1px solid var(--line); }
+body.client-app .role-client .dash-progress { padding: 16px 0; gap: 2px; }
+body.client-app .role-client .dash-progress:hover { transform: none; box-shadow: none; }
+.client-app .dash-progress:hover .dp-title { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent); text-underline-offset: 4px; }
+.client-app .dp-title { font-family: var(--body); font-size: 1.05rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+.client-app .dp-meta { font-size: 0.88rem; color: var(--muted); opacity: 1; }
+body.client-app .role-client .dash-progress .dp-bar { margin-top: 8px; border-radius: 2px; }
+body.client-app .role-client .dash-progress .dp-bar > *, .client-app .goal-bar i { background: var(--ink); }
+
+.client-app .dash-side { display: grid; gap: 24px; }
+.client-app .dash-side .stack { gap: 0 !important; border-top: 1px solid var(--line); }
+body.client-app .role-client .dash-cal { border: 0; padding: 0; }
+.client-app .dc-head { margin: 0 0 12px; min-height: 40px; }
+.client-app .dc-head b { font-size: 1.3rem; font-weight: 600; }
+.client-app .dc-nav { width: 40px; height: 40px; border-radius: 8px; }
+.client-app .dc-wd { font-size: 0.78rem; }
+.client-app .dc-day.booked { font-weight: 600; }
+.client-app .dc-legend { margin: 12px 0 0; gap: 16px; }
+body.client-app .role-client .dash-sched { padding: 16px 0; gap: 12px; align-items: flex-start; }
+body.client-app .role-client button.dash-sched:hover { transform: none; box-shadow: none; }
+.client-app .dash-sched .si-ico { margin-top: 1px; }
+.client-app .si-text .small { opacity: 1; }
+
+/* Ord fra Martin: et almindeligt kort, billedet viser hvem der taler */
+.client-app .feedback-card { gap: 12px; }
+.client-app .dash-main .panel > div:last-child > .btn.quiet { margin-bottom: -8px; }
+body.client-app .role-client .feedback { border: 0; border-radius: var(--control); background: var(--surface-2); padding: 12px 16px; }
+.client-app .feedback .label { color: var(--muted); font-weight: 500; font-size: 0.82rem; }
+
+/* ---------- Program ---------- */
+.client-app .day-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(132px, 1fr); gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
+.client-app .day-tile { min-height: 144px; padding: 12px 16px; border-radius: 12px; }
+.client-app .day-tile h3 { font-size: 1.15rem; line-height: 1.2; }
+.client-app .day-tile .small { opacity: 0.8; }
+.client-app .day-tile:hover { transform: none; }
+.client-app .day-tile[aria-pressed='true'] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.client-app .day-tile:not([aria-pressed='true'])::after { background: linear-gradient(180deg, rgba(10, 9, 8, 0.4), rgba(10, 9, 8, 0.86)); }
+@media (max-width: 640px) { .client-app .day-grid { grid-auto-columns: minmax(108px, 1fr); } .client-app .day-tile { min-height: 116px; padding: 12px; } .client-app .day-tile h3 { font-size: 1rem; } }
+.client-app .ex-art { border-radius: var(--control); }
+.client-app .mg { font-weight: 400; font-size: 0.88rem; }
+.client-app .video-link { color: var(--ink); font-weight: 500; min-height: 32px; }
+.client-app .video-link svg { color: var(--muted); }
+body.client-app :is(.rx-table, .ex-card-head) .btn.quiet { min-height: 32px; padding: 0; gap: 6px; }
+.client-app :is(.rx-table, .ex-card-head) .btn.quiet svg { color: var(--muted); }
+.client-app :is(.rx-table, .ex-card-head) .grow .row { gap: 0 16px !important; }
+.client-app .rx-table :is(th, td) { padding: 12px 20px; }
+.client-app .rx-table th { font-size: 0.82rem; font-weight: 400; }
+.client-app .rx-table td.n { font-family: var(--body); font-size: 1rem; font-weight: 500; letter-spacing: 0; }
+@media (max-width: 760px) {
+  .client-app .rx-table.cards tr { padding: 16px 20px; gap: 8px 12px; grid-template-columns: 1fr 0.8fr 1.3fr; }
+  .client-app .rx-table.cards td { padding: 0; }
+  .client-app .rx-table.cards td.n { font-size: 0.94rem; }
+}
+
+/* ---------- Træningspas ---------- */
+body.client-app .wo-head { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; padding: 12px 0; margin: 0 0 20px; }
+.client-app .wo-progress > span { background: var(--ink); }
+.client-app .readiness > .row-between { flex-wrap: nowrap; }
+.client-app .readiness { gap: 20px; }
+.client-app .scale { gap: 8px; }
+.client-app .scale button { font-weight: 500; font-size: 1.1rem; min-height: 48px; }
+.client-app .rd-word { color: var(--muted); font-weight: 500; }
+body.client-app .scale button[aria-checked='true'] { background: var(--ink); color: var(--bg); box-shadow: none; }
+body.client-app .role-client .rd-summary { border: 0; padding: 0; gap: 4px 12px; color: var(--muted); }
+.client-app .rd-summary > svg { display: none; }
+body.client-app .role-client .rd-chip { padding: 0; font-size: 0.88rem; font-weight: 400; color: var(--muted); }
+body.client-app .role-client .rd-chip[data-tone='low'] { color: var(--warn); }
+body.client-app .ex-card.current { border-color: color-mix(in srgb, var(--ink) 45%, transparent); box-shadow: none; }
+.client-app .ex-card-head { padding: 20px 20px 12px; }
+.client-app .ex-art-wrap .ex-no { left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; background: rgba(20, 19, 18, 0.8); color: #fff; box-shadow: none; }
+.client-app .ex-card.done .ex-art-wrap .ex-no { background: var(--ok); color: var(--ok-ink); }
+.client-app .now-tag { display: block; padding: 0; background: none; color: var(--accent-text); font-size: 0.82rem; font-weight: 500; }
+.client-app .ex-foot { padding: 8px 20px 12px; }
+.client-app .ex-info { gap: 4px; margin-top: 0; }
+.client-app .ex-info-row { flex-wrap: nowrap; gap: 12px; }
+.client-app .ex-info-lbl { flex: none; min-width: 92px; font-size: 0.88rem; font-weight: 400; }
+body.client-app .ex-info-row.accent, body.client-app .ex-info-row.accent .ex-info-lbl { color: var(--ink); }
+body.client-app .ex-info-row.accent .ex-info-lbl { color: var(--muted); }
+.client-app .set-grid { padding-inline: 20px; }
+.client-app .set-grid.head { font-size: 0.82rem; font-weight: 400; }
+.client-app .set-grid input { font-weight: 500; }
+.client-app .set-grid.is-done input { background: var(--ok-soft); }
+body.client-app .set-check { width: 48px; height: 48px; }
+body.client-app .set-check[aria-pressed='true'] { background: var(--ok); color: var(--ok-ink); animation: none; }
+.client-app .pr { font-weight: 600; letter-spacing: 0; }
+.client-app .plate { border-color: transparent; }
+body.client-app .rest { box-shadow: var(--float); border-radius: var(--r-lg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.client-app .rest:not(.ready) .rest-btns button { background: var(--surface-2); color: var(--ink); font-weight: 500; }
+body.client-app .rest:not(.ready) .rest-btns button.primary { background: var(--ink); color: var(--bg); }
+body.client-app .rest.ready { background: var(--ok); color: var(--ok-ink); }
+body.client-app .rest.ready .rest-time { color: inherit; }
+body.client-app .rest.ready .rest-btns button { color: inherit; background: color-mix(in srgb, currentColor 14%, transparent); }
+body.client-app .rest.ready .rest-btns button.primary { background: var(--ok-ink); color: var(--ok); }
+
+/* ---------- Book ---------- */
+.client-app .book-grid { gap: 32px; }
+body.client-app .role-client .step-h { font-size: 1.15rem; letter-spacing: -0.02em; margin-bottom: 12px; gap: 8px; }
+body.client-app .role-client .step-n { border: 0; width: auto; height: auto; color: var(--muted); font: inherit; letter-spacing: 0; }
+body.client-app .role-client .kind-grid { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-solid); overflow: hidden; column-gap: 0; }
+body.client-app .role-client .kind-card { grid-template-columns: auto 1fr auto; padding: 16px 20px; border: 0; }
+body.client-app .role-client .kind-card + .kind-card { border-top: 1px solid var(--line); }
+body.client-app .role-client .kind-card::after { content: ''; grid-row: 1 / span 2; grid-column: 3; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--muted); }
+body.client-app .role-client .kind-card[aria-checked='true'] { background: none; box-shadow: none; padding-left: 20px; }
+body.client-app .role-client .kind-card[aria-checked='true']::after { border: 6px solid var(--accent); }
+body.client-app .role-client .kind-card[aria-checked='true'] .kind-ico { color: var(--ink); }
+.client-app .kind-card:focus-visible { outline-offset: -2px; }
+@media (min-width: 900px) {
+  body.client-app .role-client .kind-card:nth-child(2) { border-top: 0; }
+  body.client-app .role-client .kind-card:nth-child(even) { border-left: 1px solid var(--line); }
+}
+.client-app .days { gap: 20px; }
+.client-app .day-slots b { font-size: 0.95rem; font-weight: 500; white-space: nowrap; }
+.client-app .slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 400px; }
+body.client-app .slot { min-height: 44px; padding: 8px 4px; border: 1px solid var(--line); background: none; font-weight: 500; font-size: 0.95rem; }
+body.client-app .slot:hover { background: var(--surface-2); border-color: var(--line); }
+body.client-app .slot[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+@media (min-width: 861px) { .client-app .day-slots { align-items: center; } }
+.client-app .more-days { justify-self: start; align-self: flex-start; }
+.client-app .booking-card { gap: 4px; }
+body.client-app .role-client .booking-card { padding: 16px 0 8px; }
+.client-app .booking-actions { padding-left: 40px; }
+body.client-app .role-client .booking-card.is-new { border-color: var(--ok); }
+
+/* ---------- Beskeder ---------- */
+body.client-app .chat-pane { background: none; }
+@media (max-width: 860px) { .client-app .chat-page { height: calc(100dvh - var(--nav-h) - 112px - env(safe-area-inset-bottom, 0px)); } }
+body.client-app .chat-head { background: none; padding: 12px 20px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.client-app .msg-row .bubble { border: 0; border-radius: 16px; padding: 10px 14px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.client-app .bubble.them { background: var(--surface-2); border-bottom-left-radius: 4px !important; }
+body.client-app .bubble.me { background: var(--mine); color: var(--mine-ink); border-bottom-right-radius: 4px !important; }
+body.client-app .bubble.me .quote { background: color-mix(in srgb, currentColor 12%, transparent); }
+body.client-app .bubble.them .quote { border-left-color: var(--muted); }
+body.client-app .bubble.me a { color: inherit; }
+body.client-app :is(.msg-actions, .react-chip) { background: var(--surface-solid); box-shadow: var(--float); -webkit-backdrop-filter: none; backdrop-filter: none; animation-timing-function: var(--ease); }
+body.client-app .react-chip { box-shadow: none; }
+body.client-app .msg-actions button:hover { transform: none; }
+body.client-app .role-client .call-card { background: none; border-radius: var(--r-lg); padding: 16px; }
+.client-app .call-ico { background: var(--surface-2); color: var(--ink); }
+body.client-app .composer { border-top: 1px solid var(--line); padding: 12px; gap: 8px; }
+body.client-app .composer textarea { border-radius: var(--control) !important; background: var(--surface-2); border: 1px solid transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.client-app .composer .icon-btn.attach { background: none; border-color: transparent; }
+
+/* ---------- Historik, rekorder, mål og kost ---------- */
+.client-app .tl-card summary { min-height: 72px; padding-block: 12px; }
+.client-app .tl-date b { font-size: 1.2rem; }
+.client-app .tl-date span { font-size: 0.8rem; }
+.client-app .tl-date { justify-items: start; width: 44px; }
+body.client-app .role-client .tl-card summary:hover b { color: inherit; }
+.client-app .tl-ex li { padding: 8px 0; font-size: 0.94rem; }
+.client-app .tl-ex .mono { word-spacing: 2px; }
+.client-app .vol-chart figcaption { display: none; }
+.client-app .vol-chart svg { overflow: visible; }
+@media (min-width: 861px) { .client-app .vol-chart text { font-size: 7px; } }
+@media (max-width: 860px) and (min-width: 561px) { .client-app .vol-chart text { font-size: 10px; } }
+@media (max-width: 560px) { .client-app .vol-chart text { font-size: 19px; } }
+.client-app .rec-row .bar { height: 48px; }
+.client-app .rec-row .stack { width: 144px; flex: none; }
+.client-app .rec-val b { font-size: 1.2rem; }
+@media (max-width: 640px) { .client-app .rec-row { flex-wrap: wrap; } .client-app .rec-row .stack { order: 3; width: 100%; padding-left: 66px; } }
+.client-app .sub-goals > li { padding-left: 48px; }
+.client-app .sub-goals > li::before { left: 20px; top: 20px; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--muted); }
+.client-app .sub-goals > li:has(.pill.ok)::before { border: 5px solid var(--ok); }
+.client-app .goal-root { padding: 16px 20px; }
+.client-app .goal-progress { flex-wrap: wrap; gap: 4px 12px; }
+.client-app .goal-bar { height: 4px; border-radius: 2px; flex: 0 0 160px; }
+.client-app .food-banner { margin-bottom: 24px; height: 180px; }
+.client-app .stat-line { gap: 16px 40px; }
+@media (max-width: 560px) { .client-app .panel > .stat-line { display: grid; grid-template-columns: 1fr 1fr; } }
+.client-app .stat b { font-size: 1.75rem; font-weight: 600; }
+.client-app .contact-line { gap: 12px; }
+
+/* ---------- Småting ---------- */
+body.client-app .toast { border-radius: var(--control); max-width: calc(100vw - 32px); width: max-content; }
+body.client-app .empty .btn .ico, body.client-app .empty .btn svg { color: inherit; opacity: 1; }
+body.client-app .yt-play { background: #1c1a18; }
+body.client-app .msg-actions { width: max-content; max-width: none; border-radius: var(--control); overflow: visible; }
+body.client-app .msg-actions .act-reply { white-space: nowrap; border-radius: 6px; }
+@media (max-width: 560px) { body.client-app .page-head h1 { font-size: 1.6rem !important; } body.client-app .page-head .btn { padding-inline: 12px; white-space: nowrap; } body.client-app .page-head h1 { white-space: normal; } }
+
+@media (prefers-reduced-motion: reduce) { body.client-app .btn { transition: none; } }

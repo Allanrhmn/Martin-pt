@@ -5,12 +5,12 @@ import { activeProgram, freeSlots, billing, isPaid, kr, per, refreshSubscription
 import type { BookingKind, Db, Profile } from '../../data/types'
 import { site } from '../../config'
 import { PageHead, Shell } from '../../components/Shell'
-import { Avatar, ConfirmButton, CopyText, Empty, LoadButton, useToast } from '../../components/ui'
+import { Avatar, ConfirmButton, CopyText, Empty, LoadButton, PlateBar, useToast } from '../../components/ui'
 import { PushCard } from '../../components/PushCard'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, goalOrder, isShortGoal, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, relative, startOfDay, time, duration } from '../../lib/util'
-import { estimatedMinutes, fmtKg, personalRecords, weekStreak, weeklyVolume } from '../../lib/training'
+import { BAR_KG, estimatedMinutes, fmtKg, isBarbell, lastSetsForExercise, personalRecords, weekStreak, weeklyVolume } from '../../lib/training'
 import { bg, dayPhoto, photos } from '../../lib/images'
 import { Workout } from './Workout'
 import { ExerciseArt } from '../../components/exercise'
@@ -111,48 +111,45 @@ function Overview({ me }: { me: Profile }) {
   const intake = db.intakes.find((i) => i.clientId === me.id)
   const week = weeklyVolume(db.logs, me.id, 1)[0]!
   const minutesGoal = target * (intake?.sessionMinutes ?? 60)
-  const quick = [
-    { label: 'Program', icon: 'dumbbell', to: 'kunde/program' },
-    { label: 'Kost', icon: 'food', to: 'kunde/kost' },
-    { label: 'Book tid', icon: 'calendar', to: 'kunde/book' },
-    { label: 'Beskeder', icon: 'chat', to: 'kunde/beskeder', count: unread },
-  ]
   const records = personalRecords(db.logs, me.id).length
   const meetings = upcoming(db, me.id)
-  const first = me.name.split(' ')[0]
   const rootGoals = goals.filter((g) => !isShortGoal(g, goalIds))
   const shortGoals = goals.filter((g) => isShortGoal(g, goalIds))
   const goalCards = [...shortGoals.slice(0, 2), ...rootGoals.slice(0, 2)].slice(0, 3)
-  const tints = ['butter', 'blush', 'lilac'] as const
+  // Første stangløft i næste pas, så kunden ved, hvad der skal på stangen
+  const exs = exerciseMap(db)
+  const firstLift = nxt?.day.items
+    .map((it) => ({ ex: exs.get(it.exerciseId), weight: lastSetsForExercise(db.logs, me.id, it.exerciseId, draft?.id ?? '')[0]?.weight }))
+    .find((x) => isBarbell(x.ex) && x.weight != null && x.weight >= BAR_KG)
   return (
     <div className="dash">
       <header className="dash-hello">
-        <div className="grow">
-          <p className="small muted">{dayLong(new Date())}</p>
-          <h1>Velkommen tilbage, {first}</h1>
-        </div>
-        <button className="icon-btn" onClick={() => nav('kunde/beskeder')} aria-label={unread ? `${unread} nye beskeder` : 'Beskeder'} style={{ position: 'relative' }}>
-          <Icon name="bell" />
-          {unread > 0 && <span className="badge" style={{ position: 'absolute', top: -2, right: -2 }}>{unread}</span>}
-        </button>
+        <h1 className="grow">{dayLong(new Date())}</h1>
+        {unread > 0 && (
+          <button className="btn ghost sm" onClick={() => nav('kunde/beskeder')}>
+            <Icon name="chat" size={16} />
+            {unread === 1 ? '1 ny besked' : `${unread} nye beskeder`}
+          </button>
+        )}
       </header>
 
       <div className="dash-grid">
         <div className="dash-main">
           {nxt ? (
             <section className="photo-card dash-hero" style={bg(dayPhoto(nxt.day.name, nxt.prog.days.indexOf(nxt.day)))}>
-              <div className="top-row">
-                <span className="chip photo-glass">
-                  <Icon name={draft ? 'play' : 'dumbbell'} size={16} />
-                  {draft ? 'Pas i gang' : 'Næste pas'}
-                </span>
-                <span className="chip photo-glass">{nxt.prog.name.split(',')[0]}</span>
-              </div>
               <div className="photo-body">
-                <h2>{draft ? draft.dayName : nxt.day.name}</h2>
-                <div className="chips">
-                  <span className="chip photo-glass"><Icon name="dumbbell" size={16} />{nxt.day.items.length} øvelser</span>
-                  <span className="chip photo-glass"><Icon name="clock" size={16} />ca. {duration(estimatedMinutes(nxt.day))}</span>
+                <div className="hero-line">
+                  <div>
+                    <p className="hero-kicker">{draft ? 'Pas i gang' : 'Næste pas'}</p>
+                    <h2>{draft ? draft.dayName : nxt.day.name}</h2>
+                    <p className="hero-meta">{nxt.prog.name.split(',')[0]}, {nxt.day.items.length} øvelser, ca. {duration(estimatedMinutes(nxt.day))}</p>
+                  </div>
+                  {firstLift && !draft && (
+                    <div className="hero-bar">
+                      <p className="hero-meta">{firstLift.ex!.name}, {fmtKg(firstLift.weight!)} sidste gang</p>
+                      <PlateBar total={firstLift.weight!} />
+                    </div>
+                  )}
                 </div>
                 <div className="row">
                   {draft ? (
@@ -177,16 +174,9 @@ function Overview({ me }: { me: Profile }) {
             </section>
           ) : (
             <section className="photo-card dash-hero" style={bg(photos.signup)}>
-              {meeting && (
-                <div className="top-row">
-                  <span className="chip photo-glass">
-                    <Icon name="calendar" size={16} />
-                    {`${meeting.kind} ${relative(meeting.start)}`}
-                  </span>
-                </div>
-              )}
               <div className="photo-body">
                 <h2>{meeting ? 'Dit program er på vej' : 'Book dit opstartsmøde'}</h2>
+                {meeting && <p className="hero-meta">{`${meeting.kind} ${relative(meeting.start)}`}</p>}
                 <div className="row">
                   {!meeting && (
                     <button className="btn lg" onClick={() => nav('kunde/book')}>
@@ -209,10 +199,10 @@ function Overview({ me }: { me: Profile }) {
               {thisWeek >= target && <span className="pill accent">Ugens mål er nået</span>}
             </div>
             <div className="dash-tiles">
-              <StatTile tint="sage" label="Pas" value={thisWeek} of={target} sub="denne uge" onClick={() => nav('kunde/historik')} />
-              <StatTile tint="butter" label="Minutter" value={week.minutes} of={minutesGoal} sub="denne uge" onClick={() => nav('kunde/historik')} />
-              <StatTile tint="lilac" label="I træk" value={streak} sub={streak === 1 ? 'uge med træning' : 'uger med træning'} onClick={() => nav('kunde/historik')} />
-              <StatTile tint="blush" label="Rekorder" value={records} sub="øvelser med rekord" onClick={() => nav('kunde/rekorder')} />
+              <StatTile tint="sage" label="Pas" value={thisWeek} of={target} onClick={() => nav('kunde/historik')} />
+              <StatTile tint="butter" label="Minutter" value={week.minutes} of={minutesGoal} onClick={() => nav('kunde/historik')} />
+              <StatTile tint="lilac" label={streak === 1 ? 'Uge i træk' : 'Uger i træk'} value={streak} onClick={() => nav('kunde/historik')} />
+              <StatTile tint="blush" label={records === 1 ? 'Rekord' : 'Rekorder'} value={records} onClick={() => nav('kunde/rekorder')} />
             </div>
             <WeekStrip start={weekStart} trained={done.map((l) => l.startedAt)} booked={meetings.map((b) => b.start)} />
             {thisWeek === 0 && <p className="small muted">Ingen pas endnu i denne uge. {nxt ? `Næste pas er ${nxt.day.name}.` : 'Start et frit pas, eller book en tid.'}</p>}
@@ -226,18 +216,15 @@ function Overview({ me }: { me: Profile }) {
                   Alle mål
                 </button>
               </div>
-              <div className="stack" style={{ gap: 12 }}>
-                {goalCards.map((g, i) => {
+              <div className="goal-rows">
+                {goalCards.map((g) => {
                   const kids = allGoals.filter((k) => k.parentId === g.id)
-                  const short = isShortGoal(g, goalIds)
-                  const meta = [g.target, g.deadline && `senest ${dateLong(g.deadline)}`, kids.length > 0 && `${kids.filter((k) => k.done).length} af ${kids.length} kortsigtede mål nået`].filter(Boolean).join(', ')
+                  const meta = [isShortGoal(g, goalIds) ? 'Kortsigtet' : 'Langsigtet', g.deadline && `senest ${dateLong(g.deadline)}`, kids.length > 0 && `${kids.filter((k) => k.done).length} af ${kids.length} delmål nået`].filter(Boolean).join(', ')
                   return (
                     <ProgressCard
                       key={g.id}
-                      tint={tints[i % tints.length]!}
-                      kicker={short ? 'Kortsigtet mål' : 'Langsigtet mål'}
                       title={g.title}
-                      meta={meta || undefined}
+                      meta={meta}
                       value={kids.length ? kids.filter((k) => k.done).length : undefined}
                       max={kids.length || undefined}
                       onClick={() => nav('kunde/maal')}
@@ -249,7 +236,7 @@ function Overview({ me }: { me: Profile }) {
           )}
 
           {lastFb && (
-            <section className="feedback stack" style={{ gap: 8 }}>
+            <section className="panel feedback-card stack">
               <div className="row" style={{ gap: 10 }}>
                 <Avatar name={site.trainerName} photo={db.trainer.photo} />
                 <div className="grow">
@@ -268,7 +255,7 @@ function Overview({ me }: { me: Profile }) {
           )}
 
           {note && (
-            <section className="panel stack dash-card">
+            <section className="panel stack">
               <div className="row-between">
                 <h3>Seneste note</h3>
                 <span className="small muted">{dateLong(note.createdAt)}</span>
@@ -284,9 +271,6 @@ function Overview({ me }: { me: Profile }) {
         </div>
 
         <aside className="dash-side">
-          <div className="dash-h">
-            <h2>Kalender</h2>
-          </div>
           <MonthCalendar done={done.map((l) => l.startedAt)} booked={meetings.map((b) => b.start)} />
           <div className="stack" style={{ gap: 10 }}>
             {meetings.slice(0, 3).map((b) => (
@@ -294,15 +278,6 @@ function Overview({ me }: { me: Profile }) {
             ))}
             {nxt && <ScheduleItem tint="sage" icon="dumbbell" title={`Næste pas: ${nxt.day.name}`} sub={`${nxt.day.items.length} øvelser, ca. ${duration(estimatedMinutes(nxt.day))}`} onClick={() => start(nxt.prog.id, nxt.day.id)} />}
             {meetings.length === 0 && <ScheduleItem tint="sand" icon="calendar" title="Book en tid" sub={`Videokald eller møde med ${site.trainerName}`} onClick={() => nav('kunde/book')} />}
-          </div>
-          <div className="dash-quick">
-            {quick.map((q) => (
-              <button key={q.to} onClick={() => nav(q.to)}>
-                <span className="tile-ico accent"><Icon name={q.icon} /></span>
-                {q.label}
-                {!!q.count && <span className="badge">{q.count}</span>}
-              </button>
-            ))}
           </div>
         </aside>
       </div>
@@ -346,24 +321,21 @@ function MyProgram({ me }: { me: Profile }) {
         <div className="day-grid">
           {prog.days.map((d, i) => (
             <button key={d.id} className="day-tile" style={bg(dayPhoto(d.name, i))} aria-pressed={sel.id === d.id} onClick={() => setOpen(d.id)}>
-              <span className="play icon-btn accent" aria-hidden="true">
-                <Icon name="play" size={16} />
-              </span>
-              <span className="small" style={{ fontWeight: 600, opacity: 0.85 }}>
-                {d.items.length} øvelser, ca. {duration(estimatedMinutes(d))}
-              </span>
               <h3>{d.name}</h3>
+              <span className="small">{d.items.length} øvelser</span>
             </button>
           ))}
         </div>
-        <div className="row-between">
-          <h2>{sel.name}</h2>
-          <button className="btn lg" onClick={() => start(prog.id, sel.id)}>
-            <Icon name="play" size={18} />
-            Start pas
-          </button>
-        </div>
-        <ProgramView program={{ ...prog, days: [sel] }} db={db} />
+        <ProgramView
+          program={{ ...prog, days: [sel] }}
+          db={db}
+          action={() => (
+            <button className="btn" onClick={() => start(prog.id, sel.id)}>
+              <Icon name="play" size={16} />
+              Start pas
+            </button>
+          )}
+        />
       </div>
     </>
   )
@@ -371,12 +343,25 @@ function MyProgram({ me }: { me: Profile }) {
 
 function MyNutrition({ me }: { me: Profile }) {
   const db = useDb()
+  const { nav } = useRouter()
   const plan = db.nutrition.find((n) => n.clientId === me.id && !n.draft)
   return (
     <>
       <PageHead title="Kostvejledning" />
-      <div className="food-banner" style={{ ...bg(photos.food[1]!), marginBottom: 20 }} role="img" aria-label="Skål med grøntsager, kikærter og avocado" />
-      {plan ? <NutritionView plan={plan} /> : <Empty>Ingen kostvejledning endnu.</Empty>}
+      {plan ? (
+        <>
+          <div className="food-banner" style={bg(photos.food[1]!)} role="img" aria-label="Skål med grøntsager, kikærter og avocado" />
+          <NutritionView plan={plan} />
+        </>
+      ) : (
+        <div className="empty-help">
+          <div>
+            <b>Ingen kostvejledning endnu</b>
+            <p className="small muted">Den kommer her, når {site.trainerName} har lavet den til dig.</p>
+          </div>
+          <button className="btn ghost" onClick={() => nav('kunde/beskeder')}>Spørg {site.trainerName}</button>
+        </div>
+      )}
     </>
   )
 }
@@ -602,7 +587,7 @@ function Booking({ me }: { me: Profile }) {
   useEffect(() => setSlot(null), [kind])
   return (
     <>
-      <PageHead title="Book tid" sub={`Vælg type og tidspunkt. Aflys senest 24 timer før.`} />
+      <PageHead title="Book tid" sub="Du kan aflyse indtil 24 timer før" />
       <div className="book-grid">
         <div className="stack-lg" style={{ minWidth: 0 }}>
           <section className="book-step">
@@ -621,7 +606,7 @@ function Booking({ me }: { me: Profile }) {
             <h2 className="step-h"><span className="step-n">2</span>Vælg et tidspunkt</h2>
             {hasSlots ? (
               <div className="panel">
-                <SlotPicker from={plusDays(0)} days={days} value={slot} onChange={setSlot} />
+                <SlotPicker from={plusDays(0)} days={days} value={slot} onChange={setSlot} limit={6} />
               </div>
             ) : (
               <div className="empty-help">
@@ -691,7 +676,7 @@ function Booking({ me }: { me: Profile }) {
                     <span className="grow">
                       <b>{b.kind}</b>
                       <span className="small" style={{ display: 'block' }}>{dayLong(b.start)} kl. {time(b.start)}</span>
-                      {b.note && <span className="small muted" style={{ display: 'block' }}>“{b.note}”</span>}
+                      {b.note && <span className="small muted" style={{ display: 'block' }}>{b.note}</span>}
                     </span>
                   </div>
                   <div className="row booking-actions">
@@ -860,7 +845,7 @@ function Records({ me }: { me: Profile }) {
   const totalKg = done.reduce((n, l) => n + l.sets.reduce((m, x) => m + (x.done && x.weight && x.reps ? x.weight * x.reps : 0), 0), 0)
   return (
     <>
-      <PageHead title="Rekorder" sub="Dine bedste løft og hvor meget du har trænet." />
+      <PageHead title="Rekorder" sub="Dine bedste løft, og hvor meget du har trænet" />
       {done.length === 0 ? (
         <div className="empty-help">
           <Icon name="trophy" size={24} />
@@ -873,9 +858,9 @@ function Records({ me }: { me: Profile }) {
       ) : (
         <div className="stack-lg">
           <div className="dash-tiles three">
-            <StatTile tint="blush" label="Rekorder" value={recs.length} sub="øvelser med et bedste løft" />
-            <StatTile tint="butter" label="Løftet i alt" value={totalKg >= 1000 ? `${String(Math.round(totalKg / 100) / 10).replace('.', ',')} t` : `${totalKg} kg`} sub="kg × reps, alle pas" />
-            <StatTile tint="sage" label="Pas" value={done.length} sub="gennemført i alt" />
+            <StatTile tint="blush" label="Rekorder" value={recs.length} />
+            <StatTile tint="butter" label="Løftet i alt" value={totalKg >= 1000 ? `${String(Math.round(totalKg / 100) / 10).replace('.', ',')} t` : `${totalKg} kg`} />
+            <StatTile tint="sage" label="Pas" value={done.length} />
           </div>
           <section className="panel stack">
             <div className="row-between">
@@ -906,8 +891,9 @@ function Records({ me }: { me: Profile }) {
                         <b style={{ display: 'block' }}>{ex?.name ?? 'Slettet øvelse'}</b>
                         <span className="small muted">{relative(r.date).replace(/ kl\. .*/, '')}</span>
                       </span>
+                      {isBarbell(ex) && r.weight != null && r.weight > BAR_KG && <PlateBar total={r.weight} />}
                       <span className="rec-val">
-                        <b><Icon name="trophy" size={14} className="rec-pr" /> {fmtKg(r.weight)} × {r.reps}</b>
+                        <b>{fmtKg(r.weight)} × {r.reps}</b>
                         <span className="small muted">1RM ca. {fmtKg(Math.round(r.e1rm * 2) / 2)}</span>
                       </span>
                     </li>

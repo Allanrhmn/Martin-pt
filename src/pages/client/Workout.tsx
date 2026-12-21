@@ -66,15 +66,13 @@ export function Workout({ me, logId }: { me: Profile; logId: string }) {
           </div>
           <div className="stat">
             <b>{summary.prs.length}</b>
-            <span className="small muted">nye rekorder</span>
+            <span className="small muted">{summary.prs.length === 1 ? 'ny rekord' : 'nye rekorder'}</span>
           </div>
         </div>
         {summary.prs.length > 0 && (
-          <ul className="list" style={{ border: '1px solid var(--line)', borderRadius: 'var(--r)' }}>
+          <ul className="list boxed">
             {summary.prs.map((t) => (
-              <li key={t} className="row">
-                <span className="tile-ico warn"><Icon name="trophy" size={18} /></span> {t}
-              </li>
+              <li key={t}>{t}</li>
             ))}
           </ul>
         )}

@@ -689,8 +689,9 @@ export function GoalTree({ goals, actions }: { goals: Goal[]; actions?: (g: Goal
 
 // ---------- Tidsvælger ----------
 
-export function SlotPicker(props: { from: Date; days: number; value: string | null; onChange: (iso: string) => void; highlightFrom?: Date }) {
+export function SlotPicker(props: { from: Date; days: number; value: string | null; onChange: (iso: string) => void; highlightFrom?: Date; /** Vis kun så mange dage, til kunden beder om flere */ limit?: number }) {
   const db = useDb()
+  const [all, setAll] = useState(!props.limit)
   const slots = useMemo(() => freeSlots(db, props.from, props.days), [db, props.from, props.days])
   const byDay = useMemo(() => {
     const m = new Map<number, Date[]>()
@@ -703,7 +704,7 @@ export function SlotPicker(props: { from: Date; days: number; value: string | nu
   if (!byDay.length) return <Empty>Ingen ledige tider lige nu.</Empty>
   return (
     <div className="days">
-      {byDay.map(([k, list]) => (
+      {(all ? byDay : byDay.slice(0, props.limit)).map(([k, list]) => (
         <div className="day-slots" key={k}>
           <div>
             <b>{dayLong(new Date(k))}</b>
@@ -718,6 +719,11 @@ export function SlotPicker(props: { from: Date; days: number; value: string | nu
           </div>
         </div>
       ))}
+      {!all && byDay.length > props.limit! && (
+        <button type="button" className="btn ghost sm more-days" onClick={() => setAll(true)}>
+          Vis flere dage
+        </button>
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useLayoutEffect, useState } from 'react'
 import { useRouter } from '../router'
 import { logout } from '../data/api'
 import type { Profile } from '../data/types'
@@ -29,6 +29,12 @@ export function Shell({ me, items, base, children }: { me: Profile; items: NavIt
     logout()
     nav('')
   }
+  // Kundeappens stil (client-app.css) skal også nå dialoger og beskeder, der ligger uden for skallen
+  useLayoutEffect(() => {
+    if (me.role !== 'client') return
+    document.body.classList.add('client-app')
+    return () => document.body.classList.remove('client-app')
+  }, [me.role])
   const primary = items.filter((i) => i.primary)
   const rest = items.filter((i) => !i.primary)
   const restActive = rest.some((i) => i.path === current)
@@ -118,7 +124,7 @@ export function Shell({ me, items, base, children }: { me: Profile; items: NavIt
           </div>
           <h4 className="small muted" style={{ margin: '4px 0 0' }}>Farvetema</h4>
           <ThemeGrid />
-          <button className="btn danger block" onClick={out}>
+          <button className={`btn ${me.role === 'client' ? 'ghost' : 'danger'} block`} onClick={out}>
             <Icon name="logout" size={18} />
             Log ud
           </button>

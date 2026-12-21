@@ -35,16 +35,12 @@ export function StatTile({ label, value, of, sub, tint, onClick }: { label: stri
   )
 }
 
-export function ProgressCard({ kicker, title, meta, value, max, tint, onClick }: { kicker?: string; title: string; meta?: string; value?: number; max?: number; tint: Tint; onClick?: () => void }) {
+export function ProgressCard({ title, meta, value, max, onClick }: { title: string; meta?: string; value?: number; max?: number; onClick?: () => void }) {
   const pct = max ? Math.max(0, Math.min(100, ((value ?? 0) / max) * 100)) : null
   return (
-    <button type="button" className={`dash-progress tint-${tint}`} onClick={onClick} disabled={!onClick}>
-      <span className="dp-top">
-        {kicker && <span className="dp-kicker">{kicker}</span>}
-        {onClick && <GoArrow />}
-      </span>
-      {meta && <span className="dp-meta">{meta}</span>}
+    <button type="button" className="dash-progress" onClick={onClick} disabled={!onClick}>
       <span className="dp-title">{title}</span>
+      {meta && <span className="dp-meta">{meta}</span>}
       {pct != null && (
         <span className="dp-bar" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
           <i style={{ width: `${pct}%` }} />

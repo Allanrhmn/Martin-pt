@@ -12,5 +12,6 @@ import '@fontsource-variable/host-grotesk'
 import './buttons-glass.css'
 import './banners.css'
 import './typography.css'
+import './client-app.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

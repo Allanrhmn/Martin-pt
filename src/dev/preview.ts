@@ -59,6 +59,15 @@ const data: Partial<Db> = {
     { id: 'm4', clientId: C, from: 'trainer', text: 'Martin har startet et videokald. Deltag her: https://energizeme.daily.co/anna', createdAt: day(0, 8), readByTrainer: true, readByClient: true } as any,
     { id: 'm1', clientId: C2, from: 'client', text: 'Hej Martin, glæder mig til i aften!', createdAt: day(0, 10), readByTrainer: false, readByClient: true } as any,
   ],
+  nutrition: [
+    {
+      clientId: C, calories: 2100, protein: 130, carbs: 220, fat: 70, guidance: 'Spis protein til hvert måltid, og drik vand til maden.', updatedAt: day(-6),
+      meals: [
+        { id: 'k1', name: 'Morgenmad', time: '07.00', text: '', items: [{ id: 'f1', food: 'Skyr', grams: 250, kcal: 158, protein: 27.5, carbs: 10, fat: 0.5 }, { id: 'f2', food: 'Havregryn', grams: 50, kcal: 185, protein: 6.5, carbs: 30, fat: 3.5 }] },
+        { id: 'k2', name: 'Aftensmad', time: '18.30', text: 'Kylling, ris og grøntsager. Fyld halvdelen af tallerkenen med grønt.', items: [] },
+      ],
+    } as any,
+  ],
   notes: [{ id: 'n1', clientId: C, text: 'Godt første måned. Vi øger vægten lidt hver uge, så længe teknikken holder.', shared: true, createdAt: day(-2) } as any],
 }
 
