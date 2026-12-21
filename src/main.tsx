@@ -9,9 +9,9 @@ import '@loadingio/css-spinner/entries/ellipsis/index.min.css'
 import './styles.css'
 import '@fontsource-variable/funnel-display'
 import '@fontsource-variable/host-grotesk'
-import './buttons-glass.css'
 import './banners.css'
 import './typography.css'
 import './client-app.css'
+import './apple.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

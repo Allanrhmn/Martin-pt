@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MuscleGroup } from '../data/types'
 import { cls, initials } from '../lib/util'
 import { createPortal } from 'react-dom'
@@ -44,10 +44,36 @@ export function Modal(props: { title: string; onClose: () => void; children: Rea
       document.body.style.overflow = ''
     }
   }, [props.onClose])
+  // På telefon kan arket trækkes ned for at lukke, som på iPhone
+  const sheet = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y: number; t: number } | null>(null)
+  const pull = (e: React.PointerEvent) => Math.max(0, e.clientY - (drag.current?.y ?? e.clientY))
+  const settle = () => {
+    drag.current = null
+    sheet.current?.classList.remove('dragging')
+    sheet.current?.style.removeProperty('--pull')
+  }
   return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div className={cls('modal', props.wide && 'wide')} role="dialog" aria-modal="true" aria-label={props.title}>
-        <div className="modal-head">
+      <div ref={sheet} className={cls('modal', props.wide && 'wide')} role="dialog" aria-modal="true" aria-label={props.title}>
+        <div
+          className="modal-head"
+          onPointerDown={(e) => {
+            if (!window.matchMedia('(max-width: 640px)').matches || (e.target as HTMLElement).closest('button')) return
+            drag.current = { y: e.clientY, t: e.timeStamp }
+            e.currentTarget.setPointerCapture(e.pointerId)
+            sheet.current?.classList.add('dragging')
+          }}
+          onPointerMove={(e) => drag.current && sheet.current?.style.setProperty('--pull', `${pull(e)}px`)}
+          onPointerUp={(e) => {
+            if (!drag.current) return
+            const d = pull(e)
+            const flick = d > 30 && d / Math.max(1, e.timeStamp - drag.current.t) > 0.6
+            settle()
+            if (d > 120 || flick) props.onClose()
+          }}
+          onPointerCancel={settle}
+        >
           <h3>{props.title}</h3>
           <button className="icon-btn sm" onClick={props.onClose} aria-label="Luk">
             <Icon name="x" size={18} />
@@ -124,8 +150,25 @@ export function MG({ group }: { group: MuscleGroup }) {
 }
 
 export function Tabs<T extends string>(props: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (t: T) => void }) {
+  // Den hvide flade glider hen til den valgte fane
+  const bar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = bar.current
+    if (!el) return
+    const place = () => {
+      const on = el.querySelector<HTMLElement>('[aria-selected="true"]')
+      if (!on) return
+      el.style.setProperty('--x', `${on.offsetLeft}px`)
+      el.style.setProperty('--w', `${on.offsetWidth}px`)
+    }
+    place()
+    const ro = new ResizeObserver(place)
+    el.querySelectorAll('button').forEach((b) => ro.observe(b))
+    return () => ro.disconnect()
+  }, [props.value, props.tabs.length])
   return (
-    <div className="tabs" role="tablist">
+    <div className="tabs" role="tablist" ref={bar}>
+      <span className="tabs-thumb" aria-hidden="true" />
       {props.tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={props.value === t.id} onClick={() => props.onChange(t.id)}>
           {t.label}

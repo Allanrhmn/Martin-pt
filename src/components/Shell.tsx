@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useState } from 'react'
 import { useRouter } from '../router'
 import { logout } from '../data/api'
 import type { Profile } from '../data/types'
@@ -17,7 +17,20 @@ export interface NavItem {
   group?: string
 }
 
-export function Shell({ me, items, base, children }: { me: Profile; items: NavItem[]; base: string; children: React.ReactNode }) {
+/** Er siden scrollet forbi toppen? Bruges til topbjælken på telefon. */
+function useScrolled(limit: number) {
+  const [past, setPast] = useState(false)
+  useEffect(() => {
+    const on = () => setPast(window.scrollY > limit)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [limit])
+  return past
+}
+
+/** `stage`: siden starter med et foto, der går helt op bag topbjælken og ind under sidemenuen */
+export function Shell({ me, items, base, stage, children }: { me: Profile; items: NavItem[]; base: string; stage?: boolean; children: React.ReactNode }) {
   const { parts, nav } = useRouter()
   const [more, setMore] = useState(false)
   const current = parts[1] ?? ''
@@ -29,16 +42,20 @@ export function Shell({ me, items, base, children }: { me: Profile; items: NavIt
     logout()
     nav('')
   }
-  // Kundeappens stil (client-app.css) skal også nå dialoger og beskeder, der ligger uden for skallen
+  // Appens stil (apple.css og client-app.css) skal også nå dialoger og beskeder, der ligger uden for skallen
   useLayoutEffect(() => {
-    if (me.role !== 'client') return
-    document.body.classList.add('client-app')
-    return () => document.body.classList.remove('client-app')
+    const names = me.role === 'client' ? ['app', 'client-app'] : ['app']
+    document.body.classList.add(...names)
+    return () => document.body.classList.remove(...names)
   }, [me.role])
+  const scrolled = useScrolled(stage ? 480 : 44)
+  const moved = useScrolled(44)
   const primary = items.filter((i) => i.primary)
   const rest = items.filter((i) => !i.primary)
   const restActive = rest.some((i) => i.path === current)
   const restCount = rest.reduce((n, i) => n + (i.count ?? 0), 0)
+  const tab = primary.findIndex((i) => i.path === current)
+  const title = items.find((i) => i.path === current)?.label
 
   return (
     <div className={`shell role-${me.role}`}>
@@ -75,10 +92,11 @@ export function Shell({ me, items, base, children }: { me: Profile; items: NavIt
       </aside>
 
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <header className="mobile-top">
+        <header className={`mobile-top${stage && !scrolled ? ` over-photo${moved ? ' moved' : ''}` : ''}${scrolled && title ? ' scrolled' : ''}`}>
           <button className="brand" onClick={() => go('')}>
             <Logo />
           </button>
+          {title && <span className="bar-title" aria-hidden="true">{title}</span>}
           <div className="row" style={{ gap: 8 }}>
             <ThemeButton />
             <button className="icon-btn" onClick={() => setMore(true)} aria-label="Profil og flere sider">
@@ -90,15 +108,18 @@ export function Shell({ me, items, base, children }: { me: Profile; items: NavIt
       </div>
 
       <nav className="bottom-nav" aria-label="Menu">
-        {primary.map((it) => (
-          <button key={it.path} aria-current={current === it.path ? 'page' : undefined} onClick={() => go(it.path)}>
-            <Icon name={it.icon} size={22} />
-            {it.label}
-            {!!it.count && <span className="badge">{it.count}</span>}
-          </button>
-        ))}
-        <button aria-current={restActive ? 'page' : undefined} onClick={() => setMore(true)} aria-haspopup="dialog">
-          <Icon name="more" size={22} />
+        <div className="tab-capsule" style={{ ['--tabs' as string]: primary.length, ['--tab' as string]: Math.max(tab, 0) }}>
+          <span className="tab-thumb" hidden={tab < 0} />
+          {primary.map((it) => (
+            <button key={it.path} aria-current={current === it.path ? 'page' : undefined} onClick={() => go(it.path)}>
+              <Icon name={it.icon} size={24} />
+              {it.label}
+              {!!it.count && <span className="badge">{it.count}</span>}
+            </button>
+          ))}
+        </div>
+        <button className="tab-more" aria-current={restActive ? 'page' : undefined} onClick={() => setMore(true)} aria-haspopup="dialog">
+          <Icon name="more" size={24} />
           Mere
           {!!restCount && <span className="badge">{restCount}</span>}
         </button>
@@ -124,7 +145,7 @@ export function Shell({ me, items, base, children }: { me: Profile; items: NavIt
           </div>
           <h4 className="small muted" style={{ margin: '4px 0 0' }}>Farvetema</h4>
           <ThemeGrid />
-          <button className={`btn ${me.role === 'client' ? 'ghost' : 'danger'} block`} onClick={out}>
+          <button className="btn ghost block" onClick={out}>
             <Icon name="logout" size={18} />
             Log ud
           </button>

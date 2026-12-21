@@ -78,10 +78,10 @@ function Overview({ me }: { me: Profile }) {
       <div className="dash-grid">
         <div className="dash-main">
           <div className="dash-tiles">
-            <StatTile tint="sage" label="Kunder" value={cs.length} sub="aktive" onClick={() => nav('admin/kunder')} />
-            <StatTile tint="butter" label="I dag" value={todays.length} sub={todays.length === 1 ? 'møde' : 'møder'} onClick={() => nav('admin/kalender')} />
-            <StatTile tint="lilac" label="Pas" value={weekLogs} sub="logget de sidste 7 dage" />
-            <StatTile tint="blush" label="Beskeder" value={unread} sub="venter på svar" onClick={() => nav('admin/beskeder')} />
+            <StatTile tint="sage" icon="users" label="Kunder" value={cs.length} sub="aktive" onClick={() => nav('admin/kunder')} />
+            <StatTile tint="butter" icon="calendar" label="I dag" value={todays.length} sub={todays.length === 1 ? 'møde' : 'møder'} onClick={() => nav('admin/kalender')} />
+            <StatTile tint="lilac" icon="dumbbell" label="Pas" value={weekLogs} sub="logget de sidste 7 dage" />
+            <StatTile tint="blush" icon="chat" label="Beskeder" value={unread} sub="venter på svar" onClick={() => nav('admin/beskeder')} />
           </div>
           <div className="dash-sec">
             <div className="dash-h">
@@ -92,7 +92,7 @@ function Overview({ me }: { me: Profile }) {
                 <Empty icon="check">Ingen kunder kræver noget lige nu.</Empty>
               </section>
             ) : (
-              <div className="stack" style={{ gap: 10 }}>
+              <div className="row-group">
                 {att.map((a, i) => (
                   <ScheduleItem
                     key={i}
@@ -115,7 +115,7 @@ function Overview({ me }: { me: Profile }) {
             </button>
           </div>
           <MonthCalendar booked={all.map((b) => b.start)} done={db.logs.filter((l) => l.finishedAt).map((l) => l.startedAt)} />
-          <div className="stack" style={{ gap: 10 }}>
+          <div className="row-group">
             {next.length === 0 ? (
               <ScheduleItem tint="sand" icon="calendar" title="Ingen møder de næste 7 dage" sub="Kunderne booker selv ud fra dine faste tider" onClick={() => nav('admin/kalender')} />
             ) : (

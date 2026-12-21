@@ -5,7 +5,7 @@ import { activeProgram, freeSlots, billing, isPaid, kr, per, refreshSubscription
 import type { BookingKind, Db, Profile } from '../../data/types'
 import { site } from '../../config'
 import { PageHead, Shell } from '../../components/Shell'
-import { Avatar, ConfirmButton, CopyText, Empty, LoadButton, PlateBar, useToast } from '../../components/ui'
+import { ActivityRings, Avatar, ConfirmButton, CopyText, Empty, LoadButton, PlateBar, useToast } from '../../components/ui'
 import { PushCard } from '../../components/PushCard'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, goalOrder, isShortGoal, plusDays, weeksAhead } from '../../components/shared'
@@ -34,7 +34,7 @@ export function ClientApp({ me }: { me: Profile }) {
   ]
   if (db.pricing.paymentsEnabled || db.subscriptions.some((s) => s.clientId === me.id)) items.splice(items.length - 1, 0, { path: 'betaling', label: 'Betaling', icon: 'card', group: 'Konto' })
   return (
-    <Shell me={me} items={items} base="kunde">
+    <Shell me={me} items={items} base="kunde" stage={section === ''}>
       {section === '' && <Overview me={me} />}
       {section === 'program' && <MyProgram me={me} />}
       {section === 'pas' && parts[2] && <Workout me={me} logId={parts[2]} />}
@@ -122,90 +122,100 @@ function Overview({ me }: { me: Profile }) {
     .map((it) => ({ ex: exs.get(it.exerciseId), weight: lastSetsForExercise(db.logs, me.id, it.exerciseId, draft?.id ?? '')[0]?.weight }))
     .find((x) => isBarbell(x.ex) && x.weight != null && x.weight >= BAR_KG)
   return (
-    <div className="dash">
-      <header className="dash-hello">
-        <h1 className="grow">{dayLong(new Date())}</h1>
-        {unread > 0 && (
-          <button className="btn ghost sm" onClick={() => nav('kunde/beskeder')}>
-            <Icon name="chat" size={16} />
-            {unread === 1 ? '1 ny besked' : `${unread} nye beskeder`}
-          </button>
-        )}
-      </header>
-
-      <div className="dash-grid">
-        <div className="dash-main">
-          {nxt ? (
-            <section className="photo-card dash-hero" style={bg(dayPhoto(nxt.day.name, nxt.prog.days.indexOf(nxt.day)))}>
-              <div className="photo-body">
-                <div className="hero-line">
-                  <div>
-                    <p className="hero-kicker">{draft ? 'Pas i gang' : 'Næste pas'}</p>
-                    <h2>{draft ? draft.dayName : nxt.day.name}</h2>
-                    <p className="hero-meta">{nxt.prog.name.split(',')[0]}, {nxt.day.items.length} øvelser, ca. {duration(estimatedMinutes(nxt.day))}</p>
-                  </div>
-                  {firstLift && !draft && (
-                    <div className="hero-bar">
-                      <p className="hero-meta">{firstLift.ex!.name}, {fmtKg(firstLift.weight!)} sidste gang</p>
-                      <PlateBar total={firstLift.weight!} />
-                    </div>
-                  )}
-                </div>
-                <div className="row">
-                  {draft ? (
-                    <button className="btn lg" onClick={() => nav(`kunde/pas/${draft.id}`)}>
-                      <Icon name="play" size={18} />
-                      Fortsæt pas
-                    </button>
-                  ) : (
-                    <button className="btn lg" onClick={() => start(nxt.prog.id, nxt.day.id)}>
-                      <Icon name="play" size={18} />
-                      Start pas
-                    </button>
-                  )}
-                  {!draft && (
-                    <button className="btn lg photo-glass secondary" onClick={() => nav(`kunde/pas/${startFreeWorkout(me.id)}`)}>
-                      <Icon name="plus" size={18} />
-                      Frit pas
-                    </button>
-                  )}
-                </div>
+    <div className="dash has-stage">
+      <section className="stage">
+        <div className="stage-bg" style={bg(nxt ? dayPhoto(nxt.day.name, nxt.prog.days.indexOf(nxt.day)) : photos.signup)} aria-hidden="true" />
+        <header className="stage-top">
+          <h1>{dayLong(new Date())}</h1>
+          {unread > 0 && (
+            <button className="btn photo-glass sm" onClick={() => nav('kunde/beskeder')}>
+              <Icon name="chat" size={16} />
+              {unread === 1 ? '1 ny besked' : `${unread} nye beskeder`}
+            </button>
+          )}
+        </header>
+        {nxt ? (
+          <div className="stage-body">
+            <div>
+              <p className="hero-kicker">{draft ? 'Pas i gang' : 'Næste pas'}</p>
+              <h2>{draft ? draft.dayName : nxt.day.name}</h2>
+              <p className="hero-meta">{nxt.prog.name.split(',')[0]}, {nxt.day.items.length} øvelser, ca. {duration(estimatedMinutes(nxt.day))}</p>
+            </div>
+            {firstLift && !draft && (
+              <div className="hero-bar">
+                <p className="hero-meta">{firstLift.ex!.name}, {fmtKg(firstLift.weight!)} sidste gang</p>
+                <PlateBar total={firstLift.weight!} />
               </div>
-            </section>
-          ) : (
-            <section className="photo-card dash-hero" style={bg(photos.signup)}>
-              <div className="photo-body">
-                <h2>{meeting ? 'Dit program er på vej' : 'Book dit opstartsmøde'}</h2>
-                {meeting && <p className="hero-meta">{`${meeting.kind} ${relative(meeting.start)}`}</p>}
-                <div className="row">
-                  {!meeting && (
-                    <button className="btn lg" onClick={() => nav('kunde/book')}>
-                      <Icon name="calendar" size={18} />
-                      Book tid
-                    </button>
-                  )}
-                  <button className={`btn lg ${meeting ? '' : 'photo-glass'}`} onClick={() => nav(`kunde/pas/${startFreeWorkout(me.id)}`)}>
+            )}
+            <div className="stage-actions">
+              {draft ? (
+                <button className="btn lg" onClick={() => nav(`kunde/pas/${draft.id}`)}>
+                  <Icon name="play" size={18} />
+                  Fortsæt pas
+                </button>
+              ) : (
+                <>
+                  <button className="btn lg" onClick={() => start(nxt.prog.id, nxt.day.id)}>
+                    <Icon name="play" size={18} />
+                    Start pas
+                  </button>
+                  <button className="btn lg photo-glass" onClick={() => nav(`kunde/pas/${startFreeWorkout(me.id)}`)}>
                     <Icon name="plus" size={18} />
                     Frit pas
                   </button>
-                </div>
-              </div>
-            </section>
-          )}
+                </>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="stage-body">
+            <div>
+              <h2>{meeting ? 'Dit program er på vej' : 'Book dit opstartsmøde'}</h2>
+              {meeting && <p className="hero-meta">{`${meeting.kind} ${relative(meeting.start)}`}</p>}
+            </div>
+            <div className="stage-actions">
+              {!meeting && (
+                <button className="btn lg" onClick={() => nav('kunde/book')}>
+                  <Icon name="calendar" size={18} />
+                  Book tid
+                </button>
+              )}
+              <button className={`btn lg ${meeting ? '' : 'photo-glass'}`} onClick={() => nav(`kunde/pas/${startFreeWorkout(me.id)}`)}>
+                <Icon name="plus" size={18} />
+                Frit pas
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
 
+      <div className="dash-grid">
+        <div className="dash-main">
           <div className="dash-sec">
             <div className="dash-h">
               <h2>Din uge</h2>
-              {thisWeek >= target && <span className="pill accent">Ugens mål er nået</span>}
+              {thisWeek >= target && <span className="pill ok">Ugens mål er nået</span>}
             </div>
-            <div className="dash-tiles">
-              <StatTile tint="sage" label="Pas" value={thisWeek} of={target} onClick={() => nav('kunde/historik')} />
-              <StatTile tint="butter" label="Minutter" value={week.minutes} of={minutesGoal} onClick={() => nav('kunde/historik')} />
-              <StatTile tint="lilac" label={streak === 1 ? 'Uge i træk' : 'Uger i træk'} value={streak} onClick={() => nav('kunde/historik')} />
-              <StatTile tint="blush" label={records === 1 ? 'Rekord' : 'Rekorder'} value={records} onClick={() => nav('kunde/rekorder')} />
+            <div className="week-widgets">
+              <section className="panel week-widget">
+                <button type="button" className="week-rings" onClick={() => nav('kunde/historik')}>
+                  <ActivityRings size={112} rings={[{ value: thisWeek, max: target, color: 'var(--ring-1)' }, { value: week.minutes, max: minutesGoal, color: 'var(--ring-2)' }]} />
+                  <span className="ring-keys">
+                    <span style={{ ['--c' as string]: 'var(--ring-1)' }}>
+                      <span className="small muted">Pas</span>
+                      <b>{thisWeek} af {target}</b>
+                    </span>
+                    <span style={{ ['--c' as string]: 'var(--ring-2)' }}>
+                      <span className="small muted">Minutter</span>
+                      <b>{week.minutes} af {minutesGoal}</b>
+                    </span>
+                  </span>
+                </button>
+                <WeekStrip start={weekStart} trained={done.map((l) => l.startedAt)} booked={meetings.map((b) => b.start)} />
+              </section>
+              <StatTile tint="butter" icon="flame" label={streak === 1 ? 'Uge i træk' : 'Uger i træk'} value={streak} onClick={() => nav('kunde/historik')} />
+              <StatTile tint="lilac" icon="trophy" label={records === 1 ? 'Rekord' : 'Rekorder'} value={records} onClick={() => nav('kunde/rekorder')} />
             </div>
-            <WeekStrip start={weekStart} trained={done.map((l) => l.startedAt)} booked={meetings.map((b) => b.start)} />
-            {thisWeek === 0 && <p className="small muted">Ingen pas endnu i denne uge. {nxt ? `Næste pas er ${nxt.day.name}.` : 'Start et frit pas, eller book en tid.'}</p>}
           </div>
 
           {goalCards.length > 0 && (
@@ -272,7 +282,7 @@ function Overview({ me }: { me: Profile }) {
 
         <aside className="dash-side">
           <MonthCalendar done={done.map((l) => l.startedAt)} booked={meetings.map((b) => b.start)} />
-          <div className="stack" style={{ gap: 10 }}>
+          <div className="row-group">
             {meetings.slice(0, 3).map((b) => (
               <ScheduleItem key={b.id} tint="sand" icon={b.kind === 'Videokald' ? 'video' : 'calendar'} title={b.kind} sub={`${dayLong(b.start)} kl. ${time(b.start)}`} onClick={() => nav('kunde/book')} />
             ))}
@@ -858,9 +868,9 @@ function Records({ me }: { me: Profile }) {
       ) : (
         <div className="stack-lg">
           <div className="dash-tiles three">
-            <StatTile tint="blush" label="Rekorder" value={recs.length} />
-            <StatTile tint="butter" label="Løftet i alt" value={totalKg >= 1000 ? `${String(Math.round(totalKg / 100) / 10).replace('.', ',')} t` : `${totalKg} kg`} />
-            <StatTile tint="sage" label="Pas" value={done.length} />
+            <StatTile tint="blush" icon="trophy" label="Rekorder" value={recs.length} />
+            <StatTile tint="butter" icon="dumbbell" label="Løftet i alt" value={totalKg >= 1000 ? `${String(Math.round(totalKg / 100) / 10).replace('.', ',')} t` : `${totalKg} kg`} />
+            <StatTile tint="sage" icon="check" label="Pas" value={done.length} />
           </div>
           <section className="panel stack">
             <div className="row-between">

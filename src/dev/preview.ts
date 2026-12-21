@@ -35,7 +35,7 @@ const data: Partial<Db> = {
     { id: C, role: 'client', name: 'Anna Jensen', email: 'anna@example.com', phone: '', createdAt: day(-40) },
     { id: C2, role: 'client', name: 'Jonas Holm', email: 'jonas@example.com', phone: '', createdAt: day(-12) },
   ] as any,
-  intakes: [{ clientId: C, goals: ['Blive stærkere'], goalText: '', obstacles: '', daysPerWeek: 3, sessionMinutes: 60, experience: 'Lidt erfaring', trainingPlaces: ['Fitnesscenter'], hasInjury: false, injuryAreas: [], injuries: '', consentData: true } as any],
+  intakes: [{ clientId: C, createdAt: day(-40), goals: ['Blive stærkere'], goalText: '', obstacles: '', daysPerWeek: 3, sessionMinutes: 60, experience: 'Lidt erfaring', trainingPlaces: ['Fitnesscenter'], hasInjury: false, injuryAreas: [], injuries: '', consentData: true } as any],
   programs: [program as any],
   logs: [
     log('l1', -20, 'd1', 'Ben og core', 30), log('l2', -18, 'd2', 'Overkrop', 30), log('l3', -13, 'd1', 'Ben og core', 32.5),

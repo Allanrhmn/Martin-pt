@@ -5,25 +5,16 @@ import { cap, startOfDay } from '../lib/util'
 
 export type Tint = 'sage' | 'butter' | 'lilac' | 'blush' | 'sand'
 
-/** Rund knap med en pil på skrå, som på kortene */
-export function GoArrow() {
-  return (
-    <span className="go-arrow" aria-hidden="true">
-      <Icon name="arrow-right" size={18} />
-    </span>
-  )
-}
-
-export function StatTile({ label, value, of, sub, tint, onClick }: { label: string; value: React.ReactNode; of?: React.ReactNode; sub?: string; tint: Tint; onClick?: () => void }) {
+/** Lille widget: farvet ikon og navn øverst, tallet nederst */
+export function StatTile({ label, icon, value, sub, tint, onClick }: { label: string; icon: string; value: React.ReactNode; sub?: string; tint: Tint; onClick?: () => void }) {
   const body = (
     <>
-      <span className="dt-label">{label}</span>
-      <span className="dt-value">
-        {value}
-        {of != null && <small>/{of}</small>}
+      <span className="dt-label">
+        <span className="dt-ico"><Icon name={icon} size={16} /></span>
+        {label}
       </span>
+      <span className="dt-value">{value}</span>
       {sub && <span className="dt-sub">{sub}</span>}
-      {onClick && <GoArrow />}
     </>
   )
   return onClick ? (

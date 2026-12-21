@@ -1,0 +1,466 @@
+/* =====================================================================
+   Apple-stilen (2026-12-21): farver, glas, knapper, menuer og forsider.
+   Fælles for kundeappen, trænersiden og den offentlige side. Indlæses sidst.
+
+   To lag, som i iOS 26:
+   - Indhold: ensfarvede flader i grupper. Aldrig glas.
+   - Betjening, der svæver over indholdet: menuer, ark, bannere og knapper på
+     fotos. Kun de er glas (.g-*-reglerne nedenfor).
+   Rød er den ene vigtigste handling, det valgte punkt og ulæst.
+   Skrifterne er stadig Funnel Display og Host Grotesk (typography.css).
+   ===================================================================== */
+
+/* ---------- Farver og mål ---------- */
+:root:root {
+  --bg: #000; --surface-solid: #1c1c1e; --surface: #1c1c1e; --surface-2: #2c2c2e; --surface-3: #3a3a3d;
+  --ink: #f5f5f7; --muted: #a3a3aa; --line: rgba(255, 255, 255, 0.1);
+  --fill: rgba(120, 120, 128, 0.32); --fill-hover: rgba(120, 120, 128, 0.44);
+  --accent: #d92b31; --accent-ink: #fff; --accent-text: #ff6f69; --accent-soft: rgba(217, 43, 49, 0.22);
+  --ok: #4cd07d; --ok-soft: rgba(76, 208, 125, 0.16); --ok-ink: #06210f;
+  --warn: #f0b84a; --warn-soft: rgba(240, 184, 74, 0.16); --danger: #ff6f69; --danger-soft: rgba(255, 111, 105, 0.16);
+  --mine: #48484c; --mine-ink: #f5f5f7; --body-sec: #6c6c72; --body-base: #2c2c2e;
+  --ring-1: #ff4b4f; --ring-2: #ff9f2e;
+  --c-green: #2f9e54; --c-orange: #d97706; --c-violet: #7466e3; --c-gray: #6e6e75;
+  --glass-fill: rgba(40, 40, 44, 0.62); --glass-thick: rgba(34, 34, 37, 0.84); --glass-pick: rgba(255, 255, 255, 0.14);
+  --glass-rim: linear-gradient(145deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0.05) 66%, rgba(255, 255, 255, 0.28));
+  --glass-lift: 0 10px 30px rgba(0, 0, 0, 0.42);
+  --glass-strong: var(--glass-thick); --glass-edge: transparent; --glass-shadow: none; --glass-hi: transparent;
+  --r: 14px; --r-lg: 24px; --r-xl: 32px; --control: 14px; --dash-r: 24px; --dash-card: var(--surface-solid);
+  --float: var(--glass-lift); --nav-h: 64px; --pub-h: 66px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+:root:root[data-theme='light'] {
+  --bg: #f2f2f5; --surface-solid: #fff; --surface: #fff; --surface-2: #ededf1; --surface-3: #dcdce1;
+  --ink: #131315; --muted: #63636b; --line: rgba(60, 60, 67, 0.15);
+  --fill: rgba(120, 120, 128, 0.15); --fill-hover: rgba(120, 120, 128, 0.24);
+  --accent: #cf2027; --accent-text: #bd1a21; --accent-soft: rgba(207, 32, 39, 0.1);
+  --ok: #1a7a41; --ok-soft: #e0f3e7; --ok-ink: #fff; --warn: #8a5600; --warn-soft: #fbeed6; --danger: #bd1a21; --danger-soft: #fbe6e6;
+  --mine: #232326; --mine-ink: #f5f5f7; --body-sec: #b4b4bb; --body-base: #e2e2e7;
+  --ring-1: #e0282f; --ring-2: #f08a12;
+  --glass-fill: rgba(255, 255, 255, 0.66); --glass-thick: rgba(250, 250, 252, 0.88); --glass-pick: rgba(120, 120, 128, 0.18);
+  --glass-rim: linear-gradient(145deg, #fff, rgba(255, 255, 255, 0.5) 32%, rgba(60, 60, 67, 0.1) 66%, rgba(255, 255, 255, 0.9));
+  --glass-lift: 0 0 0 0.5px rgba(60, 60, 67, 0.1), 0 10px 30px rgba(40, 40, 50, 0.16);
+}
+@media (prefers-color-scheme: light) {
+  :root:root:not([data-theme]) {
+    --bg: #f2f2f5; --surface-solid: #fff; --surface: #fff; --surface-2: #ededf1; --surface-3: #dcdce1;
+    --ink: #131315; --muted: #63636b; --line: rgba(60, 60, 67, 0.15);
+    --fill: rgba(120, 120, 128, 0.15); --fill-hover: rgba(120, 120, 128, 0.24);
+    --accent: #cf2027; --accent-text: #bd1a21; --accent-soft: rgba(207, 32, 39, 0.1);
+    --ok: #1a7a41; --ok-soft: #e0f3e7; --ok-ink: #fff; --warn: #8a5600; --warn-soft: #fbeed6; --danger: #bd1a21; --danger-soft: #fbe6e6;
+    --mine: #232326; --mine-ink: #f5f5f7; --body-sec: #b4b4bb; --body-base: #e2e2e7;
+    --ring-1: #e0282f; --ring-2: #f08a12;
+    --glass-fill: rgba(255, 255, 255, 0.66); --glass-thick: rgba(250, 250, 252, 0.88); --glass-pick: rgba(120, 120, 128, 0.18);
+    --glass-rim: linear-gradient(145deg, #fff, rgba(255, 255, 255, 0.5) 32%, rgba(60, 60, 67, 0.1) 66%, rgba(255, 255, 255, 0.9));
+    --glass-lift: 0 0 0 0.5px rgba(60, 60, 67, 0.1), 0 10px 30px rgba(40, 40, 50, 0.16);
+  }
+}
+body { background: var(--bg); color: var(--ink); }
+:is(b, strong) { font-weight: 600; }
+:focus-visible { outline: 2px solid var(--ink) !important; outline-offset: 2px; }
+
+/* ---------- Glas ---------- */
+.tab-capsule, .tab-more, .side, .pub-header .wrap:first-child, .cookie-note, .toast, body .rest:not(.ready),
+.mobile-top .icon-btn, .photo-glass, body .msg-actions {
+  background: var(--glass-fill) !important; border: 0 !important; box-shadow: var(--glass-lift) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important; backdrop-filter: blur(24px) saturate(180%) !important;
+}
+/* Ark og bannere har meget tekst: tykkere glas */
+body .modal, body .banner, .cookie-note, .pub-header.open .wrap:first-child {
+  background: var(--glass-thick) !important; border: 0 !important; box-shadow: var(--glass-lift) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(180%) !important; backdrop-filter: blur(36px) saturate(180%) !important;
+}
+/* Lyskanten: lys foroven til venstre og forneden til højre, næsten væk imellem */
+.tab-capsule::before, .tab-more::before, .side::before, .pub-header .wrap:first-child::before, .cookie-note::before, .toast::before, body .rest:not(.ready)::before,
+.mobile-top .icon-btn::before, .photo-glass::before, body .modal::before, body .banner::before {
+  content: ''; display: block !important; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: var(--glass-rim); opacity: 1; mix-blend-mode: normal;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.tab-capsule, .tab-more, .pub-header .wrap:first-child, .mobile-top .icon-btn, .photo-glass { position: relative; }
+/* Over fotos er glasset altid mørkt med lys tekst */
+.photo-glass, .mobile-top.over-photo .icon-btn { --glass-fill: rgba(70, 70, 76, 0.42); --glass-lift: none; color: #fff !important;
+  --glass-rim: linear-gradient(145deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.14) 32%, rgba(255, 255, 255, 0.08) 66%, rgba(255, 255, 255, 0.36)); }
+
+/* ---------- Knapper ---------- */
+.btn, .icon-btn, .toggle, .seg label { border-radius: 999px !important; }
+.btn { min-height: 44px; padding: 10px 20px; border: 0; font-size: 1rem; font-weight: 600; text-shadow: none; transition: transform 0.3s var(--ease), background-color 0.15s, opacity 0.15s; }
+.btn.sm { min-height: 36px; padding: 7px 16px; font-size: 0.92rem; }
+.btn.lg { min-height: 50px; padding: 12px 24px; font-size: 1.06rem; }
+.btn:not(.ghost):not(.outline):not(.quiet):not(.danger):not(.inverse):not(.photo-glass), .icon-btn.accent {
+  background: var(--accent); color: var(--accent-ink); border: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important; filter: none;
+}
+.btn:not(.ghost):not(.outline):not(.quiet):not(.danger):not(.inverse):not(.photo-glass):hover:not(:disabled), .icon-btn.accent:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.btn.ghost, .btn.outline, .btn.danger, .icon-btn:not(.accent):not(.inverse) {
+  background: var(--fill); color: var(--ink); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.btn.danger { color: var(--danger); }
+.btn.quiet { background: none; border: 0; box-shadow: none; color: var(--accent-text); padding-inline: 0; min-height: 40px; white-space: nowrap; }
+.btn:hover, .icon-btn:hover { filter: none; }
+.btn:is(.ghost, .outline, .danger):hover:not(:disabled), .icon-btn:not(.accent):not(.inverse):hover:not(:disabled) { background: var(--fill-hover); border: 0; }
+.btn.quiet:hover:not(:disabled) { background: none; opacity: 0.7; }
+@media (hover: hover) { .btn:hover:not(:disabled), .btn.lg:not(.ghost):hover, .icon-btn:hover:not(:disabled) { transform: none; } }
+.btn:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: scale(0.96); opacity: 0.85; }
+/* Glasknapper giver sig den anden vej: de løfter sig mod fingeren */
+.photo-glass:active:not(:disabled), .mobile-top .icon-btn:active:not(:disabled), .tab-more:active { transform: scale(1.06) !important; opacity: 1 !important; }
+.btn:disabled, .icon-btn:disabled { opacity: 0.4; filter: none; }
+.icon-btn { transition: transform 0.3s var(--ease), background-color 0.15s; }
+.icon-btn:has(> .avatar) { padding: 0; overflow: hidden; }
+.icon-btn > .avatar { width: 100%; height: 100%; border-radius: inherit; display: grid; place-items: center; background: transparent; }
+.client-actions .btn { border-radius: 16px !important; }
+.img-preview .icon-btn { background: var(--surface-3) !important; }
+
+/* ---------- Felter, kontakter og faner ---------- */
+input:not([type='checkbox']):not([type='radio']), textarea, select { border: 0; border-radius: var(--r) !important; background: var(--surface-2); }
+input:focus, textarea:focus, select:focus { border: 0; box-shadow: 0 0 0 2px var(--ink) !important; outline: none !important; }
+/* Afkrydsning i appen og cookieboksen er en kontakt, som i Indstillinger */
+body.app .check input[type='checkbox'], .cookie-cat input[type='checkbox'] {
+  -webkit-appearance: none; appearance: none; position: relative; width: 52px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 999px; flex: none; cursor: pointer;
+  background: var(--fill-hover); transition: background-color 0.25s;
+}
+body.app .check input[type='checkbox']::after, .cookie-cat input[type='checkbox']::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 28px; height: 28px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); transition: transform 0.3s var(--ease);
+}
+body.app .check input[type='checkbox']:checked, .cookie-cat input[type='checkbox']:checked { background: #2aa952; }
+body.app .check input[type='checkbox']:checked::after, .cookie-cat input[type='checkbox']:checked::after { transform: translateX(20px); }
+body.app .check { flex-direction: row-reverse; justify-content: space-between; align-items: center; }
+.cookie-cat input:disabled { opacity: 0.55; }
+
+.tabs { position: relative; gap: 0; padding: 3px; border: 0; border-radius: 999px; background: var(--fill); }
+.tabs-thumb { position: absolute; top: 3px; bottom: 3px; left: 0; width: var(--w, 0); transform: translateX(var(--x, 0)); border-radius: 999px; background: var(--surface-solid); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); transition: transform 0.4s var(--ease), width 0.4s var(--ease); }
+:root:not([data-theme='light']) .tabs-thumb { background: #636368; }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) .tabs-thumb { background: var(--surface-solid); } }
+.tabs button { position: relative; flex: 1 0 auto; justify-content: center; min-height: 38px; border-radius: 999px !important; font-weight: 500; color: var(--ink); }
+.tabs button[aria-selected='true'] { background: none; color: var(--ink); font-weight: 600; }
+.tabs button[aria-selected='true'] .badge { background: var(--accent); color: var(--accent-ink); }
+.seg { border: 0; padding: 3px; background: var(--fill); }
+.seg label.on { background: var(--surface-solid); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); }
+.toggle { border: 0; background: var(--fill); font-weight: 500; }
+.toggle:hover { background: var(--fill-hover); }
+.toggle[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+
+/* ---------- Flader ---------- */
+.panel, .ex-card, .price-card, .client-card, .client-head, .builder-lib { background: var(--surface-solid) !important; border: 0 !important; border-radius: var(--r-lg) !important; box-shadow: none !important; }
+.panel:not(.tight) { padding: 20px; }
+.panel.tight { overflow: hidden; }
+.panel.chat-page { overflow: visible; }
+.badge { min-width: 20px; height: 20px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
+.pill { border: 0; border-radius: 999px; font-weight: 500; }
+.pill:not(.ok):not(.warn):not(.danger):not(.solid):not(.accent) { background: var(--fill); color: var(--ink); }
+.notice { border: 0; border-radius: var(--r); background: var(--warn-soft); }
+.notice.info { background: var(--fill); }
+.avatar { background: var(--surface-3); color: var(--ink); }
+.group-tile, .day-tile, .photo-card, .food-banner { border-radius: var(--r-lg) !important; }
+
+/* ---------- Ark ---------- */
+.overlay { background: rgba(0, 0, 0, 0.36); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body .modal { border-radius: 34px !important; animation-timing-function: var(--ease) !important; }
+.modal-head { padding: 20px 20px 12px 24px; }
+.modal-head h3 { font-size: 1.35rem; }
+.modal-body { padding: 4px 24px 24px; }
+.modal-foot { padding: 12px 24px 20px; border: 0; }
+.modal .panel { background: var(--fill) !important; }
+@media (max-width: 640px) {
+  .overlay { padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); place-items: end stretch; }
+  body .modal { padding-bottom: 0; max-height: 94%; transform: translateY(var(--pull, 0)); transition: transform 0.4s var(--ease); }
+  body .modal.dragging { transition: none; }
+  .modal-head { position: relative; padding-top: 26px; touch-action: none; }
+  .modal-head::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+}
+.menu-grid { gap: 8px; }
+.menu-grid button { border-radius: 18px; background: var(--fill); min-height: 56px; padding: 12px 16px; font-weight: 500; }
+.menu-grid button[aria-current='page'] { background: var(--ink); color: var(--bg); }
+body .banner { border-radius: 26px; }
+.toast { position: fixed; border-radius: 999px !important; padding: 12px 20px; width: max-content; max-width: calc(100vw - 32px); color: var(--ink); }
+
+/* ---------- Skal: svævende sidemenu på computer ---------- */
+body.app .shell { position: relative; grid-template-columns: 276px minmax(0, 1fr); overflow-x: clip; }
+body.app .side { top: 12px; height: calc(100dvh - 24px); margin: 12px 0 12px 12px; padding: 22px 12px 12px; gap: 10px; border-radius: 28px; z-index: 5; }
+.side .brand { padding: 2px 12px 10px; }
+.nav-group { padding: 18px 14px 6px; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.navitem { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px !important; color: var(--ink); font-weight: 500; }
+.navitem svg { width: 20px; height: 20px; opacity: 1; }
+.navitem:hover { background: var(--glass-pick); }
+.navitem[aria-current='page'] { background: var(--glass-pick); color: var(--ink); font-weight: 600; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.navitem[aria-current='page'] svg { color: var(--accent-text); }
+.navitem[aria-current='page']::after { display: none; }
+.side-foot { padding: 12px; border: 0; border-radius: 18px; background: var(--fill); }
+body.app .main { max-width: 1120px; padding-inline: 32px; }
+body.app .page-head { margin-bottom: 24px; }
+body.app .page-head h1, body.app .dash-hello h1 { font-size: 2.125rem !important; line-height: 1.15; }
+
+/* ---------- Skal: telefon ---------- */
+@media (max-width: 860px) {
+  body.app .shell { grid-template-columns: minmax(0, 1fr); }
+  body.app .main { padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(var(--nav-h) + 40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  body.app .side { display: none; }
+
+  /* Topbjælken har ingen flade. Indholdet toner blødt ud, når det glider ind under den. */
+  .mobile-top { padding-block: 8px; min-height: 60px; background: none !important; border: 0; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transition: color 0.25s; }
+  .mobile-top::before { content: ''; position: absolute; inset: calc(-1 * env(safe-area-inset-top, 0px)) 0 -14px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.25s;
+    background: linear-gradient(var(--bg) 30%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
+  .mobile-top.scrolled::before { opacity: 0.94; }
+  .mobile-top.over-photo { color: #fff; }
+  .mobile-top.over-photo .logo { background: #fff; }
+  .mobile-top .brand { color: inherit; transition: opacity 0.2s; }
+  .mobile-top .icon-btn { width: 44px; height: 44px; }
+  .bar-title { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-weight: 600; font-size: 1.06rem; opacity: 0; transform: translateY(8px); transition: opacity 0.2s, transform 0.3s var(--ease); pointer-events: none; }
+  .mobile-top.scrolled .bar-title { opacity: 1; transform: none; }
+
+  /* Fanelinjen svæver: fire faner i en kapsel og "Mere" i sin egen boble */
+  .bottom-nav { left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: var(--nav-h); padding: 0; gap: 8px; border: 0; overflow: visible;
+    background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .bottom-nav::before { content: ''; display: block; position: absolute; inset: -34px -14px calc(-14px - env(safe-area-inset-bottom, 0px)); z-index: -1; pointer-events: none; opacity: 1; mix-blend-mode: normal; border-radius: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 82%, transparent)); }
+  .tab-capsule { flex: 1; min-width: 0; display: flex; padding: 4px; border-radius: 999px; }
+  .tab-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--tabs)); transform: translateX(calc(100% * var(--tab))); border-radius: 999px; background: var(--glass-pick); transition: transform 0.45s var(--ease); }
+  .bottom-nav button { font-size: 0.7rem; font-weight: 500; gap: 1px; color: var(--ink); border-radius: 999px !important; }
+  .bottom-nav button[aria-current='page'] { color: var(--accent-text); font-weight: 600; }
+  .bottom-nav button[aria-current='page'] svg { animation: none; stroke-width: 2.3; }
+  .bottom-nav .tab-more { flex: none; width: var(--nav-h); height: var(--nav-h); }
+  .bottom-nav .badge { top: 5px; right: auto; left: calc(50% + 5px); min-width: 18px; height: 18px; padding: 0 5px; font-size: 0.7rem; }
+  .bottom-nav button[aria-current='page'] .badge { background: var(--accent); color: var(--accent-ink); }
+  .toast { bottom: calc(var(--nav-h) + 28px + env(safe-area-inset-bottom, 0px)); }
+  body.app .page-head { margin-bottom: 20px; }
+  body.client-app .chat-page { height: calc(100dvh - var(--nav-h) - 108px - env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- Forsider i appen ---------- */
+.dash { gap: 24px; }
+.dash-grid { gap: 28px; }
+.dash-main, .dash-side { gap: 28px; }
+.dash-side { top: 24px; }
+.dash-sec { gap: 12px; }
+.dash-h { min-height: 40px; }
+.dash-h h2, .dc-head b { font-size: 1.3rem !important; letter-spacing: -0.02em; }
+
+/* Foto i fuld bredde, der fortsætter bag topbjælken og ind under sidemenuen */
+.stage { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 72px; min-height: 420px; margin-top: -32px; padding: 32px 0 36px; color: #fff; }
+.stage-bg { position: absolute; z-index: -1; inset-block: 0; left: calc(50% - 50vw - 138px); width: 100vw; background: #0c0c0d center 38% / cover no-repeat; }
+.stage-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0.08) 34%, rgba(0, 0, 0, 0.66)); }
+.stage-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stage-top h1 { margin: 0; font-size: 1.3rem; }
+.stage-body { display: grid; grid-template-columns: 1fr auto; gap: 24px 32px; align-items: end; }
+.stage h2 { margin: 2px 0 6px; font-size: clamp(2.5rem, 5vw, 3.5rem); line-height: 1.05; }
+.stage .hero-kicker { font-weight: 600; }
+.stage .hero-meta { color: rgba(255, 255, 255, 0.84); font-size: 0.96rem; }
+.stage .hero-bar { --muted: rgba(255, 255, 255, 0.84); }
+.stage .hero-bar .bar { height: 48px; }
+.stage-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+body.app .main > .has-stage { animation-name: fade; }
+@media (max-width: 860px) {
+  .has-stage { gap: 0; }
+  .stage { min-height: min(68svh, 540px); margin: -72px -16px 0; padding: 78px 20px 56px; }
+  .stage-bg { left: 0; width: 100%; background-position: 50% 40%; }
+  .stage-body { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .stage-actions .btn { flex: 1; padding-inline: 14px; white-space: nowrap; }
+  /* Resten ligger som et ark oven på fotoet */
+  .has-stage .dash-grid { position: relative; margin: -28px -16px 0; padding: 20px 16px 0; border-radius: 28px 28px 0 0; background: var(--bg); }
+}
+
+/* Ugen: ringe og to små widgets */
+.week-widgets { display: grid; grid-template-columns: minmax(0, 1fr) 172px; gap: 12px; }
+.week-widget { grid-row: span 2; display: grid; gap: 18px; align-content: space-between; }
+.week-rings { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 24px; border-radius: 16px; }
+.ring-keys { display: grid; gap: 12px; }
+.ring-keys > span { display: grid; }
+.ring-keys b { font-family: var(--display); font-size: 1.45rem; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; }
+.ring-keys .small { display: inline-flex; align-items: center; gap: 7px; }
+.ring-keys .small::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+@media (max-width: 640px) { .week-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); } .week-widget { grid-row: auto; grid-column: 1 / -1; } }
+body.app .shell .week-strip { gap: 0; border: 0; margin: 0; }
+body.app .shell .week-strip li { gap: 4px; padding: 0; background: none; box-shadow: none; }
+body.app .shell .week-strip .ws-day { font-size: 0.78rem; font-weight: 400; }
+body.app .shell .week-strip .ws-dot { width: 36px; height: 36px; font-family: var(--body); font-size: 1rem; font-weight: 500; border-radius: 50%; }
+body.app .shell .week-strip li.today .ws-dot { background: var(--ink); color: var(--bg); }
+body.app .shell .week-strip li.trained .ws-dot { background: var(--ok-soft); color: var(--ok); }
+
+.tint-sage { --tc: var(--c-green); } .tint-butter { --tc: var(--c-orange); } .tint-lilac { --tc: var(--c-violet); }
+.tint-blush { --tc: var(--accent); } .tint-sand { --tc: var(--c-gray); }
+body.app .shell .dash-tiles { gap: 12px; border: 0; }
+body.app .shell .dash-tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body.app .shell .dash-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 112px; padding: 16px; border: 0; border-radius: var(--r-lg); background: var(--surface-solid); color: var(--ink); }
+body.app .shell .dash-tile .dt-label { order: 0; display: flex; align-items: center; gap: 8px; font-size: 0.92rem; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.dt-ico { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--tc); color: #fff; }
+body.app .shell .dash-tile .dt-value { order: 1; margin-top: auto; padding-top: 12px; font-size: 2rem; line-height: 1.1; white-space: nowrap; }
+body.app .shell .dash-tile .dt-sub { order: 2; font-size: 0.85rem; line-height: 1.35; opacity: 1; color: var(--muted); max-width: none; white-space: normal; }
+body.app .shell button.dash-tile:hover { transform: none; box-shadow: none; background: color-mix(in srgb, var(--ink) 5%, var(--surface-solid)); }
+body.app .shell button.dash-tile { transition: transform 0.3s var(--ease), background-color 0.15s; }
+body.app .shell button.dash-tile:active { transform: scale(0.97); }
+@media (max-width: 640px) {
+  body.app .shell .dash-tiles.three .dash-tile { padding: 14px 12px; }
+  body.app .shell .dash-tiles.three .dt-ico { display: none; }
+  body.app .shell .dash-tiles.three .dt-value { font-size: 1.55rem; }
+}
+
+/* Grupperede lister: rækker i én flade, skillelinjen starter ved teksten */
+.row-group, body.app .goal-rows { overflow: hidden; border: 0; border-radius: var(--r-lg); background: var(--surface-solid); }
+body.app .shell .dash-sched { position: relative; gap: 14px; align-items: center; min-height: 64px; padding: 12px 16px; border: 0; border-radius: 0; background: none; color: var(--ink); }
+body.app .shell .si-ico { width: 34px; height: 34px; margin: 0; border-radius: 50%; background: var(--tc); color: #fff; }
+body.app .shell .si-ico svg { width: 18px; height: 18px; }
+body.app .shell .dash-sched .small { color: var(--muted); opacity: 1; }
+body.app .shell .dash-sched + .dash-sched::before { content: ''; position: absolute; top: 0; left: 64px; right: 0; height: 1px; background: var(--line); }
+body.app .shell button:is(.dash-sched, .dash-progress):hover { transform: none; box-shadow: none; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+body.app .dash-sched .pill.solid { padding: 6px 14px; background: var(--fill); color: var(--accent-text); font-size: 0.86rem; font-weight: 600; }
+body.app .shell .dash-progress { position: relative; gap: 2px; padding: 14px 20px; border: 0; border-radius: 0; background: none; color: var(--ink); }
+body.app .shell .dash-progress + .dash-progress::before { content: ''; position: absolute; top: 0; left: 20px; right: 0; height: 1px; background: var(--line); }
+.dp-title { font-family: var(--body); font-size: 1.05rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+.dp-meta { font-size: 0.88rem; color: var(--muted); opacity: 1; }
+body.app .shell .dash-progress .dp-bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--fill); }
+body.app .shell .dash-progress .dp-bar > *, .goal-bar i { background: var(--c-green); }
+
+body.app .shell .dash-cal { border: 0; border-radius: var(--r-lg); background: var(--surface-solid); padding: 16px 16px 18px; }
+.dc-head { margin: 0 0 8px 6px; }
+.dc-nav { width: 40px; height: 40px; color: var(--accent-text); }
+.dc-wd { font-size: 0.78rem; }
+body.app .shell .dc-day { position: relative; border-radius: 50%; font-size: 1rem; }
+body.app .shell .dc-day.done { background: none; color: var(--ink); font-weight: 600; }
+body.app .shell .dc-day.done::after { content: ''; position: absolute; bottom: 3px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--c-green); }
+body.app .shell .dc-day.booked { background: var(--ink); color: var(--bg); font-weight: 600; }
+body.app .shell .dc-day.today { outline: 0; box-shadow: inset 0 0 0 2px var(--accent); }
+body.app .shell .dc-legend { margin: 10px 6px 0; gap: 16px; }
+body.app .shell .dc-legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-green); }
+body.app .shell .dc-legend i.dark { background: var(--ink); }
+
+/* ---------- Kundens sider ---------- */
+body.app .shell .timeline { overflow: hidden; border: 0; border-radius: var(--r-lg); background: var(--surface-solid); }
+body.app .shell .tl-card summary { padding-inline: 20px; }
+body.app .shell .tl-card:last-child { border-bottom: 0; }
+body.app .shell .tl-body { padding: 0 20px 20px; }
+.client-app .day-tile { border-radius: 20px !important; }
+.client-app .ex-art { border-radius: 14px; }
+.client-app .list.boxed { border: 0; background: var(--fill); border-radius: 18px; }
+body.client-app .role-client .kind-grid { border: 0; }
+body.client-app .slot { border: 0; border-radius: 999px !important; background: var(--fill); }
+body.client-app .slot:not([aria-pressed="true"]):hover { background: var(--fill-hover); }
+body.app .shell .booking-card, body.client-app .role-client .empty-help { padding: 16px 20px; border: 0; border-radius: var(--r-lg); background: var(--surface-solid); }
+body.app .shell .booking-card { padding-bottom: 8px; }
+body.client-app .scale button { border-radius: 14px; background: var(--fill); }
+body.client-app .set-check { border-radius: 50%; border: 0; background: var(--fill); }
+body.client-app .ex-card.current { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 50%, transparent) !important; }
+body.client-app .wo-head { padding: 10px 0; margin: 0 0 16px; background: linear-gradient(var(--bg) 78%, transparent); }
+.wo-progress { height: 6px; border-radius: 3px; background: var(--fill); }
+body.client-app .wo-progress > span { background: var(--c-green); }
+body .rest { border-radius: 30px !important; }
+body.client-app .rest .rest-btns button { border-radius: 999px !important; }
+.push-card.compact { padding: 14px 16px 14px 20px; border: 0; border-radius: var(--r-lg); background: var(--surface-solid); }
+.push-card > svg { color: var(--muted); }
+
+/* ---------- Beskeder ---------- */
+.chat-pane { background: none; border-radius: inherit; }
+.chat-head { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.msg-row .bubble { border: 0; border-radius: 22px; padding: 10px 15px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bubble.them { background: var(--surface-2); border-bottom-left-radius: 7px !important; }
+.bubble.me { background: var(--mine); color: var(--mine-ink); border-bottom-right-radius: 7px !important; }
+.call-ico { background: var(--fill) !important; color: var(--ink) !important; }
+body .composer textarea { border-radius: 24px !important; border: 0; background: var(--fill); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body .composer { border: 0; }
+body .msg-actions { border-radius: 999px !important; }
+.thread-btn { border: 0; }
+
+
+/* ---------- Trænersiden ---------- */
+body.app .client-actions .btn { min-height: 52px; font-weight: 500; }
+.booking-note { border: 0 !important; background: none !important; padding: 0 !important; color: var(--muted); }
+
+/* ---------- Den offentlige side ---------- */
+.pub-header { top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 40; margin-top: 10px; background: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.pub-header .wrap:first-child { flex-wrap: nowrap; width: min(100% - 24px, 960px); min-height: 56px; margin-inline: auto; padding: 6px 8px 6px 22px; border-radius: 28px; }
+.pub-nav { flex-wrap: nowrap; }
+.pub-nav .navlink { border-radius: 999px !important; color: var(--ink); font-weight: 500; }
+.pub-nav .navlink[aria-current='page'] { background: var(--glass-pick); font-weight: 600; }
+.pub-nav .navlink:hover { background: var(--glass-pick); }
+.pub-header .icon-btn, .pub-header .btn { background: var(--glass-pick) !important; }
+.pub-header .icon-btn.sm { width: 40px; height: 40px; }
+.pub-header .pub-drawer { position: absolute; left: 12px; right: 12px; top: calc(100% + 8px); width: auto; margin: 0; padding: 8px; border-radius: 28px; background: var(--glass-thick); box-shadow: var(--glass-lift); -webkit-backdrop-filter: blur(36px) saturate(180%); backdrop-filter: blur(36px) saturate(180%); transform-origin: top right; animation: menu-in 0.35s var(--ease); }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.92); } }
+.pub-drawer button { padding: 14px 16px; border: 0; border-radius: 20px; font-family: var(--body); font-size: 1.1rem; font-weight: 500; }
+.pub-drawer button[aria-current='page'] { background: var(--fill); color: var(--ink); }
+/* Væggen bag Martin er lys i begge temaer, så glasset og teksten over den er det også */
+.pub-header.over-hero, .light-hero {
+  --ink: #131315; --muted: #4c4844; --glass-fill: rgba(255, 255, 255, 0.5); --glass-pick: rgba(60, 60, 67, 0.12); --line: rgba(0, 0, 0, 0.12); --accent: #cf2027;
+  --glass-rim: linear-gradient(145deg, #fff, rgba(255, 255, 255, 0.5) 32%, rgba(255, 255, 255, 0.2) 66%, #fff); --glass-lift: 0 8px 28px rgba(70, 55, 40, 0.16);
+}
+.light-hero .btn.ghost, .light-hero .row .btn.ghost { background: rgba(255, 255, 255, 0.6); color: #131315; border: 0; }
+.light-hero .btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.85); }
+.hero.photo.light-hero p.lead { color: #3d3a37; }
+.hero-glow { display: none; }
+.hero-stats { border: 0; padding-top: 6px; }
+.home-main { margin-top: calc(-1 * var(--pub-h)); }
+@media (min-width: 861px) { .hero.photo.light-hero .photo-bg { top: 0; height: 100%; width: min(100%, 100svh * 1.781); } }
+@media (max-width: 860px) {
+  .hero.photo.light-hero { background: #e8e3de !important; }
+  .hero.photo.light-hero .photo-bg { top: 34px !important; height: 58svh !important;
+    -webkit-mask-image: linear-gradient(transparent, #000 60px 72%, transparent) !important; mask-image: linear-gradient(transparent, #000 60px 72%, transparent) !important; }
+}
+.offer-card { gap: 0; overflow: hidden; border-radius: 28px; background: var(--surface-solid); transition: transform 0.4s var(--ease); }
+.offer-card .oc-img { border-radius: 0; }
+.offer-card h3 { margin: 18px 22px 4px; font-size: 1.35rem; }
+.offer-card p { margin: 0 22px 22px; }
+@media (hover: hover) { .offer-card:hover .oc-img { transform: none; box-shadow: none; } }
+.offer-card:active { transform: scale(0.98); }
+@media (max-width: 860px) { .offer-grid { gap: 16px; } }
+.meet { background: var(--surface-solid); }
+.meet-photo, .ed-media, .about-portrait { border-radius: 28px !important; }
+.meet-photo.reveal.clip-in { clip-path: inset(6% round 28px); }
+.meet-photo.reveal.clip-in.in { clip-path: inset(0 round 28px); }
+.meet-text blockquote, .about-quote { padding: 0; border: 0; font-weight: 600; }
+.cert { border: 0; border-radius: 18px; background: var(--fill); }
+.cert > svg { color: var(--ink); }
+.steps-plain li::after { display: none; }
+.sp-n, .steps-plain li.in .sp-n { background: var(--ink); color: var(--bg); }
+.end-cta-inner { padding: clamp(32px, 6vw, 72px); border-radius: 36px; color: #fff; background: #0c0c0d url('/img/squat-dark.webp') 50% 32% / cover; }
+.end-cta-inner::before { inset: 0; width: auto; aspect-ratio: auto; border-radius: 0; filter: none; opacity: 1; animation: none !important; background: linear-gradient(90deg, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.3)); }
+.end-cta-inner h2 { color: #fff; }
+.end-cta-inner p { color: rgba(255, 255, 255, 0.86); }
+.photo-page .panel, .signup .panel { box-shadow: none; }
+.pub-footer { background: none; }
+.cookie-note { border-radius: 30px; padding: 20px; }
+.cookie-cat { border-radius: 16px; background: var(--fill); }
+
+/* ---------- Hensyn: mindre gennemsigtighed, mere kontrast, mindre bevægelse ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  :root:root { --glass-fill: var(--surface-2) !important; --glass-thick: var(--surface-solid) !important; }
+  .photo-glass, .mobile-top.over-photo .icon-btn { --glass-fill: #3a3a3d !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:root { --glass-fill: var(--glass-thick); }
+}
+@media (prefers-contrast: more) {
+  :root:root { --muted: var(--ink); --line: color-mix(in srgb, var(--ink) 45%, transparent); --glass-fill: var(--surface-solid); --glass-thick: var(--surface-solid); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-thumb, .tabs-thumb, .btn, .icon-btn, .offer-card, body .modal { transition: none; }
+  .btn:active:not(:disabled), .icon-btn:active:not(:disabled), .photo-glass:active:not(:disabled), .tab-more:active { transform: none !important; }
+}
+
+/* ---------- Rettelser, der skal vinde over ældre regler ---------- */
+body .role-client { --r: 14px; --r-lg: 24px; --r-xl: 32px; --control: 14px; --dash-r: 24px; }
+/* Et navn til sideskift gør menuen til sin egen baggrund, og så slører glasset ingenting */
+.bottom-nav, .mobile-top, .side, .pub-header { view-transition-name: none; }
+.mobile-top.over-photo .icon-btn .avatar { color: #fff; }
+body.app .role-client .dash-h { padding-bottom: 0; border-bottom: 0; }
+body.app .pill { border-radius: 999px; }
+/* Martins feedback ligner en besked fra ham, ikke en advarsel */
+body.app .feedback { padding: 14px 18px; border: 0; border-radius: 20px 20px 20px 7px; background: var(--surface-2); }
+body.app .feedback .label { color: var(--muted); }
+.thread-btn[aria-current='true'] { background: var(--fill) !important; }
+.thread-btn[aria-current='false'] { background: none !important; }
+.cookie-note .btn:not(.ghost) { background: var(--ink) !important; color: var(--bg) !important; box-shadow: none !important; }
+.modal-head { -webkit-user-select: none; user-select: none; }
+body.app .theme-switch .btn[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+.mobile-top .brand { transition: opacity 0.2s; }
+.mobile-top.scrolled .brand { opacity: 0; pointer-events: none; }
+.tl-body { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 400px) {
+  body.app .shell .tl-card summary { padding-inline: 16px; gap: 10px; flex-wrap: wrap; }
+  body.app .shell .tl-card summary .pill { order: 1; margin-left: 54px; }
+  body.app .shell .tl-card summary .tl-date + .grow { flex: 1 1 calc(100% - 110px); }
+}
+/* Mens fotoet stadig er bag bjælken, toner indholdet ud i sort i begge temaer */
+.mobile-top.over-photo { --bg: #000; }
+.mobile-top.over-photo.moved::before { opacity: 0.94; }
+.btn.danger, .dash-sched .pill.solid { color: color-mix(in srgb, var(--accent-text) 86%, var(--ink)) !important; }
+.pub-header.pub-header.over-hero { background: none !important; }
