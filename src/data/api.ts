@@ -497,6 +497,15 @@ export function updateSet(logId: string, itemId: string, setNo: number, patch: {
   })
 }
 
+/** Fjerner øvelsens sidste sæt, hvis det ikke er lavet endnu */
+export function removeSet(logId: string, itemId: string) {
+  update((d) => {
+    const l = d.logs.find((x) => x.id === logId)
+    const last = l?.sets.filter((s) => s.itemId === itemId).pop()
+    if (l && last && !last.done) l.sets = l.sets.filter((s) => s !== last)
+  })
+}
+
 export function addSet(logId: string, itemId: string) {
   update((d) => {
     const l = d.logs.find((x) => x.id === logId)
