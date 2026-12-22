@@ -122,7 +122,7 @@ export function ExerciseInfo({ ex }: { ex: Exercise }) {
       )}
       {!!ex.steps?.length && (
         <div className="stack" style={{ gap: 8 }}>
-          <h4>Sådan gør du</h4>
+          <h4>Teknik</h4>
           <ol className="steps-list">
             {ex.steps.map((s) => (
               <li key={s}>{s}</li>

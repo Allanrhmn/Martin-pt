@@ -45,17 +45,9 @@ body.client-app .role-client .empty-help { background: var(--surface-solid); bor
 .client-app .mg { font-weight: 400; font-size: 0.88rem; }
 .client-app .video-link { color: var(--ink); font-weight: 500; min-height: 32px; }
 .client-app .video-link svg { color: var(--muted); }
-body.client-app :is(.rx-table, .ex-card-head) .btn.quiet { min-height: 32px; padding: 0; gap: 6px; }
-.client-app :is(.rx-table, .ex-card-head) .btn.quiet svg { color: var(--muted); }
-.client-app :is(.rx-table, .ex-card-head) .grow .row { gap: 0 16px !important; }
-.client-app .rx-table :is(th, td) { padding: 12px 20px; }
-.client-app .rx-table th { font-size: 0.82rem; font-weight: 400; }
-.client-app .rx-table td.n { font-family: var(--body); font-size: 1rem; font-weight: 500; letter-spacing: 0; }
-@media (max-width: 760px) {
-  .client-app .rx-table.cards tr { padding: 16px 20px; gap: 8px 12px; grid-template-columns: 1fr 0.8fr 1.3fr; }
-  .client-app .rx-table.cards td { padding: 0; }
-  .client-app .rx-table.cards td.n { font-size: 0.94rem; }
-}
+body.client-app .ex-card-head .btn.quiet { min-height: 32px; padding: 0; gap: 6px; }
+.client-app .ex-card-head .btn.quiet svg { color: var(--muted); }
+.client-app .ex-card-head .grow .row { gap: 0 16px !important; }
 
 /* ---------- Træningspas ---------- */
 body.client-app .wo-head { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; padding: 12px 0; margin: 0 0 20px; }

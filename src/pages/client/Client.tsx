@@ -339,6 +339,7 @@ function MyProgram({ me }: { me: Profile }) {
         <ProgramView
           program={{ ...prog, days: [sel] }}
           db={db}
+          dayImage={() => dayPhoto(sel.name, prog.days.indexOf(sel))}
           action={() => (
             <button className="btn" onClick={() => start(prog.id, sel.id)}>
               <Icon name="play" size={16} />

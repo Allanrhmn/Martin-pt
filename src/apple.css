@@ -464,3 +464,50 @@ body.app .theme-switch .btn[aria-pressed='true'] { background: var(--ink); color
 .mobile-top.over-photo.moved::before { opacity: 0.94; }
 .btn.danger, .dash-sched .pill.solid { color: color-mix(in srgb, var(--accent-text) 86%, var(--ink)) !important; }
 .pub-header.pub-header.over-hero { background: none !important; }
+
+/* ---------- Programmets dag: øvelser som glas oven på dagens foto ----------
+   Fotoet er mørkt i begge temaer, så teksten er altid lys. Øverst står fotoet
+   skarpt. Længere nede fylder en sløret kopi, så glasset har farve at vise. */
+.day-glass { position: relative; isolation: isolate; overflow: hidden; padding: 12px; border-radius: 34px; background: #121214; color: #fff;
+  --glass-rim: linear-gradient(145deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.14) 30%, rgba(255, 255, 255, 0.06) 66%, rgba(255, 255, 255, 0.34)); }
+.dg-blur, .dg-photo { position: absolute; z-index: -1; background-size: cover; background-position: 50% 30%; }
+.dg-blur { inset: -60px; filter: blur(36px) saturate(1.5) brightness(0.72); }
+.dg-photo { inset: 0 0 auto; height: min(100%, 460px); -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
+.dg-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.62) 46%); }
+.dg-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; min-height: 212px; padding: 16px 12px 20px; }
+.dg-head h3 { margin: 0; color: #fff; font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.08; }
+.dg-head p { margin: 4px 0 0; color: rgba(255, 255, 255, 0.88); }
+.dg-head .btn { flex: none; min-height: 50px; padding-inline: 24px; }
+.dg-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dg-item { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; padding: 12px 16px 12px 12px; border-radius: 22px;
+  background: rgba(36, 36, 42, 0.46); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+.dg-item::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.day-glass .dg-item .ex-art { border-radius: 14px; }
+.dg-name { display: grid; gap: 1px; min-width: 0; }
+.dg-name b { font-size: 1.06rem; line-height: 1.3; }
+.dg-name span { font-size: 0.9rem; color: rgba(255, 255, 255, 0.82); }
+.dg-facts { display: grid; grid-template-columns: 92px 72px 112px; gap: 12px; margin: 0; }
+.dg-facts dt { white-space: nowrap; font-size: 0.8rem; color: rgba(255, 255, 255, 0.82); }
+.dg-facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dg-actions { display: flex; gap: 8px; }
+/* Glas oven på glas slører ikke igen, det er bare lidt lysere */
+.dg-item .photo-glass { background: rgba(255, 255, 255, 0.16) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.dg-note { grid-column: 2 / -1; margin: 0; font-size: 0.92rem; color: rgba(255, 255, 255, 0.88); }
+@media (max-width: 1100px) {
+  .dg-item { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .dg-facts { grid-column: 1 / -1; grid-row: 2; grid-template-columns: 1fr 0.75fr 1.25fr; margin-top: 8px; padding: 0 4px; }
+  .dg-note { grid-column: 1 / -1; padding: 0 4px; }
+}
+@media (max-width: 640px) {
+  .day-glass { padding: 8px; border-radius: 30px; }
+  .dg-head { min-height: 236px; padding: 16px 12px 18px; flex-wrap: wrap; align-content: flex-end; }
+  .dg-head > div { flex: 1 1 auto; }
+  .dg-item { padding: 12px; gap: 4px 12px; }
+  .dg-actions .btn { width: 44px; min-height: 44px; padding: 0; font-size: 0; gap: 0; }
+  .dg-actions .btn svg { width: 20px; height: 20px; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .dg-item { background: #242428; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .dg-item { background: rgba(28, 28, 32, 0.86); } }

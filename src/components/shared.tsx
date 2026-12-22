@@ -5,6 +5,7 @@ import { supabaseReady } from '../lib/supabase'
 import { site } from '../config'
 import { createPortal } from 'react-dom'
 import { useDb } from '../data/store'
+import { bg, dayPhoto } from '../lib/images'
 import { addDays, dateLong, dayLong, relative, startOfDay, time, duration } from '../lib/util'
 import { estimatedMinutes } from '../lib/training'
 import { Empty, LoadButton, MG, Modal, Spinner, fmtRest } from './ui'
@@ -427,7 +428,8 @@ function MessageRow({
 
 // ---------- Program (visning) ----------
 
-export function ProgramView({ program, db, action }: { program: Program; db: Db; action?: (dayId: string) => React.ReactNode }) {
+/** `dayImage`: vælger dagens foto. Uden den vælges det ud fra dagens navn og plads i programmet. */
+export function ProgramView({ program, db, action, dayImage }: { program: Program; db: Db; action?: (dayId: string) => React.ReactNode; dayImage?: () => string }) {
   const exs = exerciseMap(db)
   return (
     <div className="stack-lg">
@@ -441,55 +443,79 @@ export function ProgramView({ program, db, action }: { program: Program; db: Db;
           )}
         </div>
       )}
-      {program.days.map((day) => (
-        <section key={day.id} className="panel tight day-block">
-          <div className="panel-head">
-            <div>
-              <h3>{day.name}</h3>
-              <p className="small muted">
-                {day.items.length} øvelser, ca. {duration(estimatedMinutes(day))}
-              </p>
-            </div>
-            {action?.(day.id)}
-          </div>
-          <div className="table-scroll">
-            <table className="rx-table cards">
-              <thead>
-                <tr>
-                  <th>Øvelse</th>
-                  <th>Sæt × reps</th>
-                  <th>Vægt</th>
-                  <th>Pause</th>
-                </tr>
-              </thead>
-              <tbody>
-                {day.items.map((it) => {
-                  const ex = exs.get(it.exerciseId)
-                  return (
-                    <tr key={it.id}>
-                      <td>
-                        <div className="row" style={{ gap: 12, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
-                          {ex && <ExerciseArt ex={ex} size={56} />}
-                          <div className="grow">
-                        <ExerciseCell ex={ex} />
-                        {it.note && <p className="small" style={{ marginTop: 4 }}>{it.note}</p>}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="n" data-label="Sæt × reps">
-                        {it.sets} × {it.reps}
-                      </td>
-                      <td className="n" data-label="Vægt">{it.load || '–'}</td>
-                      <td className="n" data-label="Pause">{fmtRest(it.restSec)}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ))}
+      {program.days.map((day, i) => {
+        const photo = bg((dayImage ?? dayPhoto)(day.name, i))
+        return (
+          <section key={day.id} className="day-glass">
+            <div className="dg-blur" style={photo} aria-hidden="true" />
+            <div className="dg-photo" style={photo} aria-hidden="true" />
+            <header className="dg-head">
+              <div>
+                <h3>{day.name}</h3>
+                <p>
+                  {day.items.length} {day.items.length === 1 ? 'øvelse' : 'øvelser'}, ca. {duration(estimatedMinutes(day))}
+                </p>
+              </div>
+              {action?.(day.id)}
+            </header>
+            <ul className="dg-list">
+              {day.items.map((it) => (
+                <DayExercise key={it.id} item={it} ex={exs.get(it.exerciseId)} />
+              ))}
+            </ul>
+          </section>
+        )
+      })}
     </div>
+  )
+}
+
+/** Én øvelse som glasflade oven på dagens foto */
+function DayExercise({ item, ex }: { item: Program['days'][number]['items'][number]; ex?: Exercise }) {
+  const [open, setOpen] = useState(false)
+  const hasVideo = !!ex && !!(ex.videoFile || youTubeId(ex.videoUrl || ''))
+  return (
+    <li className="dg-item">
+      {ex && <ExerciseArt ex={ex} size={60} />}
+      <div className="dg-name">
+        <b>{ex?.name ?? 'Slettet øvelse'}</b>
+        {ex && <span>{ex.muscle && ex.muscle !== ex.group ? `${ex.group}, ${ex.muscle.toLowerCase()}` : ex.group}</span>}
+      </div>
+      <dl className="dg-facts">
+        <div>
+          <dt>Sæt × reps</dt>
+          <dd>{item.sets} × {item.reps}</dd>
+        </div>
+        <div>
+          <dt>Vægt</dt>
+          <dd>{item.load || '–'}</dd>
+        </div>
+        <div>
+          <dt>Pause</dt>
+          <dd>{fmtRest(item.restSec)}</dd>
+        </div>
+      </dl>
+      {ex && (
+        <div className="dg-actions">
+          <button type="button" className="btn sm photo-glass" onClick={() => setOpen(true)}>
+            <Icon name={hasVideo ? 'video' : 'note'} size={16} />
+            Se øvelsen
+          </button>
+          {!hasVideo && ex.videoUrl && (
+            <a className="btn sm photo-glass" href={ex.videoUrl} target="_blank" rel="noreferrer">
+              <Icon name="video" size={16} />
+              Video
+            </a>
+          )}
+        </div>
+      )}
+      {item.note && <p className="dg-note">{item.note}</p>}
+      {open && ex && (
+        <Modal title={ex.name} onClose={() => setOpen(false)} wide>
+          <ExerciseInfo ex={ex} />
+        </Modal>
+      )}
+    </li>
   )
 }
 
@@ -517,7 +543,7 @@ export function ExerciseCell({ ex }: { ex?: Exercise; showNotes?: boolean }) {
         )}
         <button className="btn quiet sm" type="button" onClick={() => setOpen(true)}>
           <Icon name="note" size={15} />
-          Sådan gør du
+          Se øvelsen
         </button>
       </span>
       {open && (
