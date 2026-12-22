@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRouter } from '../router'
 import { logout } from '../data/api'
 import type { Profile } from '../data/types'
@@ -50,6 +50,17 @@ export function Shell({ me, items, base, stage, children }: { me: Profile; items
   }, [me.role])
   const scrolled = useScrolled(stage ? 480 : 44)
   const moved = useScrolled(44)
+  // Er vinduet lavt, ruller punkterne i sidemenuen. Hold det valgte synligt.
+  const sideNav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const nav = sideNav.current
+    const el = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!nav || !el) return
+    const n = nav.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    if (r.top < n.top + 12) nav.scrollTop -= n.top + 12 - r.top
+    else if (r.bottom > n.bottom - 12) nav.scrollTop += r.bottom - n.bottom + 12
+  }, [current])
   const primary = items.filter((i) => i.primary)
   const rest = items.filter((i) => !i.primary)
   const restActive = rest.some((i) => i.path === current)
@@ -63,7 +74,7 @@ export function Shell({ me, items, base, stage, children }: { me: Profile; items
         <button className="brand" onClick={() => go('')}>
           <Logo />
         </button>
-        <nav aria-label="Menu">
+        <nav aria-label="Menu" ref={sideNav}>
           {items.map((it, i) => (
             <React.Fragment key={it.path}>
               {it.group && it.group !== items[i - 1]?.group && <span className="nav-group">{it.group}</span>}
@@ -84,7 +95,7 @@ export function Shell({ me, items, base, stage, children }: { me: Profile; items
             </div>
             <ThemeButton className="icon-btn sm" />
           </div>
-          <button className="btn outline sm" onClick={out}>
+          <button className="btn outline sm" aria-label="Log ud" title="Log ud" onClick={out}>
             <Icon name="logout" size={16} />
             Log ud
           </button>

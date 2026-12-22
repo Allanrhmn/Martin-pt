@@ -511,3 +511,26 @@ body.app .theme-switch .btn[aria-pressed='true'] { background: var(--ink); color
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .dg-item { background: #242428; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .dg-item { background: rgba(28, 28, 32, 0.86); } }
+
+/* ---------- Sidemenu i lave vinduer ----------
+   Kun punkterne ruller. Glaspladen, logoet og kontoen står fast, så kanten aldrig skærer gennem et punkt. */
+body.app .side { overflow: hidden; }
+.side .brand, .side-foot { flex: none; }
+body.app .side nav { flex: 1 1 auto; min-height: 0; margin-block: -6px; padding-block: 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  -webkit-mask: linear-gradient(transparent, #000 10px calc(100% - 10px), transparent); mask: linear-gradient(transparent, #000 10px calc(100% - 10px), transparent); }
+.side nav::-webkit-scrollbar { display: none; }
+.navitem { flex: none; }
+.navitem:focus-visible { outline: 2px solid color-mix(in srgb, var(--ink) 55%, transparent) !important; outline-offset: -2px; }
+@media (max-height: 900px) {
+  body.app .side { padding-top: 18px; gap: 8px; }
+  .navitem { min-height: 36px; padding-block: 6px; }
+  .nav-group { padding: 10px 14px 4px; }
+  /* Kontoen på én linje: navn, tema og "Log ud" som ikon */
+  .side-foot { flex-direction: row; align-items: center; gap: 8px; padding: 10px; }
+  .side-foot > .row { flex: 1; min-width: 0; flex-wrap: nowrap; }
+  .side-foot > .btn { flex: none; width: 36px; min-height: 36px; padding: 0; gap: 0; font-size: 0; }
+}
+.side-foot .grow { min-width: 0; }
+.side-foot .grow > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Sidemenuen har meget tekst og kan ligge halvt over et foto: tykkere glas */
+body.app .side { background: var(--glass-thick) !important; }
