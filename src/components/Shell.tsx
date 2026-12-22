@@ -56,10 +56,9 @@ export function Shell({ me, items, base, stage, children }: { me: Profile; items
     const nav = sideNav.current
     const el = nav?.querySelector<HTMLElement>('[aria-current="page"]')
     if (!nav || !el) return
-    const n = nav.getBoundingClientRect()
-    const r = el.getBoundingClientRect()
-    if (r.top < n.top + 12) nav.scrollTop -= n.top + 12 - r.top
-    else if (r.bottom > n.bottom - 12) nav.scrollTop += r.bottom - n.bottom + 12
+    const top = el.offsetTop - nav.offsetTop
+    if (top < nav.scrollTop + 12) nav.scrollTop = top - 12
+    else if (top + el.offsetHeight > nav.scrollTop + nav.clientHeight - 12) nav.scrollTop = top + el.offsetHeight - nav.clientHeight + 12
   }, [current])
   const primary = items.filter((i) => i.primary)
   const rest = items.filter((i) => !i.primary)

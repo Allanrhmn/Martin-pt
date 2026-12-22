@@ -177,7 +177,7 @@ body .banner { border-radius: 26px; }
 
 /* ---------- Skal: svævende sidemenu på computer ---------- */
 body.app .shell { position: relative; grid-template-columns: 276px minmax(0, 1fr); overflow-x: clip; }
-body.app .side { top: 12px; height: calc(100dvh - 24px); margin: 12px 0 12px 12px; padding: 22px 12px 12px; gap: 10px; border-radius: 28px; z-index: 5; }
+body.app .side { top: 12px; height: calc(var(--vh) - 24px); margin: 12px 0 12px 12px; padding: 22px 12px 12px; gap: 10px; border-radius: 28px; z-index: 5; }
 .side .brand { padding: 2px 12px 10px; }
 .nav-group { padding: 18px 14px 6px; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
 .navitem { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px !important; color: var(--ink); font-weight: 500; }
@@ -238,7 +238,7 @@ body.app .page-head h1, body.app .dash-hello h1 { font-size: 2.125rem !important
 
 /* Foto i fuld bredde, der fortsætter bag topbjælken og ind under sidemenuen */
 .stage { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 72px; min-height: 420px; margin-top: -32px; padding: 32px 0 36px; color: #fff; }
-.stage-bg { position: absolute; z-index: -1; inset-block: 0; left: calc(50% - 50vw - 138px); width: 100vw; background: #0c0c0d center 38% / cover no-repeat; }
+.stage-bg { position: absolute; z-index: -1; inset-block: 0; left: calc(50% - var(--vw) / 2 - 138px); width: var(--vw); background: #0c0c0d center 38% / cover no-repeat; }
 .stage-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0.08) 34%, rgba(0, 0, 0, 0.66)); }
 .stage-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stage-top h1 { margin: 0; font-size: 1.3rem; }
@@ -521,7 +521,7 @@ body.app .side nav { flex: 1 1 auto; min-height: 0; margin-block: -6px; padding-
 .side nav::-webkit-scrollbar { display: none; }
 .navitem { flex: none; }
 .navitem:focus-visible { outline: 2px solid color-mix(in srgb, var(--ink) 55%, transparent) !important; outline-offset: -2px; }
-@media (max-height: 900px) {
+@media (max-height: 820px) {
   body.app .side { padding-top: 18px; gap: 8px; }
   .navitem { min-height: 36px; padding-block: 6px; }
   .nav-group { padding: 10px 14px 4px; }
@@ -534,3 +534,17 @@ body.app .side nav { flex: 1 1 auto; min-height: 0; margin-block: -6px; padding-
 .side-foot .grow > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Sidemenuen har meget tekst og kan ligge halvt over et foto: tykkere glas */
 body.app .side { background: var(--glass-thick) !important; }
+
+/* ---------- Størrelse på computer ----------
+   Appen vises som ved 90 % zoom i browseren (Allan, 2026-12-22). Kun med mus, så telefon og tablet
+   beholder store trykflader. vh og vw bliver også skaleret, så fuld højde og bredde skal deles med faktoren. */
+:root { --vh: 100dvh; --vw: 100vw; }
+@media (min-width: 861px) and (hover: hover) and (pointer: fine) {
+  :root:has(body.app) { --zoom: 0.9; --vh: calc(100dvh / var(--zoom)); --vw: calc(100vw / var(--zoom)); zoom: var(--zoom); }
+  body.app { min-height: var(--vh); }
+  body.app .shell { min-height: var(--vh); }
+  body.app .chat-page { height: calc(var(--vh) - 104px); }
+  body.app .builder-lib { max-height: calc(var(--vh) - 40px); }
+  body.app .msgs { max-height: calc(var(--vh) * 0.6); }
+  body.app .chat-page .msgs { max-height: none; }
+}
