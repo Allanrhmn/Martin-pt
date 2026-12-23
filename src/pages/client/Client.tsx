@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
 import { activeProgram, freeSlots, billing, isPaid, kr, per, refreshSubscriptions, book, deleteMyAccount, cancelBooking, exerciseMap, startFreeWorkout, markFeedbackRead, startWorkout, unreadFeedback, unreadForClient, upcoming } from '../../data/api'
-import type { BookingKind, Db, Profile } from '../../data/types'
+import type { BookingKind, Db, Exercise, Profile } from '../../data/types'
 import { site } from '../../config'
-import { PageHead, Shell } from '../../components/Shell'
-import { ActivityRings, Avatar, ConfirmButton, CopyText, Empty, LoadButton, PlateBar, useToast } from '../../components/ui'
+import { PageHead, Shell, type NavItem } from '../../components/Shell'
+import type { SearchItem, Shortcut } from '../../components/TabBar'
+import { ActivityRings, Avatar, ConfirmButton, CopyText, Empty, LoadButton, Modal, PlateBar, useToast } from '../../components/ui'
 import { PushCard } from '../../components/PushCard'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, goalOrder, isShortGoal, plusDays, weeksAhead } from '../../components/shared'
@@ -13,28 +14,62 @@ import { dateLong, dayLong, relative, startOfDay, time, duration } from '../../l
 import { BAR_KG, estimatedMinutes, fmtKg, isBarbell, lastSetsForExercise, personalRecords, weekStreak, weeklyVolume } from '../../lib/training'
 import { bg, dayPhoto, photos } from '../../lib/images'
 import { Workout } from './Workout'
-import { ExerciseArt } from '../../components/exercise'
+import { ExerciseArt, ExerciseInfo } from '../../components/exercise'
 import { MonthCalendar, ProgressCard, ScheduleItem, StatTile } from '../../components/Dashboard'
 
 export function ClientApp({ me }: { me: Profile }) {
   const db = useDb()
-  const { parts } = useRouter()
+  const { parts, nav } = useRouter()
+  const start = useStart(me)
+  const [exercise, setExercise] = useState<Exercise | null>(null)
   const section = parts[1] ?? ''
-  const items = [
-    { path: '', label: 'Hjem', icon: 'home', primary: true, group: 'Træning' },
-    { path: 'program', label: 'Program', icon: 'dumbbell', primary: true, group: 'Træning' },
+  const nxt = nextDay(db, me.id)
+  const draft = db.logs.find((l) => l.clientId === me.id && !l.finishedAt)
+  const to = (path: string) => () => nav(`kunde/${path}`)
+  const free: Shortcut = { label: 'Frit pas', icon: 'plus', run: () => nav(`kunde/pas/${startFreeWorkout(me.id)}`) }
+  const train: Shortcut[] = draft
+    ? [{ label: 'Fortsæt pas', icon: 'play', run: to(`pas/${draft.id}`) }]
+    : [...(nxt ? [{ label: `Start ${nxt.day.name}`, icon: 'play', run: () => start(nxt.prog.id, nxt.day.id) }] : []), free]
+  const items: NavItem[] = [
+    { path: '', label: 'Hjem', icon: 'home', primary: true, group: 'Træning', shortcuts: train },
+    { path: 'program', label: 'Program', icon: 'dumbbell', primary: true, group: 'Træning', shortcuts: [
+      { label: 'Historik', icon: 'chart', run: to('historik') },
+      { label: 'Rekorder', icon: 'trophy', run: to('rekorder') },
+      { label: 'Mål', icon: 'target', run: to('maal') },
+    ] },
     { path: 'historik', label: 'Historik', icon: 'chart', count: unreadFeedback(db, me.id), group: 'Træning' },
     { path: 'rekorder', label: 'Rekorder', icon: 'trophy', group: 'Træning' },
     { path: 'kost', label: 'Kost', icon: 'food', group: 'Træning' },
     { path: 'maal', label: 'Mål', icon: 'target', group: 'Træning' },
-    { path: 'book', label: 'Book', icon: 'calendar', primary: true, group: `Med ${site.trainerName}` },
-    { path: 'beskeder', label: 'Beskeder', icon: 'chat', count: unreadForClient(db, me.id), primary: true, group: `Med ${site.trainerName}` },
+    { path: 'book', label: 'Book', icon: 'calendar', primary: true, group: `Med ${site.trainerName}`, shortcuts: [
+      { label: `Skriv til ${site.trainerName}`, icon: 'chat', run: to('beskeder') },
+      { label: `Noter fra ${site.trainerName}`, icon: 'note', run: to('noter') },
+    ] },
+    { path: 'beskeder', label: 'Beskeder', icon: 'chat', count: unreadForClient(db, me.id), primary: true, group: `Med ${site.trainerName}`, shortcuts: [
+      { label: 'Book en tid', icon: 'calendar', run: to('book') },
+      { label: 'Videokald og kontakt', icon: 'video', run: to('kontakt') },
+    ] },
     { path: 'noter', label: 'Noter', icon: 'note', group: `Med ${site.trainerName}` },
     { path: 'kontakt', label: 'Kontakt', icon: 'mail', group: 'Konto' },
   ]
   if (db.pricing.paymentsEnabled || db.subscriptions.some((s) => s.clientId === me.id)) items.splice(items.length - 1, 0, { path: 'betaling', label: 'Betaling', icon: 'card', group: 'Konto' })
+  const search = (): SearchItem[] => [
+    ...train.map((t) => ({ ...t, sub: 'Træning' })),
+    ...(activeProgram(db, me.id)?.days ?? []).map((d) => ({ label: d.name, sub: `Dit program, ${d.items.length} øvelser`, icon: 'dumbbell', run: to('program') })),
+    ...db.exercises.map((e) => ({ label: e.name, sub: `Øvelse, ${(e.muscle ?? e.group).toLowerCase()}`, icon: 'dumbbell', run: () => setExercise(e) })),
+    ...db.logs
+      .filter((l) => l.clientId === me.id && l.finishedAt)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+      .slice(0, 30)
+      .map((l) => ({ label: l.dayName, sub: `Trænet ${dateLong(l.startedAt)}`, icon: 'chart', run: to('historik') })),
+  ]
   return (
-    <Shell me={me} items={items} base="kunde" stage={section === ''}>
+    <Shell me={me} items={items} base="kunde" stage={section === ''} search={search} noSwipe={section === 'pas'}>
+      {exercise && (
+        <Modal title={exercise.name} onClose={() => setExercise(null)} wide>
+          <ExerciseInfo ex={exercise} />
+        </Modal>
+      )}
       {section === '' && <Overview me={me} />}
       {section === 'program' && <MyProgram me={me} />}
       {section === 'pas' && parts[2] && <Workout me={me} logId={parts[2]} />}

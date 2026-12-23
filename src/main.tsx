@@ -13,5 +13,6 @@ import './banners.css'
 import './typography.css'
 import './client-app.css'
 import './apple.css'
+import './navigation.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

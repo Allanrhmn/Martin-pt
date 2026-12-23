@@ -2,9 +2,11 @@ import React, { useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
 import { clientPay, readinessScore, activeProgram, attentionList, cancelBooking, clients, saveAvailability, unreadForTrainer, upcoming } from '../../data/api'
-import type { AvailabilityWindow, Profile, Settings } from '../../data/types'
-import { PageHead, Shell } from '../../components/Shell'
-import { Avatar, ConfirmButton, Empty, Field, NumInput, ReadinessChip, useToast } from '../../components/ui'
+import type { AvailabilityWindow, Exercise, Profile, Settings } from '../../data/types'
+import { PageHead, Shell, type NavItem } from '../../components/Shell'
+import type { SearchItem } from '../../components/TabBar'
+import { ExerciseInfo } from '../../components/exercise'
+import { Avatar, ConfirmButton, Empty, Field, Modal, NumInput, ReadinessChip, useToast } from '../../components/ui'
 import { PushCard } from '../../components/PushCard'
 import { Icon } from '../../components/icons'
 import { ChatThread, VideoCallButton } from '../../components/shared'
@@ -21,18 +23,38 @@ export function AdminApp({ me }: { me: Profile }) {
   const { parts, nav } = useRouter()
   const section = parts[1] ?? ''
   const unread = unreadForTrainer(db)
-  const items = [
-    { path: '', label: 'Oversigt', icon: 'home', primary: true },
-    { path: 'kunder', label: 'Kunder', icon: 'users', primary: true },
-    { path: 'kalender', label: 'Kalender', icon: 'calendar', primary: true },
-    { path: 'beskeder', label: 'Beskeder', icon: 'chat', count: unread, primary: true },
+  const [exercise, setExercise] = useState<Exercise | null>(null)
+  const to = (path: string) => () => nav(`admin/${path}`)
+  const all = clients(db)
+  const last = (id: string) => db.messages.filter((m) => m.clientId === id).reduce((t, m) => (m.createdAt > t ? m.createdAt : t), '')
+  const recent = all.slice().sort((a, b) => last(b.id).localeCompare(last(a.id))).slice(0, 3)
+  const items: NavItem[] = [
+    { path: '', label: 'Oversigt', icon: 'home', primary: true, shortcuts: [
+      { label: 'Programmer', icon: 'clipboard', run: to('programmer') },
+      { label: 'Øvelser', icon: 'dumbbell', run: to('ovelser') },
+    ] },
+    { path: 'kunder', label: 'Kunder', icon: 'users', primary: true, shortcuts: recent.map((c) => ({ label: c.name, icon: 'user', run: to(`kunder/${c.id}`) })) },
+    { path: 'kalender', label: 'Kalender', icon: 'calendar', primary: true, shortcuts: upcoming(db).slice(0, 3).map((b) => ({
+      label: `${all.find((c) => c.id === b.clientId)?.name.split(' ')[0] ?? 'Kunde'}, ${relative(b.start)}`, icon: b.kind === 'Videokald' ? 'video' : 'calendar', run: to(`kunder/${b.clientId}`),
+    })) },
+    { path: 'beskeder', label: 'Beskeder', icon: 'chat', count: unread, primary: true, shortcuts: recent.map((c) => ({ label: `Skriv til ${c.name.split(' ')[0]}`, icon: 'chat', run: to(`kunder/${c.id}/beskeder`) })) },
     { path: 'programmer', label: 'Programmer', icon: 'clipboard' },
     { path: 'ovelser', label: 'Øvelser', icon: 'dumbbell' },
     { path: 'priser', label: 'Priser', icon: 'card' },
     { path: 'profil', label: 'Min profil', icon: 'user' },
   ]
+  const search = (): SearchItem[] => [
+    ...all.map((c) => ({ label: c.name, sub: 'Kunde', icon: 'user', run: to(`kunder/${c.id}`) })),
+    ...db.programs.filter((p) => p.isTemplate).map((p) => ({ label: p.name, sub: 'Skabelon', icon: 'clipboard', run: to(`programmer/${p.id}`) })),
+    ...db.exercises.map((e) => ({ label: e.name, sub: `Øvelse, ${(e.muscle ?? e.group).toLowerCase()}`, icon: 'dumbbell', run: () => setExercise(e) })),
+  ]
   return (
-    <Shell me={me} items={items} base="admin">
+    <Shell me={me} items={items} base="admin" search={search} noSwipe={section === 'programmer' && !!parts[2]}>
+      {exercise && (
+        <Modal title={exercise.name} onClose={() => setExercise(null)} wide>
+          <ExerciseInfo ex={exercise} />
+        </Modal>
+      )}
       {section === '' && <Overview me={me} />}
       {section === 'kunder' && (parts[2] ? <ClientDetail clientId={parts[2]} /> : <ClientList />)}
       {section === 'programmer' && (parts[2] ? <ProgramEditorPage programId={parts[2]} /> : <TemplateList />)}

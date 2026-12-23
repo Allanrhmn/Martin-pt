@@ -1,0 +1,130 @@
+/* =====================================================================
+   Navigation på telefon (2026-12-23). Indlæses efter apple.css.
+   Bundmenuen er en svævende kapsel, der skrumper ved rulning og folder sig
+   ud til en menu. Søgning ligger ved tommelfingeren. Sidemenuen glider ind
+   fra venstre, og undersider kan swipes tilbage hvor som helst.
+   Opførslen ligger i components/TabBar.tsx, swipe.ts og Shell.tsx.
+   ===================================================================== */
+.under, .side-scrim { display: none; }
+
+@media (max-width: 860px) {
+  /* ---------- Bundmenu ---------- */
+  .bottom-nav { align-items: flex-end; transition: left 0.4s var(--ease), right 0.4s var(--ease); }
+  .bottom-nav button { flex: none; }
+  .tab-capsule { flex-direction: column; border-radius: 32px; }
+  .tab-search, .tab-peek, .search-sheet {
+    background: var(--glass-fill) !important; border: 0; box-shadow: var(--glass-lift);
+    -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  }
+  .tab-peek, .search-sheet, .bottom-nav[data-open='menu'] .tab-capsule { background: var(--glass-thick) !important; }
+  .tab-search::before, .tab-peek::before, .search-sheet::before {
+    content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1px; pointer-events: none; background: var(--glass-rim);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .bottom-nav .tab-search { width: var(--nav-h); height: var(--nav-h); transition: width 0.4s var(--ease), height 0.4s var(--ease), transform 0.3s var(--ease); }
+  .tab-search:active { transform: scale(1.06); }
+  .tab-row { position: relative; display: flex; height: calc(var(--nav-h) - 8px); transition: height 0.4s var(--ease); }
+  .tab-row .tab-thumb { inset-block: 0; left: 0; width: calc(100% / var(--tabs)); transform: translateX(calc(100% * (var(--tab) + var(--slip, 0)))); }
+  .bottom-nav .tab { flex: 1 1 0; height: 100%; padding: 0; gap: 1px; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .tab-label { max-width: 100%; height: 1.3em; line-height: 1.3; overflow: hidden; white-space: nowrap; font-size: 0.68rem; letter-spacing: -0.01em; transition: height 0.4s var(--ease), opacity 0.2s; }
+
+  /* Ruller man ned, bliver kapslen lille og viser kun ikoner */
+  .shell[data-mini] .bottom-nav:not([data-open]) { left: max(44px, 12vw); right: max(44px, 12vw); }
+  .shell[data-mini] .bottom-nav:not([data-open]) .tab-row { height: 44px; }
+  .shell[data-mini] .bottom-nav:not([data-open]) .tab-search { width: 52px; height: 52px; }
+  .shell[data-mini] .bottom-nav:not([data-open]) .tab-label { height: 0; opacity: 0; }
+  .shell[data-mini] .bottom-nav:not([data-open]) .badge { top: 2px; }
+
+  /* Kapslen folder sig ud til en menu */
+  .bar-menu { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 0.42s var(--ease), opacity 0.2s, visibility 0s 0.42s; }
+  .bottom-nav[data-open='menu'] .bar-menu { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows 0.42s var(--ease), opacity 0.3s 0.06s; }
+  .bar-menu-in { min-height: 0; max-height: calc(100dvh - 190px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .bar-menu-in button { width: 100%; min-height: 48px; padding: 0 16px; flex-direction: row; justify-content: flex-start; gap: 14px; font-size: 1.02rem; }
+  .bar-menu-in button:first-child { margin-top: 4px; }
+  .bar-menu-in button:last-child { margin-bottom: 8px; }
+  .bar-menu-in button:active, .tab-peek button:active, .search-hits button:active { background: var(--glass-pick); }
+  .bottom-nav .bar-menu-in .badge { position: static; margin-left: auto; }
+  .nav-scrim { position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.3); touch-action: none; animation: fade 0.25s ease-out; }
+  .bottom-nav[data-open]::before { opacity: 0; }
+
+  /* Hold en fane inde: genveje */
+  .tab-peek { position: absolute; bottom: calc(100% + 10px); width: 284px; padding: 6px; border-radius: 24px; transform-origin: 50% 100%; animation: peek 0.32s var(--ease); }
+  .tab-peek button { width: 100%; min-height: 48px; padding: 0 14px; flex-direction: row; justify-content: space-between; gap: 12px; border-radius: 18px !important; font-size: 1rem; text-align: left; }
+  .tab-peek button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab-peek button > svg { flex: none; }
+  @keyframes peek { from { opacity: 0; transform: translateY(14px) scale(0.86); } }
+
+  /* Søgning: feltet ligger nederst og løftes over tastaturet, resultaterne kommer ovenover */
+  .bottom-nav[data-open='search'] :is(.tab-capsule, .tab-search) { visibility: hidden; }
+  .search-sheet { position: fixed; left: 10px; right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + var(--kb, 0px)); display: flex; flex-direction: column; border-radius: 30px; animation: search-in 0.36s var(--ease); }
+  @keyframes search-in { from { opacity: 0; transform: translateY(8px); clip-path: inset(0 0 0 70% round 30px); } to { clip-path: inset(0 round 30px); } }
+  .search-line { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 12px 0 20px; }
+  .search-line > svg { flex: none; color: var(--muted); }
+  .search-line input:not([type='checkbox']):not([type='radio']) { flex: 1; min-width: 0; min-height: 44px; padding: 0; background: none; box-shadow: none !important; outline: 0 !important; font-size: 1.06rem; -webkit-appearance: none; appearance: none; }
+  .search-line input::-webkit-search-cancel-button { display: none; }
+  .bottom-nav .search-line .icon-btn { width: 40px; height: 40px; }
+  .search-hits { max-height: min(calc(var(--room, 100dvh) - 170px), 440px); padding: 8px 8px 0; overflow-y: auto; overscroll-behavior: contain; }
+  .search-hits button { width: 100%; min-height: 54px; padding: 6px 14px; flex-direction: row; justify-content: flex-start; gap: 14px; border-radius: 20px !important; text-align: left; }
+  .search-hits button > svg { flex: none; color: var(--muted); }
+  .search-hits button > span { min-width: 0; }
+  .search-hits button > span > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .search-hits b { font-size: 1rem; }
+  .search-hits p { margin: 0; padding: 14px; }
+
+  /* ---------- Ikonerne bevæger sig, når fanen vælges ---------- */
+  .tab svg { overflow: visible; }
+  .tab svg > * { transform-box: fill-box; transform-origin: 50% 50%; }
+  .tab[aria-current='page'][data-icon='home'] svg > :nth-child(1) { animation: ico-roof 0.5s var(--ease); }
+  .tab[aria-current='page'][data-icon='home'] svg > :nth-child(3) { transform-origin: 50% 100%; animation: ico-door 0.55s var(--ease); }
+  .bottom-nav .tab[aria-current='page'][data-icon='dumbbell'] svg { animation: ico-lift 0.6s var(--ease); }
+  .tab[aria-current='page'][data-icon='calendar'] svg > :nth-child(1) { transform-origin: 50% 0; animation: ico-page 0.5s var(--ease); }
+  .bottom-nav .tab[aria-current='page'][data-icon='chat'] svg { transform-origin: 20% 90%; animation: ico-speak 0.55s var(--ease); }
+  .tab[aria-current='page'][data-icon='users'] svg > :nth-child(-n + 2) { animation: ico-nod 0.45s var(--ease); }
+  .tab[aria-current='page'][data-icon='users'] svg > :nth-child(n + 3) { animation: ico-nod 0.45s 0.1s var(--ease) backwards; }
+  .tab-menu svg > * { transition: transform 0.4s var(--ease); }
+  .tab-menu[aria-expanded='true'] svg > :nth-child(1) { transform: translate(6.5px, -6px); }
+  .tab-menu[aria-expanded='true'] svg > :nth-child(3) { transform: translate(-6.5px, 6px); }
+  @keyframes ico-roof { 40% { transform: translateY(-3px); } }
+  @keyframes ico-door { from { transform: scaleY(0); } }
+  @keyframes ico-lift { 35% { transform: translateY(-5px) rotate(-10deg); } 65% { transform: translateY(-3px) rotate(6deg); } }
+  @keyframes ico-page { from { transform: scaleY(0.55); } }
+  @keyframes ico-speak { from { transform: scale(0.6) rotate(-14deg); } 60% { transform: scale(1.08) rotate(4deg); } }
+  @keyframes ico-nod { 45% { transform: translateY(-3px); } }
+
+  /* ---------- Titlen skrumper op i topbjælken ---------- */
+  .mobile-top .brand { opacity: calc(1 - var(--c, 0) * 2); }
+  .mobile-top .bar-title, .mobile-top.scrolled .bar-title { opacity: calc(var(--c, 0) * 2 - 1); transform: translateY(calc((1 - var(--c, 0)) * 18px)) scale(calc(1.3 - var(--c, 0) * 0.3)); transition: none; }
+  body.app .page-head h1 { transform-origin: 0 100%; transform: scale(calc(1 - var(--c, 0) * 0.35)); opacity: calc(1 - var(--c, 0)); }
+  /* Topbjælken har sin egen tilbageknap */
+  body.app .main .btn.back { display: none; }
+
+  /* ---------- Sidemenu, der glider ind over siden ---------- */
+  .shell[data-side='open'] { --side: 1; }
+  .side-scrim { display: block; position: fixed; inset: 0; z-index: 39; background: rgba(0, 0, 0, 0.4); opacity: var(--side, 0); pointer-events: none; touch-action: none; transition: opacity 0.4s var(--ease); }
+  .shell[data-side='open'] .side-scrim { pointer-events: auto; }
+  body.app .side { display: flex; position: fixed; z-index: 40; top: calc(8px + env(safe-area-inset-top, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 8px; width: min(310px, 84vw); height: auto; margin: 0; outline: 0 !important;
+    transform: translateX(calc((var(--side, 0) - 1) * (100% + 40px))); visibility: hidden; touch-action: pan-y; transition: transform 0.42s var(--ease), visibility 0s 0.42s; }
+  body.app .shell:is([data-side='open'], .swiping) .side { visibility: visible; transition: transform 0.42s var(--ease); }
+  .side .navitem { min-height: 44px; }
+  .shell.swiping :is(.side, .side-scrim, .tab-thumb) { transition: none !important; }
+
+  /* ---------- Swipe ---------- */
+  /* Felter, der selv ruller lodret, skal have reglen igen. Ellers tager browseren den vandrette bevægelse. */
+  body.app :is(.main, .main .msgs, .side nav) { touch-action: pan-y pinch-zoom; }
+  .main.still > * { animation: none !important; }
+  .under { display: block; position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; visibility: hidden; }
+  .under:not(:empty) { visibility: visible; background: var(--bg); }
+  .under::after { content: ''; position: absolute; inset: 0; background: #000; opacity: calc(0.28 * (1 - var(--p, 0))); }
+  .under > .main { position: absolute; left: 0; margin: 0; transform: translateX(calc((var(--p, 0) - 1) * 28%)); }
+  .under .main * { animation: none !important; }
+  .shell:not(.swiping) .under > .main { transition: transform 0.3s var(--ease); }
+  /* Siden løftes fri af den, der ligger under. ::before dækker bag topbjælken. */
+  .main.lifted { position: relative; z-index: 2; min-height: 100dvh; box-shadow: -12px 0 40px rgba(0, 0, 0, 0.22); }
+  .main.lifted::before { content: ''; position: absolute; inset: -140px 0 -100px; z-index: -1; background: var(--bg); }
+}
+@media (max-width: 345px) { .bottom-nav .tab-label { display: none; } }
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+  .bottom-nav, .bottom-nav *, .side, .side-scrim { animation: none !important; transition: none !important; }
+  body.app .page-head h1, .mobile-top .bar-title, .mobile-top.scrolled .bar-title { transform: none; }
+}

@@ -2,9 +2,11 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRouter } from '../router'
 import { logout } from '../data/api'
 import type { Profile } from '../data/types'
-import { ThemeButton, ThemeGrid } from './ThemePicker'
-import { Avatar, Logo, Modal } from './ui'
+import { ThemeButton } from './ThemePicker'
+import { Avatar, Logo } from './ui'
 import { Icon } from './icons'
+import { TabBar, type SearchItem, type Shortcut } from './TabBar'
+import { useSwipe } from './swipe'
 
 export interface NavItem {
   path: string
@@ -13,6 +15,8 @@ export interface NavItem {
   count?: number
   /** Vises i bundmenuen på telefon. Resten ligger under "Mere". */
   primary?: boolean
+  /** Genveje, når man holder fanen inde på telefon */
+  shortcuts?: Shortcut[]
   /** Overskrift i sidemenuen, fx "Træning". Punkter med samme gruppe står samlet. */
   group?: string
 }
@@ -29,13 +33,42 @@ function useScrolled(limit: number) {
   return past
 }
 
-/** `stage`: siden starter med et foto, der går helt op bag topbjælken og ind under sidemenuen */
-export function Shell({ me, items, base, stage, children }: { me: Profile; items: NavItem[]; base: string; stage?: boolean; children: React.ReactNode }) {
-  const { parts, nav } = useRouter()
-  const [more, setMore] = useState(false)
+/**
+ * Følger rulningen på telefon uden at tegne React om:
+ * --c går fra 0 til 1, mens sidens titel skrumper op i topbjælken,
+ * og data-mini gør bundmenuen lille, når man ruller ned, og stor igen, når man ruller op.
+ */
+function useBarScroll(shell: React.RefObject<HTMLElement>, from: number) {
+  useLayoutEffect(() => {
+    let last = window.scrollY
+    let turn = last
+    const on = () => {
+      const el = shell.current
+      if (!el) return
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      const y = Math.max(0, Math.min(window.scrollY, max))
+      el.style.setProperty('--c', String(Math.max(0, Math.min(1, (y - from) / 48))))
+      // Vendepunktet følger med, så små ryk ikke får menuen til at hoppe
+      if ((y > last && turn > last) || (y < last && turn < last)) turn = last
+      last = y
+      if (y < 60 || turn - y > 24) el.removeAttribute('data-mini')
+      else if (y - turn > 24) el.setAttribute('data-mini', '')
+    }
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [from])
+}
+
+/** `stage`: siden starter med et foto, der går helt op bag topbjælken og ind under sidemenuen.
+ *  `noSwipe`: slår swipe fra på sider, hvor den kan smide ugemt arbejde væk */
+export function Shell({ me, items, base, stage, search, noSwipe, children }: { me: Profile; items: NavItem[]; base: string; stage?: boolean; search: () => SearchItem[]; noSwipe?: boolean; children: React.ReactNode }) {
+  const { path, parts, nav, back, backPath } = useRouter()
+  // Sidemenuen på telefon. På computer står den altid fremme.
+  const [side, setSide] = useState(false)
   const current = parts[1] ?? ''
   const go = (p: string) => {
-    setMore(false)
+    setSide(false)
     nav(`${base}/${p}`)
   }
   const out = () => {
@@ -61,15 +94,37 @@ export function Shell({ me, items, base, stage, children }: { me: Profile; items
     else if (top + el.offsetHeight > nav.scrollTop + nav.clientHeight - 12) nav.scrollTop = top + el.offsetHeight - nav.clientHeight + 12
   }, [current])
   const primary = items.filter((i) => i.primary)
-  const rest = items.filter((i) => !i.primary)
-  const restActive = rest.some((i) => i.path === current)
-  const restCount = rest.reduce((n, i) => n + (i.count ?? 0), 0)
   const tab = primary.findIndex((i) => i.path === current)
+  const onTab = tab >= 0 && parts.length <= 2
   const title = items.find((i) => i.path === current)?.label
 
+  const shell = useRef<HTMLDivElement>(null)
+  const main = useRef<HTMLElement>(null)
+  const drawer = useRef<HTMLElement>(null)
+  const under = useRef<HTMLDivElement>(null)
+  useSwipe(shell, main, drawer, under, path, {
+    mode: noSwipe ? 'off' : onTab ? 'tabs' : 'back',
+    tab,
+    tabs: primary.length,
+    sideOpen: side,
+    onTab: (i) => nav(`${base}/${primary[i]!.path}`, true),
+    onBack: () => back(true),
+    onSide: setSide,
+    backPath,
+  })
+  useBarScroll(shell, stage ? 430 : 4)
+  useEffect(() => {
+    if (!side) return
+    drawer.current?.focus({ preventScroll: true })
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setSide(false)
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [side])
+
   return (
-    <div className={`shell role-${me.role}`}>
-      <aside className="side">
+    <div className={`shell role-${me.role}`} ref={shell} data-side={side ? 'open' : undefined}>
+      <div className="side-scrim" onClick={() => setSide(false)} />
+      <aside className="side" ref={drawer} tabIndex={-1}>
         <button className="brand" onClick={() => go('')}>
           <Logo />
         </button>
@@ -103,64 +158,26 @@ export function Shell({ me, items, base, stage, children }: { me: Profile; items
 
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <header className={`mobile-top${stage && !scrolled ? ` over-photo${moved ? ' moved' : ''}` : ''}${scrolled && title ? ' scrolled' : ''}`}>
+          {onTab ? (
+            <button className="icon-btn" onClick={() => setSide(true)} aria-label="Åbn sidemenuen" aria-expanded={side}>
+              <Avatar name={me.name} photo={me.photo} />
+            </button>
+          ) : (
+            <button className="icon-btn" onClick={() => back()} aria-label="Tilbage">
+              <Icon name="chevron-left" size={24} />
+            </button>
+          )}
           <button className="brand" onClick={() => go('')}>
             <Logo />
           </button>
           {title && <span className="bar-title" aria-hidden="true">{title}</span>}
-          <div className="row" style={{ gap: 8 }}>
-            <ThemeButton />
-            <button className="icon-btn" onClick={() => setMore(true)} aria-label="Profil og flere sider">
-              <Avatar name={me.name} photo={me.photo} />
-            </button>
-          </div>
+          <ThemeButton />
         </header>
-        <main className="main">{children}</main>
+        <div className="under" ref={under} aria-hidden="true" />
+        <main className="main" ref={main}>{children}</main>
       </div>
 
-      <nav className="bottom-nav" aria-label="Menu">
-        <div className="tab-capsule" style={{ ['--tabs' as string]: primary.length, ['--tab' as string]: Math.max(tab, 0) }}>
-          <span className="tab-thumb" hidden={tab < 0} />
-          {primary.map((it) => (
-            <button key={it.path} aria-current={current === it.path ? 'page' : undefined} onClick={() => go(it.path)}>
-              <Icon name={it.icon} size={24} />
-              {it.label}
-              {!!it.count && <span className="badge">{it.count}</span>}
-            </button>
-          ))}
-        </div>
-        <button className="tab-more" aria-current={restActive ? 'page' : undefined} onClick={() => setMore(true)} aria-haspopup="dialog">
-          <Icon name="more" size={24} />
-          Mere
-          {!!restCount && <span className="badge">{restCount}</span>}
-        </button>
-      </nav>
-
-      {more && (
-        <Modal title="Mere" onClose={() => setMore(false)}>
-          <div className="row" style={{ gap: 12 }}>
-            <Avatar name={me.name} photo={me.photo} />
-            <div className="grow">
-              <b style={{ display: 'block' }}>{me.name}</b>
-              <span className="small muted">{me.email}</span>
-            </div>
-          </div>
-          <div className="menu-grid">
-            {rest.map((it) => (
-              <button key={it.path} aria-current={current === it.path ? 'page' : undefined} onClick={() => go(it.path)}>
-                <Icon name={it.icon} />
-                {it.label}
-                {!!it.count && <span className="badge" style={{ marginLeft: 'auto' }}>{it.count}</span>}
-              </button>
-            ))}
-          </div>
-          <h4 className="small muted" style={{ margin: '4px 0 0' }}>Farvetema</h4>
-          <ThemeGrid />
-          <button className="btn ghost block" onClick={out}>
-            <Icon name="logout" size={18} />
-            Log ud
-          </button>
-        </Modal>
-      )}
+      <TabBar items={items} current={current} onGo={go} search={search} />
     </div>
   )
 }
