@@ -338,7 +338,7 @@ export function saveNutrition(plan: NutritionPlan) {
 export function saveAvailability(windows: AvailabilityWindow[], settings: Settings) {
   update((d) => {
     d.availability = windows
-    d.settings = settings
+    d.settings = { ...settings, lengthChosen: true }
   })
 }
 

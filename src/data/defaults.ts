@@ -58,4 +58,6 @@ export const DEFAULT_TRAINER: TrainerProfile = {
 
 export const DEFAULT_PRICING: Pricing = { showOnSite: false, paymentsEnabled: false, packages: [] }
 export const DEFAULT_MEETINGS: MeetingPricing = { includedPerMonth: 1, hourRate: 300 }
-export const DEFAULT_SETTINGS: Settings = { slotMinutes: 60, bookAheadWeeks: 4, minNoticeHours: 12 }
+export const DEFAULT_SETTINGS: Settings = { slotMinutes: 30, bookAheadWeeks: 4, minNoticeHours: 12 }
+/** Databasen blev oprettet med den gamle standard på 60 minutter. Den gælder kun, hvis træneren selv har gemt den. */
+export const readSettings = (s: Settings): Settings => (s.lengthChosen ? s : { ...s, slotMinutes: DEFAULT_SETTINGS.slotMinutes })

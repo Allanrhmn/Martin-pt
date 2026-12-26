@@ -266,6 +266,8 @@ export interface TrainerProfile {
 
 export interface Settings {
   slotMinutes: number
+  /** Sat, når træneren selv har gemt sine tider. Uden den gælder standardlængden */
+  lengthChosen?: boolean
   bookAheadWeeks: number
   minNoticeHours: number
 }

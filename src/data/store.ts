@@ -4,7 +4,7 @@
 // Ændringer fra andre (fx en ny besked) kommer ind via Realtime.
 import { useSyncExternalStore } from 'react'
 import type { Booking, Db, Message, Profile, Subscription } from './types'
-import { DEFAULT_AVAILABILITY, DEFAULT_PRICING, DEFAULT_SETTINGS, DEFAULT_TRAINER, libraryExercises } from './defaults'
+import { DEFAULT_AVAILABILITY, DEFAULT_PRICING, DEFAULT_SETTINGS, DEFAULT_TRAINER, libraryExercises, readSettings } from './defaults'
 import { supabase } from '../lib/supabase'
 
 type DocKey = 'intakes' | 'exercises' | 'programs' | 'nutrition' | 'goals' | 'notes' | 'bookings' | 'messages' | 'logs'
@@ -203,7 +203,7 @@ function mergeExercises(rows: any[]) {
 async function loadPublic() {
   const [{ data: cfg }, busy] = await Promise.all([supabase.from('app_config').select('id,data'), loadBusy()])
   const next = { ...db, busy }
-  for (const r of cfg ?? []) (next as any)[r.id] = r.data
+  for (const r of cfg ?? []) (next as any)[r.id] = r.id === 'settings' ? readSettings(r.data) : r.data
   db = next
 }
 
@@ -280,7 +280,7 @@ function applyChange(table: string, ev: string, row: any, oldRow: any) {
   if (table === 'profiles') {
     next.profiles = ev === 'DELETE' ? db.profiles.filter((p) => p.id !== id) : [...db.profiles.filter((p) => p.id !== id), toProfile(row)]
   } else if (table === 'app_config') {
-    if (ev !== 'DELETE') (next as any)[id] = row.data
+    if (ev !== 'DELETE') (next as any)[id] = id === 'settings' ? readSettings(row.data) : row.data
   } else {
     const d = DOCS.find((x) => x.table === table)
     if (!d) return

@@ -363,7 +363,7 @@ function AvailabilityEditor(props: { windows: AvailabilityWindow[]; settings: Se
       </div>
       <div className="fields">
         <Field label="Længde pr. tid" hint="minutter">
-          <NumInput id="av-slot" min={15} max={240} fallback={60} value={s.slotMinutes} onValue={(n) => setS({ ...s, slotMinutes: Math.round(n) })} />
+          <NumInput id="av-slot" min={15} max={240} fallback={30} value={s.slotMinutes} onValue={(n) => setS({ ...s, slotMinutes: Math.round(n) })} />
         </Field>
         <Field label="Kan bookes" hint="uger frem">
           <NumInput id="av-weeks" min={1} max={12} fallback={4} value={s.bookAheadWeeks} onValue={(n) => setS({ ...s, bookAheadWeeks: Math.round(n) })} />
