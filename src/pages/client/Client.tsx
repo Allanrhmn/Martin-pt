@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { activeProgram, freeSlots, billing, isPaid, kr, per, refreshSubscriptions, book, deleteMyAccount, cancelBooking, exerciseMap, startFreeWorkout, markFeedbackRead, startWorkout, unreadFeedback, unreadForClient, upcoming } from '../../data/api'
+import { activeProgram, freeSlots, billing, isPaid, kr, per, extraPrice, meetingPricing, openCall, priceFor, quoteMeeting, refreshSubscriptions, book, deleteMyAccount, cancelBooking, exerciseMap, startFreeWorkout, markFeedbackRead, startWorkout, unreadFeedback, unreadForClient, upcoming } from '../../data/api'
 import type { BookingKind, Db, Exercise, Profile } from '../../data/types'
 import { site } from '../../config'
 import { PageHead, Shell, type NavItem } from '../../components/Shell'
@@ -47,7 +47,7 @@ export function ClientApp({ me }: { me: Profile }) {
     ] },
     { path: 'beskeder', label: 'Beskeder', icon: 'chat', count: unreadForClient(db, me.id), primary: true, group: `Med ${site.trainerName}`, shortcuts: [
       { label: 'Book en tid', icon: 'calendar', run: to('book') },
-      { label: 'Videokald og kontakt', icon: 'video', run: to('kontakt') },
+      { label: 'Kontakt', icon: 'mail', run: to('kontakt') },
     ] },
     { path: 'noter', label: 'Noter', icon: 'note', group: `Med ${site.trainerName}` },
     { path: 'kontakt', label: 'Kontakt', icon: 'mail', group: 'Konto' },
@@ -627,13 +627,23 @@ function Booking({ me }: { me: Profile }) {
   const [note, setNote] = useState('')
   const [justBooked, setJustBooked] = useState<string | null>(null)
   const mine = upcoming(db, me.id)
+  const nextCall = mine.find((b) => b.kind === 'Videokald')
   const lateLimit = Date.now() + 24 * 3600000
   const days = weeksAhead(db)
   const hasSlots = freeSlots(db, plusDays(0), days).length > 0
   useEffect(() => setSlot(null), [kind])
+  const meet = meetingPricing(db)
+  const mins = db.settings.slotMinutes
+  const price = slot ? quoteMeeting(db, me.id, new Date(slot), kind) : 0
+  const inCall = !!openCall(db, me.id)
   return (
     <>
       <PageHead title="Book tid" sub="Du kan aflyse indtil 24 timer før" />
+      {!!meet.hourRate && (
+        <p className="meet-terms">
+          {meet.includedPerMonth === 0 ? 'Et møde' : meet.includedPerMonth === 1 ? 'Ét møde om måneden er med i dit forløb. Et ekstra møde' : `${meet.includedPerMonth} møder om måneden er med i dit forløb. Et ekstra møde`} på {mins === 60 ? 'en time' : `${mins} minutter`} koster {kr(priceFor(meet.hourRate, mins))}
+        </p>
+      )}
       <div className="book-grid">
         <div className="stack-lg" style={{ minWidth: 0 }}>
           <section className="book-step">
@@ -677,6 +687,11 @@ function Booking({ me }: { me: Profile }) {
                   <span>
                     <b>{kind}</b>
                     <span className="small muted" style={{ display: 'block' }}>{slot ? `${dayLong(slot)} kl. ${time(slot)}` : 'Intet tidspunkt valgt endnu'}</span>
+                    {slot && kind !== 'Opstartsmøde' && !!meet.hourRate && (
+                      <span className={`small ${price ? 'book-price' : 'muted'}`} style={{ display: 'block' }}>
+                        {price ? `Ekstra møde, ${kr(price)} for ${duration(mins)}` : 'Med i dit forløb'}
+                      </span>
+                    )}
                   </span>
                 </div>
                 <label className="field narrow">
@@ -690,15 +705,16 @@ function Booking({ me }: { me: Profile }) {
                     disabled={!slot}
                     aria-describedby={!slot ? 'bk-missing' : undefined}
                     onClick={() => {
-                      book(me.id, new Date(slot!), kind, note)
+                      book(me.id, new Date(slot!), kind, note, price)
                       toast(`Booket: ${relative(slot!)}`)
                       setJustBooked(slot)
                       setSlot(null)
                       setNote('')
                     }}
                   >
-                    {slot ? `Book ${kind.toLowerCase()} ${relative(slot)}` : 'Book tid'}
+                    {!slot ? 'Book tid' : price ? `Book mod betaling, ${kr(price)}` : `Book ${kind.toLowerCase()} ${relative(slot)}`}
                   </button>
+                  {!!price && <span className="small muted">Du betaler ikke i appen nu. {site.trainerName} aftaler betalingen med dig.</span>}
                   {!slot && <span id="bk-missing" className="small muted">Vælg et tidspunkt ovenfor først.</span>}
                 </div>
               </div>
@@ -722,11 +738,13 @@ function Booking({ me }: { me: Profile }) {
                     <span className="grow">
                       <b>{b.kind}</b>
                       <span className="small" style={{ display: 'block' }}>{dayLong(b.start)} kl. {time(b.start)}</span>
+                      {!!extraPrice(db, b) && <span className="small" style={{ display: 'block' }}>Ekstra møde, {kr(extraPrice(db, b))}</span>}
+                      {b.kind === 'Videokald' && !inCall && <span className="small muted" style={{ display: 'block' }}>{site.trainerName} ringer til dig.</span>}
                       {b.note && <span className="small muted" style={{ display: 'block' }}>{b.note}</span>}
                     </span>
                   </div>
                   <div className="row booking-actions">
-                    {b.kind === 'Videokald' && <VideoCallButton clientId={me.id} me="client" className="btn sm" label="Deltag i videokald" />}
+                    {b.kind === 'Videokald' && b.id === nextCall?.id && <VideoCallButton clientId={me.id} me="client" className="btn sm" label="Deltag i videokald" />}
                     {late ? (
                       <span className="small muted">Under 24 timer til. Skriv til {site.trainerName} for at aflyse.</span>
                     ) : (
@@ -747,6 +765,7 @@ function Booking({ me }: { me: Profile }) {
 
 function Contact({ me }: { me: Profile }) {
   const db = useDb()
+  const { nav } = useRouter()
   const toast = useToast()
   return (
     <>
@@ -760,7 +779,11 @@ function Contact({ me }: { me: Profile }) {
           </div>
         </div>
         <div className="row">
-          <VideoCallButton clientId={me.id} me="client" className="btn" label="Start videokald" />
+          <VideoCallButton clientId={me.id} me="client" className="btn" label="Deltag i videokald" />
+          <button className="btn ghost" onClick={() => nav('kunde/book')}>
+            <Icon name="calendar" size={18} />
+            Book et møde
+          </button>
         </div>
         <p className="label" style={{ marginTop: 8 }}>E-mail</p>
         <CopyText text={site.email} />

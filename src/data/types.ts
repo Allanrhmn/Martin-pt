@@ -195,6 +195,10 @@ export interface Booking {
   kind: BookingKind
   status: 'booket' | 'aflyst'
   note: string
+  /** Ekstra møde: prisen i kroner, som kunden sagde ja til. Se extraPrice() i data/api.ts */
+  price?: number
+  /** Hvor mange møder om måneden der var med, da kunden sagde ja til prisen */
+  included?: number
   createdAt: string
 }
 
@@ -280,12 +284,21 @@ export interface PricePackage {
   active: boolean
 }
 
+export interface MeetingPricing {
+  /** Møder pr. kalendermåned, som er med i forløbet */
+  includedPerMonth: number
+  /** Kroner i timen for møder derudover. null = ekstra møder koster ikke noget */
+  hourRate: number | null
+}
+
 export interface Pricing {
   /** Vis pakker og priser på den offentlige side */
   showOnSite: boolean
   /** Kunder kan betale i appen (kræver at Stripe er sat op) */
   paymentsEnabled: boolean
   packages: PricePackage[]
+  /** Mangler, indtil træneren har gemt siden Priser. Brug meetingPricing() */
+  meetings?: MeetingPricing
 }
 
 /** Kundens betaling. Skrives kun af serveren, når Stripe melder en betaling. */

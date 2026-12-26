@@ -101,6 +101,8 @@ function enqueue(p: Pending) {
 
 let flushing: Promise<void> = Promise.resolve()
 export function flush() {
+  // Forhåndsvisningen har sin egen gemme-timer, som ikke må blive afbrudt
+  if (preview) return flushing
   window.clearTimeout(timer)
   const batch = [...queue.values()]
   queue.clear()

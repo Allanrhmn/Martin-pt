@@ -56,7 +56,7 @@ const data: Partial<Db> = {
   messages: [
     { id: 'm2', clientId: C, from: 'trainer', text: 'Hej Anna! Flot uge. Husk at sende mig en besked, hvis noget driller.', createdAt: day(-2, 9), readByTrainer: true, readByClient: true } as any,
     { id: 'm3', clientId: C, from: 'client', text: 'Tak! Squat føltes tungt i går, men jeg klarede alle sæt.', createdAt: day(-1, 19), readByTrainer: true, readByClient: true } as any,
-    { id: 'm4', clientId: C, from: 'trainer', text: 'Martin har startet et videokald. Deltag her: https://energizeme.daily.co/anna', createdAt: day(0, 8), readByTrainer: true, readByClient: true } as any,
+    { id: 'm4', clientId: C, from: 'trainer', text: 'Martin har startet et videokald. Deltag her: https://energizeme.daily.co/anna', createdAt: new Date(now.getTime() - 10 * 60000).toISOString(), readByTrainer: true, readByClient: true } as any,
     { id: 'm1', clientId: C2, from: 'client', text: 'Hej Martin, glæder mig til i aften!', createdAt: day(0, 10), readByTrainer: false, readByClient: true } as any,
   ],
   nutrition: [

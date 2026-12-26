@@ -19,10 +19,13 @@ import type {
   Readiness,
   Pricing,
   Subscription,
+  MeetingPricing,
+  Message,
 } from './types'
 import { addDays, atTime, isoWeekday, minutesOf, nowIso, startOfDay, uid } from '../lib/util'
 import { parseLoad, repsRange, isTimed, lastSetsForExercise, suggestion } from '../lib/training'
 import { site } from '../config'
+import { DEFAULT_MEETINGS } from './defaults'
 import { forgetDevice, notifyPush } from '../lib/push'
 
 // ---------- Login ----------
@@ -362,12 +365,44 @@ export function freeSlots(db: Db, from: Date, days: number): Date[] {
   return out.sort((a, b) => a.getTime() - b.getTime())
 }
 
-export function book(clientId: string, start: Date, kind: BookingKind, note = '') {
+// ---------- Pris på ekstra møder ----------
+
+export const meetingPricing = (db: Db): MeetingPricing => db.pricing.meetings ?? DEFAULT_MEETINGS
+
+/** Prisen for et møde ud fra timeprisen, fx 300 kr. i timen = 150 kr. for 30 minutter */
+export const priceFor = (hourRate: number, minutes: number) => Math.round((hourRate * minutes) / 60)
+
+/** Kundens møder i samme kalendermåned, i den rækkefølge de blev booket. Opstartsmødet tæller ikke med. */
+function monthMeetings(db: Db, clientId: string, when: Date) {
+  return db.bookings
+    .filter((b) => {
+      const s = new Date(b.start)
+      return b.clientId === clientId && b.status === 'booket' && b.kind !== 'Opstartsmøde' && s.getFullYear() === when.getFullYear() && s.getMonth() === when.getMonth()
+    })
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+/** Hvad et nyt møde kommer til at koste kunden. 0 = med i forløbet */
+export function quoteMeeting(db: Db, clientId: string, start: Date, kind: BookingKind) {
+  const m = meetingPricing(db)
+  if (kind === 'Opstartsmøde' || !m.hourRate || monthMeetings(db, clientId, start).length < m.includedPerMonth) return 0
+  return priceFor(m.hourRate, db.settings.slotMinutes)
+}
+
+/** Prisen på et booket møde. Bliver et tidligere møde i måneden aflyst, rykker det næste ind på dets plads og bliver gratis. */
+export function extraPrice(db: Db, b: Booking) {
+  if (!b.price || b.status !== 'booket') return 0
+  const nth = monthMeetings(db, b.clientId, new Date(b.start)).findIndex((x) => x.id === b.id)
+  return nth >= (b.included ?? 0) ? b.price : 0
+}
+
+/** price sættes kun, når kunden selv booker og har set prisen */
+export function book(clientId: string, start: Date, kind: BookingKind, note = '', price = 0) {
   window.setTimeout(() => void flush().then(refreshBusy), 0)
   const id = uid('b')
   notifyPush('bookings', id)
   update((d) => {
-    d.bookings.push({ id, clientId, start: start.toISOString(), minutes: d.settings.slotMinutes, kind, status: 'booket', note: note.trim(), createdAt: nowIso() })
+    d.bookings.push({ id, clientId, start: start.toISOString(), minutes: d.settings.slotMinutes, kind, status: 'booket', note: note.trim(), createdAt: nowIso(), ...(price ? { price, included: meetingPricing(d).includedPerMonth } : {}) })
   })
 }
 
@@ -624,14 +659,21 @@ export function saveTrainer(t: TrainerProfile) {
   })
 }
 
-const callerName = (clientId: string, from: Role) =>
-  from === 'trainer' ? site.trainerName : getDb().profiles.find((p) => p.id === clientId)?.name.split(' ')[0] ?? 'Kunden'
+const CALL_OPEN_MS = 2 * 3600000
+
+export const isCallMessage = (m: Message) => m.text.includes('har startet et videokald')
+
+/** Trænerens seneste opkald til kunden, hvis det er startet inden for de sidste to timer. Kun træneren kan ringe op. */
+export function openCall(db: Db, clientId: string): Message | null {
+  const calls = db.messages.filter((m) => m.clientId === clientId && m.from === 'trainer' && isCallMessage(m) && Date.now() - Date.parse(m.createdAt) < CALL_OPEN_MS)
+  return calls.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
+}
 
 /** Sender trænerens eksterne videolink i chatten og returnerer linket. Bruges kun, hvis videokald i appen ikke er sat op. */
-export function startVideoCall(clientId: string, from: Role) {
+export function startVideoCall(clientId: string) {
   const link = getDb().trainer.videoLink
   if (!link) return null
-  sendMessage(clientId, from, `${callerName(clientId, from)} har startet et videokald. Deltag her: ${link}`)
+  sendMessage(clientId, 'trainer', `${site.trainerName} har startet et videokald. Deltag her: ${link}`)
   return link
 }
 
@@ -650,10 +692,9 @@ export async function joinVideoRoom(clientId: string): Promise<{ ok: true; url: 
   return { ok: true, url: `${d.url}?t=${encodeURIComponent(d.token)}` }
 }
 
-/** Fortæller den anden part i chatten, at der er startet et videokald i appen */
-export function announceVideoCall(clientId: string, from: Role) {
-  const where = from === 'trainer' ? 'Tryk på Videokald her i chatten for at deltage.' : 'Tryk på Videokald for at deltage.'
-  sendMessage(clientId, from, `${callerName(clientId, from)} har startet et videokald. ${where}`)
+/** Fortæller kunden i chatten, at træneren har startet et videokald i appen */
+export function announceVideoCall(clientId: string) {
+  sendMessage(clientId, 'trainer', `${site.trainerName} har startet et videokald. Tryk på Deltag i videokald her i chatten.`)
 }
 
 // ---------- Frit pas og dagsform ----------

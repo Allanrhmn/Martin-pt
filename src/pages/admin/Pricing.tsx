@@ -1,22 +1,25 @@
 import React, { useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { clientPay, clients, kr, savePricing } from '../../data/api'
-import type { PricePackage, Pricing } from '../../data/types'
+import { clientPay, clients, extraPrice, kr, meetingPricing, priceFor, savePricing } from '../../data/api'
+import type { MeetingPricing, PricePackage, Pricing } from '../../data/types'
 import { PageHead } from '../../components/Shell'
 import { Avatar, ConfirmButton, Empty, Field, NumInput, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
-import { dateLong, uid } from '../../lib/util'
+import { cap, dateLong, dayLong, duration, time, uid } from '../../lib/util'
 
 const blank = (): PricePackage => ({ id: uid('p'), name: '', price: null, description: '', features: [], active: true })
 
 export function PricingPage() {
   const db = useDb()
   const toast = useToast()
-  const [f, setF] = useState<Pricing>(db.pricing)
+  const [f, setF] = useState<Pricing>(() => ({ ...db.pricing, meetings: meetingPricing(db) }))
   const [lines, setLines] = useState<Record<string, string>>(() => Object.fromEntries(db.pricing.packages.map((p) => [p.id, p.features.join('\n')])))
   const dirty = JSON.stringify(withLines(f, lines)) !== JSON.stringify(db.pricing)
   const setPkg = (id: string, patch: Partial<PricePackage>) => setF({ ...f, packages: f.packages.map((p) => (p.id === id ? { ...p, ...patch } : p)) })
+  const meet = f.meetings!
+  const setMeet = (patch: Partial<MeetingPricing>) => setF({ ...f, meetings: { ...meet, ...patch } })
+  const mins = db.settings.slotMinutes
   const ready = f.packages.some((p) => p.active && p.name.trim() && p.price)
 
   function withLines(p: Pricing, l: Record<string, string>): Pricing {
@@ -57,6 +60,23 @@ export function PricingPage() {
               <span className="small muted" style={{ display: 'block' }}>Slå først til, når Stripe er sat op. Kunden får menupunktet “Betaling”.</span>
             </span>
           </label>
+        </section>
+
+        <section className="panel stack">
+          <h3>Ekstra møder</h3>
+          <div className="fields">
+            <Field label="Møder med i forløbet" hint="pr. måned">
+              <NumInput id="pr-meet-free" min={0} max={31} fallback={1} value={meet.includedPerMonth} onValue={(n) => setMeet({ includedPerMonth: Math.round(n) })} />
+            </Field>
+            <Field label="Timepris for ekstra møder" hint="kr. inkl. moms">
+              <NumInput id="pr-meet-rate" min={0} inputMode="numeric" value={meet.hourRate} onValue={(n) => setMeet({ hourRate: n || null })} placeholder="Fx 300" />
+            </Field>
+          </div>
+          <p className="small muted">
+            {meet.hourRate
+              ? `Dine tider varer ${duration(mins)}, så et ekstra møde koster ${kr(priceFor(meet.hourRate, mins))} Længden retter du i kalenderen. Opstartsmødet tæller ikke med.`
+              : 'Uden timepris er ekstra møder gratis.'}
+          </p>
         </section>
 
         {f.packages.length === 0 && <Empty icon="card">Ingen pakker endnu.</Empty>}
@@ -127,8 +147,50 @@ export function PricingPage() {
         {(f.showOnSite || f.paymentsEnabled) && !ready && <p className="notice warn">Mindst én pakke skal have navn og pris, før den bliver vist.</p>}
       </form>
 
+      <ExtraMeetings />
       <PaymentOverview />
     </>
+  )
+}
+
+/** Ekstra møder pr. måned, så træneren kan se, hvad der skal opkræves */
+function ExtraMeetings() {
+  const db = useDb()
+  const { nav } = useRouter()
+  const list = db.bookings
+    .map((b) => ({ b, price: extraPrice(db, b) }))
+    .filter((x) => x.price > 0)
+    .sort((x, y) => y.b.start.localeCompare(x.b.start))
+  if (!list.length) return null
+  const months = new Map<string, typeof list>()
+  for (const x of list) {
+    const k = cap(new Date(x.b.start).toLocaleDateString('da-DK', { month: 'long', year: 'numeric' }))
+    months.set(k, [...(months.get(k) ?? []), x])
+  }
+  return (
+    <section className="panel tight" style={{ marginTop: 28 }}>
+      <div className="panel-head">
+        <h3>Ekstra møder til opkrævning</h3>
+      </div>
+      <ul className="list">
+        {[...months.entries()].map(([k, xs]) => (
+          <li key={k} className="stack" style={{ gap: 8 }}>
+            <div className="row-between">
+              <b>{k}</b>
+              <b>{kr(xs.reduce((sum, x) => sum + x.price, 0))}</b>
+            </div>
+            {xs.map(({ b, price }) => (
+              <div key={b.id} className="row-between small">
+                <span>
+                  <button className="linkbtn" onClick={() => nav(`admin/kunder/${b.clientId}/moder`)}>{db.profiles.find((p) => p.id === b.clientId)?.name ?? 'Kunde'}</button>, {b.kind.toLowerCase()} {dayLong(b.start).toLowerCase()} kl. {time(b.start)}
+                </span>
+                <span>{kr(price)}</span>
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

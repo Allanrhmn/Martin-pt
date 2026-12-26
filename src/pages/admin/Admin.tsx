@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
-import { clientPay, readinessScore, activeProgram, attentionList, cancelBooking, clients, saveAvailability, unreadForTrainer, upcoming } from '../../data/api'
+import { clientPay, extraPrice, kr, readinessScore, activeProgram, attentionList, cancelBooking, clients, saveAvailability, unreadForTrainer, upcoming } from '../../data/api'
 import type { AvailabilityWindow, Exercise, Profile, Settings } from '../../data/types'
 import { PageHead, Shell, type NavItem } from '../../components/Shell'
 import type { SearchItem } from '../../components/TabBar'
@@ -310,6 +310,7 @@ function Calendar() {
                             {name(b.clientId)}
                           </button>
                           <span className={`pill ${b.kind === 'Opstartsmøde' ? 'accent' : ''}`}>{b.kind}</span>
+                          {!!extraPrice(db, b) && <span className="pill">Ekstra, {kr(extraPrice(db, b))}</span>}
                           {b.kind === 'Videokald' && <VideoCallButton clientId={b.clientId} me="trainer" label="Start" />}
                           {b.note && <span className="booking-note">“{b.note}”</span>}
                         </span>

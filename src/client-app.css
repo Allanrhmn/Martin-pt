@@ -113,6 +113,8 @@ body.client-app .slot:hover { background: var(--surface-2); border-color: var(--
 body.client-app .slot[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 @media (min-width: 861px) { .client-app .day-slots { align-items: center; } }
 .client-app .more-days { justify-self: start; align-self: flex-start; }
+.client-app .meet-terms { margin: -8px 0 24px; max-width: 60ch; }
+.client-app .book-price { color: var(--ink); font-weight: 600; }
 .client-app .booking-card { gap: 4px; }
 body.client-app .role-client .booking-card { padding: 16px 0 8px; }
 .client-app .booking-actions { padding-left: 40px; }

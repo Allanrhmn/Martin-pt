@@ -1,6 +1,6 @@
 // Videokald inde i appen via Daily (daily.co).
 // Giver den, der er logget ind, adgang til kundens eget private rum. En kunde kan kun komme ind i sit
-// eget rum, og træneren kan komme ind i alle kunders rum. Rummet oprettes første gang.
+// eget rum, og kun når træneren har ringet op. Træneren kan komme ind i alle kunders rum. Rummet oprettes første gang.
 // Kræver hemmeligheden DAILY_API_KEY i Supabase (Edge Functions → Secrets).
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 
@@ -30,6 +30,19 @@ Deno.serve(async (req) => {
   if (me.role === 'trainer') {
     const { data: c } = await admin.from('profiles').select('id').eq('id', clientId).eq('role', 'client').maybeSingle()
     if (!c) return json({ error: 'Kunden findes ikke.' }, 404)
+  }
+
+  // Kun træneren kan ringe op. Kunden kan først komme ind, når træneren har startet et kald (samme to timer som openCall i appen).
+  if (me.role !== 'trainer') {
+    const { data: calls } = await admin
+      .from('messages')
+      .select('id')
+      .eq('client_id', clientId)
+      .eq('data->>from', 'trainer')
+      .like('data->>text', '%har startet et videokald%')
+      .gte('data->>createdAt', new Date(Date.now() - 2 * 3600000).toISOString())
+      .limit(1)
+    if (!calls?.length) return json({ error: 'Videokaldet er ikke startet endnu. Din træner ringer til dig.' }, 403)
   }
 
   const daily = (path: string, init?: RequestInit) =>

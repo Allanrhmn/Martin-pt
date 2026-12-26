@@ -109,6 +109,7 @@ export function Terms() {
       <h2>Booking og afbud</h2>
       <ul>
         <li>Du booker og aflyser tider i appen.</li>
+        <li>Møder ud over dem, der er med i dit forløb, koster ekstra. Du ser prisen, før du booker.</li>
         <li>Afbud skal ske senest 24 timer før. Senere afbud eller udeblivelse tæller som en gennemført træning.</li>
         <li>Aflyser {site.trainerName}, får du en ny tid eller pengene tilbage for træningen.</li>
       </ul>

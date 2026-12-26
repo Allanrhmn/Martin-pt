@@ -1,7 +1,7 @@
 // Startværdier, før Martin selv har rettet noget.
 import { LIBRARY } from './exercises.generated'
 import { VIDEOS } from './videos.generated'
-import type { AvailabilityWindow, Exercise, Settings, TrainerProfile, Pricing } from './types'
+import type { AvailabilityWindow, Exercise, MeetingPricing, Settings, TrainerProfile, Pricing } from './types'
 
 // Martins egne teknik-noter til de øvelser, der bruges i eksempelprogrammerne
 export const NOTES: Record<string, string> = {
@@ -48,7 +48,7 @@ export const DEFAULT_TRAINER: TrainerProfile = {
       photo: 'img/martin.webp',
       title: 'Personlig træner',
       quote: 'Du skal ikke være i form for at starte. Du skal starte for at komme i form.',
-      bio: 'Jeg hedder Martin og er online personlig træner. Jeg træner primært folk, der vil blive stærkere, tabe sig eller komme tilbage efter en skade.\n\nNår du starter, mødes vi til et opstartsmøde. Inden da har du fortalt mig om dine mål og eventuelle skader, så jeg har et udkast til dit program klar, når vi ses.\n\nDit program, din kostvejledning og mine noter ligger her på siden, og du kan skrive til mig eller tage et videokald, når du har spørgsmål.',
+      bio: 'Jeg hedder Martin og er online personlig træner. Jeg træner primært folk, der vil blive stærkere, tabe sig eller komme tilbage efter en skade.\n\nNår du starter, mødes vi til et opstartsmøde. Inden da har du fortalt mig om dine mål og eventuelle skader, så jeg har et udkast til dit program klar, når vi ses.\n\nDit program, din kostvejledning og mine noter ligger her på siden, og du kan skrive til mig eller booke et videokald, når du har spørgsmål.',
       specialties: ['Styrketræning', 'Vægttab', 'Genoptræning efter skader', 'Begyndere'],
       education: ['Uddannet personlig træner', 'Kursus i kost og ernæring'],
       yearsExperience: 5,
@@ -57,4 +57,5 @@ export const DEFAULT_TRAINER: TrainerProfile = {
     }
 
 export const DEFAULT_PRICING: Pricing = { showOnSite: false, paymentsEnabled: false, packages: [] }
+export const DEFAULT_MEETINGS: MeetingPricing = { includedPerMonth: 1, hourRate: 300 }
 export const DEFAULT_SETTINGS: Settings = { slotMinutes: 60, bookAheadWeeks: 4, minNoticeHours: 12 }

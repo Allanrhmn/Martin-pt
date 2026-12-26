@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import type { Db, Exercise, Goal, Message, NutritionPlan, Program, Role } from '../data/types'
-import { announceVideoCall, exerciseMap, freeSlots, joinVideoRoom, markRead, reactToMessage, sendMessage, shrinkImage, startVideoCall } from '../data/api'
+import { announceVideoCall, exerciseMap, freeSlots, isCallMessage, joinVideoRoom, markRead, openCall, reactToMessage, sendMessage, shrinkImage, startVideoCall } from '../data/api'
 import { supabaseReady } from '../lib/supabase'
 import { site } from '../config'
 import { createPortal } from 'react-dom'
@@ -16,7 +16,8 @@ import { ExerciseArt, ExerciseInfo, youTubeId } from './exercise'
 // ---------- Chat ----------
 
 /**
- * Knap til videokald. Opkaldet åbner inde i appen (Daily) med det login, man allerede har.
+ * Knap til videokald. Kun træneren kan ringe op. Kunden ser først knappen, når træneren har startet et kald.
+ * Opkaldet åbner inde i appen (Daily) med det login, man allerede har.
  * Er videokald i appen ikke sat op endnu, bruges trænerens faste videolink som før.
  */
 export function VideoCallButton({ clientId, me, className = 'btn ghost sm', label = 'Videokald' }: { clientId: string; me: Role; className?: string; label?: string }) {
@@ -26,27 +27,26 @@ export function VideoCallButton({ clientId, me, className = 'btn ghost sm', labe
   const [room, setRoom] = useState<string | null>(null)
   const [err, setErr] = useState('')
   const inApp = supabaseReady && site.inAppVideo
+  const call = openCall(db, clientId)
   if (!inApp && !link) return null
+  if (me === 'client' && !call) return null
   const start = async () => {
     if (busy) return
     setErr('')
-    if (!inApp) {
-      startVideoCall(clientId, me)
+    const external = () => {
+      if (me === 'trainer') startVideoCall(clientId)
       window.open(link, '_blank', 'noopener')
-      return
     }
+    if (!inApp) return external()
     setBusy(true)
     const r = await joinVideoRoom(clientId)
     setBusy(false)
     if (r.ok) {
       setRoom(r.url)
-      // Kun den, der ringer op, sender en besked. Den anden part deltager via samme knap.
-      const last = getLastMessage(db, clientId)
-      if (!(last && last.text.includes('har startet et videokald') && Date.now() - Date.parse(last.createdAt) < 30 * 60 * 1000)) announceVideoCall(clientId, me)
-    } else if (r.notConfigured && link) {
-      startVideoCall(clientId, me)
-      window.open(link, '_blank', 'noopener')
-    } else setErr(r.error)
+      // Går træneren ind igen i et kald, der lige er startet, sendes der ikke en ny besked
+      if (me === 'trainer' && !(call && Date.now() - Date.parse(call.createdAt) < 30 * 60 * 1000)) announceVideoCall(clientId)
+    } else if (r.notConfigured && link) external()
+    else setErr(r.error)
   }
   return (
     <>
@@ -58,10 +58,6 @@ export function VideoCallButton({ clientId, me, className = 'btn ghost sm', labe
       {room && <VideoCallWindow url={room} onClose={() => setRoom(null)} />}
     </>
   )
-}
-
-function getLastMessage(db: Db, clientId: string) {
-  return db.messages.filter((m) => m.clientId === clientId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
 }
 
 /** Videokaldet i fuld skærm oven på appen */
@@ -88,7 +84,7 @@ function VideoCallWindow({ url, onClose }: { url: string; onClose: () => void })
 }
 
 /** Besked om et videokald vist som et lille mødekort */
-function CallCard({ text, at, mine, clientId, me }: { text: string; at: string; mine: boolean; clientId: string; me: Role }) {
+function CallCard({ text, at, mine, open, clientId, me }: { text: string; at: string; mine: boolean; /** Kaldet er stadig i gang */ open: boolean; clientId: string; me: Role }) {
   const link = text.match(/https?:\/\/\S+/)?.[0]
   const who = text.split(' har startet')[0]
   return (
@@ -98,7 +94,7 @@ function CallCard({ text, at, mine, clientId, me }: { text: string; at: string; 
         <b>{who} har startet et videokald</b>
         <time>{relative(at)}</time>
       </div>
-      {link ? (
+      {!open ? null : link ? (
         <a className="btn sm" href={link} target="_blank" rel="noreferrer">
           Deltag i videokald
         </a>
@@ -130,6 +126,7 @@ function Linkify({ text }: { text: string }) {
 export function ChatThread({ clientId, me, placeholder, title }: { clientId: string; me: Role; placeholder?: string; title?: React.ReactNode }) {
   const db = useDb()
   const msgs = db.messages.filter((m) => m.clientId === clientId).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const call = openCall(db, clientId)
   const [text, setText] = useState('')
   const end = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -188,13 +185,13 @@ export function ChatThread({ clientId, me, placeholder, title }: { clientId: str
     <div className="chat-pane">
       <div className="chat-head">
         <div className="grow" style={{ minWidth: 0 }}>{title}</div>
-        <VideoCallButton clientId={clientId} me={me} />
+        <VideoCallButton clientId={clientId} me={me} label={me === 'client' ? 'Deltag' : undefined} />
       </div>
       <div className="msgs" ref={box}>
         {msgs.length === 0 && <Empty>Ingen beskeder endnu. Skriv et spørgsmål, så svarer {me === 'client' ? site.trainerName : 'kunden'} her.</Empty>}
         {msgs.map((m) =>
-          m.text.includes('har startet et videokald') ? (
-            <CallCard key={m.id} text={m.text} at={m.createdAt} mine={m.from === me} clientId={clientId} me={me} />
+          isCallMessage(m) ? (
+            <CallCard key={m.id} text={m.text} at={m.createdAt} mine={m.from === me} open={m.id === call?.id} clientId={clientId} me={me} />
           ) : (
             <MessageRow
               key={m.id}

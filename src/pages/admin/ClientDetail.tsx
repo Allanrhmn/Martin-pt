@@ -28,6 +28,7 @@ import {
   setClientBilling,
   kr,
   per,
+  extraPrice,
 } from '../../data/api'
 import type { BookingKind, FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
 import { FOODS, FOOD_CATEGORIES, type Food } from '../../data/foods'
@@ -1055,7 +1056,7 @@ function MeetingsTab({ clientId }: { clientId: string }) {
                 <li key={b.id} className="row-between">
                   <span>
                     <b>{dayLong(b.start)}</b> <span className="mono small">kl. {time(b.start)}</span>
-                    <span className="small muted" style={{ display: 'block' }}>{b.kind}</span>
+                    <span className="small muted" style={{ display: 'block' }}>{b.kind}{!!extraPrice(db, b) && `, ekstra møde til ${kr(extraPrice(db, b))}`}</span>
                     {b.note && <span className="booking-note">“{b.note}”</span>}
                   </span>
                   {b.status === 'aflyst' ? (
