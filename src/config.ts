@@ -27,8 +27,18 @@ export const site = {
   inAppVideo: false,
   /** Offentlig nøgle til push-beskeder (Web Push). Den private ligger kun i Supabase (VAPID_PRIVATE_KEY). */
   vapidPublicKey: 'BGW4logAQIuvBqDtW4CXQqS9S6E4OcwVh_loFKY6XfIhVrUpwmeF8-yizuCGywoIZsY3l-hxqEzJlZoeqfWWjjM',
-  /** Uddannelsesbeviser, der vises som mærker på forsiden og på “Om mig”. Kun titel, udsteder og år. */
-  certificates: [{ title: 'UEFA C1 Diploma', issuer: 'Dansk Boldspil-Union (DBU)', year: 2025 }] as { title: string; issuer: string; year: number }[],
+  /**
+   * Uddannelsesbeviser, der vises som mærker på forsiden og på “Om mig”.
+   * Med image kan man trykke på mærket og se beviset. Billedet er offentligt, så fjern fødselsdato og lignende først.
+   */
+  certificates: [
+    {
+      title: 'UEFA C1 Diploma',
+      issuer: 'Dansk Boldspil-Union (DBU)',
+      year: 2025,
+      image: { src: '/img/diplom-uefa-c1.webp', width: 1406, height: 1988 },
+    },
+  ] as { title: string; issuer: string; year: number; image?: { src: string; width: number; height: number } }[],
   /** Tal under knapperne i toppen af forsiden. Tæller op, når siden åbnes. years = trænerens antal år fra "Min profil". */
   stats: [
     { value: 290, suffix: '+', label: 'øvelser med video' },

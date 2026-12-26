@@ -407,6 +407,11 @@ body.app .client-actions .btn { min-height: 52px; font-weight: 500; }
 .meet-text blockquote, .about-quote { padding: 0; border: 0; font-weight: 600; }
 .cert { border: 0; border-radius: 18px; background: var(--fill); }
 .cert > svg { color: var(--ink); }
+button.cert { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.cert > svg:last-child { margin-left: 4px; color: var(--muted); }
+button.cert:active { transform: scale(0.98); }
+/* Hele beviset skal kunne ses uden at rulle */
+.cert-img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 156px); margin: 0 auto; border-radius: 12px; }
 .steps-plain li::after { display: none; }
 .sp-n, .steps-plain li.in .sp-n { background: var(--ink); color: var(--bg); }
 .end-cta-inner { padding: clamp(32px, 6vw, 72px); border-radius: 36px; color: #fff; background: #0c0c0d url('/img/squat-dark.webp') 50% 32% / cover; }

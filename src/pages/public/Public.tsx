@@ -1,5 +1,5 @@
 import { OFFERS } from "../../data/offers";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "../../router";
 import {
   EXPERIENCE_OPTIONS,
@@ -20,7 +20,7 @@ import {
 } from "../../data/api";
 import { useDb } from "../../data/store";
 import type { Experience } from "../../data/types";
-import { Logo, CopyText, Field, LoadButton, YesNo } from "../../components/ui";
+import { Logo, CopyText, Field, LoadButton, Modal, YesNo } from "../../components/ui";
 import { bg, img, photos } from "../../lib/images";
 import { Icon } from "../../components/icons";
 import { CountUp } from "../../components/Motion";
@@ -453,23 +453,52 @@ function About() {
   return <AboutContent onSignup={() => nav("tilmeld")} />;
 }
 
-/** Mærker for Martins uddannelsesbeviser */
+/** Mærker for Martins uddannelsesbeviser. Har beviset et billede, åbner det ved tryk. */
 function Certificates() {
+  const [open, setOpen] = useState<(typeof site.certificates)[number] | null>(null);
+  const close = useCallback(() => setOpen(null), []);
   if (site.certificates.length === 0) return null;
   return (
-    <ul className="cert-list" aria-label="Uddannelse">
-      {site.certificates.map((c) => (
-        <li key={c.title} className="cert">
-          <Icon name="trophy" size={20} />
-          <span>
-            <b>{c.title}</b>
-            <span className="small muted">
-              {c.issuer}, {c.year}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="cert-list" aria-label="Uddannelse">
+        {site.certificates.map((c) => {
+          const content = (
+            <>
+              <Icon name="trophy" size={20} />
+              <span>
+                <b>{c.title}</b>
+                <span className="small muted">
+                  {c.issuer}, {c.year}
+                </span>
+              </span>
+            </>
+          );
+          return (
+            <li key={c.title} className={c.image ? undefined : "cert"}>
+              {c.image ? (
+                <button type="button" className="cert" aria-haspopup="dialog" onClick={() => setOpen(c)}>
+                  {content}
+                  <Icon name="chevron-right" size={16} />
+                </button>
+              ) : (
+                content
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {open?.image && (
+        <Modal title={open.title} onClose={close}>
+          <img
+            className="cert-img"
+            src={open.image.src}
+            width={open.image.width}
+            height={open.image.height}
+            alt={`${open.title} til ${site.trainerName}, udstedt af ${open.issuer} i ${open.year}`}
+          />
+        </Modal>
+      )}
+    </>
   );
 }
 
