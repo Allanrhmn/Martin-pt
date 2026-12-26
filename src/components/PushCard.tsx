@@ -2,6 +2,7 @@
 // compact: lille linje over beskederne, som kan lukkes. Ellers et panel til profil/kontakt.
 import React, { useEffect, useState } from 'react'
 import { disablePush, enablePush, pushState, type PushState } from '../lib/push'
+import { isViewing } from '../data/store'
 import { Icon } from './icons'
 import { LoadButton, useToast } from './ui'
 
@@ -11,7 +12,7 @@ export function PushCard({ compact }: { compact?: boolean }) {
   const toast = useToast()
   const [state, setState] = useState<PushState | null>(null)
   const [busy, setBusy] = useState(false)
-  const [hidden, setHidden] = useState(() => compact && localStorage.getItem(HIDE_KEY) === '1')
+  const [hidden, setHidden] = useState(() => compact && !isViewing() && localStorage.getItem(HIDE_KEY) === '1')
   useEffect(() => {
     void pushState().then(setState)
   }, [])
@@ -66,7 +67,7 @@ export function PushCard({ compact }: { compact?: boolean }) {
             className="icon-btn sm"
             aria-label="Skjul"
             onClick={() => {
-              localStorage.setItem(HIDE_KEY, '1')
+              if (!isViewing()) localStorage.setItem(HIDE_KEY, '1')
               setHidden(true)
             }}
           >

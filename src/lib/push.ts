@@ -4,7 +4,7 @@
 // På iPhone virker det kun, når appen er lagt på hjemmeskærmen (iOS 16.4 eller nyere).
 import { supabase } from './supabase'
 import { site } from '../config'
-import { flush, isPreview } from '../data/store'
+import { VIEW_BLOCKED, flush, isPreview, isViewing } from '../data/store'
 
 export type PushState = 'unsupported' | 'install' | 'denied' | 'off' | 'on'
 
@@ -18,6 +18,8 @@ async function currentSub() {
 }
 
 export async function pushState(): Promise<PushState> {
+  // Enheden er trænerens, ikke kundens
+  if (isViewing()) return 'off'
   if (!supported()) return ios() && !standalone() ? 'install' : 'unsupported'
   if (Notification.permission === 'denied') return 'denied'
   if (Notification.permission !== 'granted') return 'off'
@@ -43,6 +45,7 @@ async function save(sub: PushSubscription) {
 
 /** Spørger om lov og tilmelder enheden. Skal kaldes fra et tryk på en knap. */
 export async function enablePush(): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (isViewing()) return { ok: false, error: VIEW_BLOCKED }
   try {
     const perm = await Notification.requestPermission()
     if (perm !== 'granted') return { ok: false, error: 'Notifikationer blev ikke tilladt. Du kan slå dem til i telefonens eller browserens indstillinger.' }
@@ -80,7 +83,7 @@ export async function resyncPush() {
 
 /** Giv modtageren besked via push, når rækken er gemt */
 export function notifyPush(table: 'messages' | 'bookings', id: string) {
-  if (isPreview()) return
+  if (isPreview() || isViewing()) return
   window.setTimeout(() => {
     void flush()
       .then(() => supabase.functions.invoke('push', { body: { table, id } }))

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRouter } from '../router'
 import { logout } from '../data/api'
+import { useViewing } from '../data/store'
 import type { Profile } from '../data/types'
 import { ThemeButton } from './ThemePicker'
 import { Avatar, Logo } from './ui'
@@ -71,7 +72,9 @@ export function Shell({ me, items, base, stage, search, noSwipe, children }: { m
     setSide(false)
     nav(`${base}/${p}`)
   }
+  const viewing = useViewing()
   const out = () => {
+    if (viewing) return nav(`admin/kunder/${viewing}`)
     logout()
     nav('')
   }
@@ -149,9 +152,9 @@ export function Shell({ me, items, base, stage, search, noSwipe, children }: { m
             </div>
             <ThemeButton className="icon-btn sm" />
           </div>
-          <button className="btn outline sm" aria-label="Log ud" title="Log ud" onClick={out}>
-            <Icon name="logout" size={16} />
-            Log ud
+          <button className="btn outline sm" aria-label={viewing ? 'Tilbage til admin' : 'Log ud'} title={viewing ? 'Tilbage til admin' : 'Log ud'} onClick={out}>
+            <Icon name={viewing ? 'chevron-left' : 'logout'} size={16} />
+            {viewing ? 'Tilbage til admin' : 'Log ud'}
           </button>
         </div>
       </aside>

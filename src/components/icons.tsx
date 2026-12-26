@@ -10,6 +10,12 @@ const P: Record<string, React.ReactNode> = {
       <circle cx="15.2" cy="7.8" r="1.2" />
     </>
   ),
+  eye: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   download: (
     <>

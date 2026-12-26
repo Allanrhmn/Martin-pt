@@ -1,0 +1,30 @@
+/* Bjælken øverst, når træneren ser appen som kunde (components/ViewBar.tsx).
+   --vb er bjælkens højde. Alt, der klæber til toppen eller fylder hele skærmen, rykker ned under den. */
+body.viewing { --vb: calc(52px + env(safe-area-inset-top, 0px)); --vh: calc(100dvh / var(--zoom, 1) - var(--vb)); }
+body.viewing #root { padding-top: var(--vb); }
+.view-bar { position: fixed; z-index: 46; inset: 0 0 auto; height: var(--vb); display: flex; align-items: center; justify-content: center; gap: 8px 20px;
+  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); background: var(--ink); color: var(--bg); }
+.view-bar p { min-width: 0; margin: 0; display: flex; gap: 14px; font-size: 0.92rem; line-height: 1.25; }
+.view-bar :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Kun plads til den korte knap på telefon */
+.view-bar button i { font-style: normal; white-space: pre; }
+.view-bar b { font-weight: 600; }
+.view-bar span { opacity: 0.75; }
+.view-bar button { flex: none; min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--bg); color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.view-bar button:focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; }
+
+body.viewing .wo { top: var(--vb); }
+body.viewing .side { top: calc(var(--vb) + 12px); }
+body.viewing .dash-side { top: calc(var(--vb) + 24px); }
+@media (max-width: 860px) {
+  .view-bar { justify-content: space-between; }
+  .view-bar p { flex-direction: column; gap: 0; font-size: 0.86rem; }
+  .view-bar button { min-height: 44px; }
+  .view-bar button i { display: none; }
+  body.viewing .mobile-top { top: var(--vb); }
+  body.viewing .side { top: calc(var(--vb) + 8px); }
+  body.viewing .shell { min-height: var(--vh); }
+  body.viewing.client-app .chat-page { height: calc(var(--vh) - var(--nav-h) - 108px - env(safe-area-inset-bottom, 0px)); }
+}
+/* Fire til fem knapper på kundens side: ombryd rækken i stedet for teksten i knappen */
+body.app .client-head > .row .btn { white-space: nowrap; }

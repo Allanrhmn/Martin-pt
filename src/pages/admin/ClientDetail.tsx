@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useRouter } from '../../router'
-import { useDb } from '../../data/store'
+import { chooseView, useDb } from '../../data/store'
 import {
   activeProgram,
   addNote,
@@ -122,6 +122,10 @@ export function ClientDetail({ clientId }: { clientId: string }) {
           <button className="btn sm" onClick={() => nav(`admin/kunder/${clientId}/beskeder`)}>
             <Icon name="chat" size={16} />
             Skriv
+          </button>
+          <button className="btn ghost sm" onClick={() => (chooseView(clientId), nav('kunde'))}>
+            <Icon name="eye" size={16} />
+            Se som kunde
           </button>
           <VideoCallButton clientId={clientId} me="trainer" />
           <button className="btn ghost sm" onClick={() => nav(`admin/kunder/${clientId}/log`)}>

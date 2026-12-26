@@ -1,6 +1,6 @@
 // Alle handlinger, appen kan udføre på data. Navnene svarer til det,
 // der senere bliver Supabase-kald (insert/update/delete på de samme tabeller).
-import { flush, getDb, refreshBusy, refreshSubscriptions, removeClientLocal, update } from './store'
+import { VIEW_BLOCKED, flush, getDb, isViewing, refreshBusy, refreshSubscriptions, removeClientLocal, update } from './store'
 import { supabase } from '../lib/supabase'
 import type {
   AvailabilityWindow,
@@ -80,6 +80,7 @@ export async function createTrainer(name: string, email: string, password: strin
 }
 
 export async function deleteMyAccount(): Promise<Result> {
+  if (isViewing()) return { ok: false, error: VIEW_BLOCKED }
   const db = getDb()
   const mine = db.subscriptions.find((s) => s.clientId === db.profiles.find((p) => p.role === 'client')?.id)
   if (mine && isRecurring(mine)) {
@@ -679,6 +680,7 @@ export function startVideoCall(clientId: string) {
 
 /** Henter adgang til kundens private videorum i appen (Daily) */
 export async function joinVideoRoom(clientId: string): Promise<{ ok: true; url: string } | { ok: false; error: string; notConfigured?: boolean }> {
+  if (isViewing()) return { ok: false, error: VIEW_BLOCKED }
   const { data, error } = await supabase.functions.invoke('video-call', { body: { clientId } })
   if (error) {
     let j: any = null
@@ -753,6 +755,7 @@ export function savePricing(pricing: Pricing) {
 
 /** Kald serverfunktionen, der taler med Stripe */
 export async function billing<T = { url: string }>(body: Record<string, unknown>): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  if (isViewing()) return { ok: false, error: VIEW_BLOCKED }
   const { data, error } = await supabase.functions.invoke('billing', { body })
   if (error) {
     let msg = 'Betalingen kunne ikke startes. Prøv igen.'

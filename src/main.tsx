@@ -14,5 +14,6 @@ import './typography.css'
 import './client-app.css'
 import './apple.css'
 import './navigation.css'
+import './viewbar.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

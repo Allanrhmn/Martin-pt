@@ -61,8 +61,8 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l)
 }
 
-export const getDb = () => db
-export const useDb = () => useSyncExternalStore(subscribe, () => db)
+export const getDb = () => viewing?.db ?? db
+export const useDb = () => useSyncExternalStore(subscribe, getDb)
 export const useStatus = () => useSyncExternalStore(subscribe, () => status)
 export const usePasswordRecovery = () => useSyncExternalStore(subscribe, () => recovery)
 export function endPasswordRecovery() {
@@ -70,10 +70,62 @@ export function endPasswordRecovery() {
   emit()
 }
 
+/** Den, appen vises for: brugeren selv eller den kunde, træneren ser appen som */
 export function useSession(): Profile | null {
-  const id = useSyncExternalStore(subscribe, () => userId)
+  const id = useSyncExternalStore(subscribe, () => viewing?.id ?? userId)
   const d = useDb()
   return id ? d.profiles.find((p) => p.id === id) ?? null : null
+}
+
+// ---------- Se appen som en kunde ----------
+// Træneren får en kopi med præcis de rækker, kunden selv kan hente. Man kan trykke på alt,
+// men ændringerne rammer kun kopien og bliver aldrig sendt til Supabase.
+
+let viewing: { id: string; db: Db } | null = null
+const VIEW_KEY = 'energizeme-se-som'
+export const VIEW_BLOCKED = 'Det kan du ikke, når du ser appen som kunde.'
+export const isViewing = () => viewing !== null
+/** Kundens id, når træneren ser appen som kunde */
+export const useViewing = () => useSyncExternalStore(subscribe, () => viewing?.id ?? null)
+/** Er træneren logget ind? Gælder også, mens appen vises som en kunde. */
+export const useIsTrainer = () => useSyncExternalStore(subscribe, () => db.profiles.some((p) => p.id === userId && p.role === 'trainer'))
+
+/** Samme udsnit, som adgangsreglerne i supabase/schema.sql giver kunden */
+function clientDb(id: string): Db {
+  const own = <T extends { clientId?: string | null }>(xs: T[]) => xs.filter((x) => x.clientId === id)
+  return structuredClone({
+    ...db,
+    profiles: db.profiles.filter((p) => p.id === id || p.role === 'trainer'),
+    intakes: own(db.intakes),
+    programs: own(db.programs).filter((p) => !p.draft),
+    nutrition: own(db.nutrition).filter((n) => !n.draft),
+    goals: own(db.goals),
+    notes: own(db.notes).filter((n) => n.shared),
+    bookings: own(db.bookings),
+    messages: own(db.messages),
+    logs: own(db.logs),
+    subscriptions: own(db.subscriptions),
+    // Kunden ser de andres møder som optagne tider uden navn
+    busy: [...db.busy, ...db.bookings.filter((b) => b.status === 'booket' && b.clientId !== id).map((b) => ({ start: b.start, minutes: b.minutes }))],
+  })
+}
+
+/** Vælg, hvem appen skal vises som. Visningen starter, når man går til /kunde (se App.tsx). */
+export const chooseView = (id: string) => sessionStorage.setItem(VIEW_KEY, id)
+
+/** Starter visningen for den valgte kunde. Falsk, hvis ingen er valgt, eller kunden er slettet. */
+export function startView(): boolean {
+  const id = sessionStorage.getItem(VIEW_KEY)
+  const trainer = db.profiles.some((p) => p.id === userId && p.role === 'trainer')
+  if (!trainer || !id || !db.profiles.some((p) => p.id === id && p.role === 'client')) return false
+  viewing = { id, db: clientDb(id) }
+  emit()
+  return true
+}
+
+export function endView() {
+  viewing = null
+  emit()
 }
 
 // ---------- Fejl ----------
@@ -156,6 +208,13 @@ function diff(prev: Db, next: Db) {
 
 /** Kør en ændring på en kopi af data, vis den med det samme og gem den i Supabase. */
 export function update<T>(fn: (draft: Db) => T): T {
+  if (viewing) {
+    const copy = structuredClone(viewing.db)
+    const result = fn(copy)
+    viewing = { ...viewing, db: copy }
+    emit()
+    return result
+  }
   const draft = structuredClone(db)
   const result = fn(draft)
   const prev = db
@@ -243,7 +302,8 @@ export type AppNotice = { kind: 'message'; message: Message } | { kind: 'booking
 
 /** Er ændringen noget nyt fra den anden part? Kaldes før spejlet opdateres. */
 function noticeFor(table: string, ev: string, row: any): AppNotice | null {
-  if (ev === 'DELETE' || !row?.data || row.data.deleted) return null
+  // Bannere til træneren hører ikke hjemme i kundens app
+  if (viewing || ev === 'DELETE' || !row?.data || row.data.deleted) return null
   const me = db.profiles.find((p) => p.id === userId)
   if (!me) return null
   if (table === 'messages') {
@@ -346,6 +406,8 @@ async function onUser(id: string | null) {
   if (preview) return
   if (id === userId && status === 'ready') return
   status = 'loading'
+  viewing = null
+  if (!id) sessionStorage.removeItem(VIEW_KEY)
   emit()
   userId = id
   await loadPublic()
