@@ -22,7 +22,7 @@ import type {
   MeetingPricing,
   Message,
 } from './types'
-import { addDays, atTime, isoWeekday, minutesOf, nowIso, startOfDay, uid } from '../lib/util'
+import { atTime, isoWeekday, minutesOf, nowIso, startOfDay, uid } from '../lib/util'
 import { parseLoad, repsRange, isTimed, lastSetsForExercise, suggestion } from '../lib/training'
 import { site } from '../config'
 import { DEFAULT_MEETINGS } from './defaults'
@@ -349,7 +349,9 @@ export function freeSlots(db: Db, from: Date, days: number): Date[] {
   const earliest = Date.now() + db.settings.minNoticeHours * 3600000
   const booked = [...db.bookings.filter((b) => b.status === 'booket'), ...db.busy]
   for (let i = 0; i < days; i++) {
-    const day = addDays(startOfDay(from), i)
+    // setDate og ikke 24 timer ad gangen, ellers bliver dagen forkert, når uret stilles
+    const day = startOfDay(from)
+    day.setDate(day.getDate() + i)
     for (const w of db.availability.filter((a) => a.weekday === isoWeekday(day))) {
       for (let m = minutesOf(w.start); m + db.settings.slotMinutes <= minutesOf(w.end); m += db.settings.slotMinutes) {
         const start = atTime(day, `${Math.floor(m / 60)}:${m % 60}`)
@@ -397,13 +399,22 @@ export function extraPrice(db: Db, b: Booking) {
   return nth >= (b.included ?? 0) ? b.price : 0
 }
 
-/** price sættes kun, når kunden selv booker og har set prisen */
-export function book(clientId: string, start: Date, kind: BookingKind, note = '', price = 0) {
+/** Møder, der ligger oven i et tidsrum. Bruges, når træneren selv vælger tidspunktet. */
+export function clashes(db: Db, start: Date, minutes: number): Booking[] {
+  const from = start.getTime()
+  return db.bookings.filter((b) => {
+    const s = new Date(b.start).getTime()
+    return b.status === 'booket' && s < from + minutes * 60000 && s + b.minutes * 60000 > from
+  })
+}
+
+/** price sættes kun, når kunden selv booker og har set prisen. minutes sættes kun, når træneren selv lægger mødet ind. */
+export function book(clientId: string, start: Date, kind: BookingKind, note = '', price = 0, minutes = getDb().settings.slotMinutes) {
   window.setTimeout(() => void flush().then(refreshBusy), 0)
   const id = uid('b')
   notifyPush('bookings', id)
   update((d) => {
-    d.bookings.push({ id, clientId, start: start.toISOString(), minutes: d.settings.slotMinutes, kind, status: 'booket', note: note.trim(), createdAt: nowIso(), ...(price ? { price, included: meetingPricing(d).includedPerMonth } : {}) })
+    d.bookings.push({ id, clientId, start: start.toISOString(), minutes, kind, status: 'booket', note: note.trim(), createdAt: nowIso(), ...(price ? { price, included: meetingPricing(d).includedPerMonth } : {}) })
   })
 }
 

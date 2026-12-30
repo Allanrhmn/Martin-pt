@@ -105,14 +105,9 @@ body.client-app .role-client .kind-card[aria-checked='true'] .kind-ico { color: 
   body.client-app .role-client .kind-card:nth-child(2) { border-top: 0; }
   body.client-app .role-client .kind-card:nth-child(even) { border-left: 1px solid var(--line); }
 }
-.client-app .days { gap: 20px; }
-.client-app .day-slots b { font-size: 0.95rem; font-weight: 500; white-space: nowrap; }
-.client-app .slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 400px; }
 body.client-app .slot { min-height: 44px; padding: 8px 4px; border: 1px solid var(--line); background: none; font-weight: 500; font-size: 0.95rem; }
 body.client-app .slot:hover { background: var(--surface-2); border-color: var(--line); }
 body.client-app .slot[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-@media (min-width: 861px) { .client-app .day-slots { align-items: center; } }
-.client-app .more-days { justify-self: start; align-self: flex-start; }
 .client-app .meet-terms { margin: -8px 0 24px; max-width: 60ch; }
 .client-app .book-price { color: var(--ink); font-weight: 600; }
 .client-app .booking-card { gap: 4px; }

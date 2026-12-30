@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import type { Db, Exercise, Goal, Message, NutritionPlan, Program, Role } from '../data/types'
-import { announceVideoCall, exerciseMap, freeSlots, isCallMessage, joinVideoRoom, markRead, openCall, reactToMessage, sendMessage, shrinkImage, startVideoCall } from '../data/api'
+import { announceVideoCall, exerciseMap, isCallMessage, joinVideoRoom, markRead, openCall, reactToMessage, sendMessage, shrinkImage, startVideoCall } from '../data/api'
 import { supabaseReady } from '../lib/supabase'
 import { site } from '../config'
 import { createPortal } from 'react-dom'
 import { useDb } from '../data/store'
 import { bg, dayPhoto } from '../lib/images'
-import { addDays, dateLong, dayLong, relative, startOfDay, time, duration } from '../lib/util'
+import { addDays, dateLong, relative, duration } from '../lib/util'
 import { estimatedMinutes } from '../lib/training'
 import { Empty, LoadButton, MG, Modal, Spinner, fmtRest } from './ui'
 import { Icon } from './icons'
@@ -710,46 +710,7 @@ export function GoalTree({ goals, actions }: { goals: Goal[]; actions?: (g: Goal
   )
 }
 
-// ---------- Tidsvælger ----------
-
-export function SlotPicker(props: { from: Date; days: number; value: string | null; onChange: (iso: string) => void; highlightFrom?: Date; /** Vis kun så mange dage, til kunden beder om flere */ limit?: number }) {
-  const db = useDb()
-  const [all, setAll] = useState(!props.limit)
-  const slots = useMemo(() => freeSlots(db, props.from, props.days), [db, props.from, props.days])
-  const byDay = useMemo(() => {
-    const m = new Map<number, Date[]>()
-    for (const s of slots) {
-      const k = startOfDay(s).getTime()
-      m.set(k, [...(m.get(k) ?? []), s])
-    }
-    return [...m.entries()]
-  }, [slots])
-  if (!byDay.length) return <Empty>Ingen ledige tider lige nu.</Empty>
-  return (
-    <div className="days">
-      {(all ? byDay : byDay.slice(0, props.limit)).map(([k, list]) => (
-        <div className="day-slots" key={k}>
-          <div>
-            <b>{dayLong(new Date(k))}</b>
-            {props.highlightFrom && k === startOfDay(props.highlightFrom).getTime() && <p className="small" style={{ color: 'var(--accent-text)' }}>Anbefalet</p>}
-          </div>
-          <div className="slots">
-            {list.map((s) => (
-              <button key={s.toISOString()} type="button" className="slot" aria-pressed={props.value === s.toISOString()} onClick={() => props.onChange(s.toISOString())}>
-                {time(s)}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-      {!all && byDay.length > props.limit! && (
-        <button type="button" className="btn ghost sm more-days" onClick={() => setAll(true)}>
-          Vis flere dage
-        </button>
-      )}
-    </div>
-  )
-}
+// ---------- Tider ----------
 
 export const weeksAhead = (db: Db) => db.settings.bookAheadWeeks * 7
 export const plusDays = (n: number) => addDays(new Date(), n)

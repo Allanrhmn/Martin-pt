@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useRouter } from '../../router'
 import { useDb } from '../../data/store'
 import { clientPay, extraPrice, kr, readinessScore, activeProgram, attentionList, cancelBooking, clients, saveAvailability, unreadForTrainer, upcoming } from '../../data/api'
@@ -10,12 +10,13 @@ import { Avatar, ConfirmButton, Empty, Field, Modal, NumInput, ReadinessChip, us
 import { PushCard } from '../../components/PushCard'
 import { Icon } from '../../components/icons'
 import { ChatThread, VideoCallButton } from '../../components/shared'
-import { dayLong, daysAgo, relative, startOfDay, time, uid } from '../../lib/util'
+import { dayLong, daysAgo, relative, startOfDay, time, toDateInput, uid } from '../../lib/util'
 import { ClientDetail, DeleteClientButton } from './ClientDetail'
 import { ExerciseLibrary, ProgramEditorPage, TemplateList } from './Library'
 import { MyProfile } from './MyProfile'
 import { PricingPage } from './Pricing'
 import { AboutContent } from '../public/Public'
+import { MeetingForm } from '../../components/Booking'
 import { MonthCalendar, ScheduleItem, StatTile, type Tint } from '../../components/Dashboard'
 
 export function AdminApp({ me }: { me: Profile }) {
@@ -60,7 +61,7 @@ export function AdminApp({ me }: { me: Profile }) {
       {section === 'programmer' && (parts[2] ? <ProgramEditorPage programId={parts[2]} /> : <TemplateList />)}
       {section === 'ovelser' && <ExerciseLibrary />}
       {section === 'priser' && <PricingPage />}
-      {section === 'kalender' && <Calendar />}
+      {section === 'kalender' && <Calendar date={parts[2]} />}
       {section === 'beskeder' && <Messages />}
       {section === 'profil' && (parts[2] === 'vis' ? <><PageHead title="Sådan ser kunderne din side" back={{ label: 'Min profil', onClick: () => nav('admin/profil') }} /><AboutContent /></> : <MyProfile />)}
     </Shell>
@@ -141,7 +142,7 @@ function Overview({ me }: { me: Profile }) {
               Åbn
             </button>
           </div>
-          <MonthCalendar booked={all.map((b) => b.start)} done={db.logs.filter((l) => l.finishedAt).map((l) => l.startedAt)} />
+          <MonthCalendar onPick={(d) => nav(`admin/kalender/${toDateInput(d.toISOString())}`)} booked={all.map((b) => b.start)} done={db.logs.filter((l) => l.finishedAt).map((l) => l.startedAt)} />
           <div className="row-group">
             {next.length === 0 ? (
               <ScheduleItem tint="sand" icon="calendar" title="Ingen møder de næste 7 dage" sub="Kunderne booker selv ud fra dine faste tider" onClick={() => nav('admin/kalender')} />
@@ -240,18 +241,29 @@ function ClientList() {
 
 const WEEKDAYS = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']
 
-function Calendar() {
+function Calendar({ date }: { date?: string }) {
   const db = useDb()
   const { nav } = useRouter()
   const toast = useToast()
   const [editing, setEditing] = useState(false)
-  const list = upcoming(db)
-  const byDay = new Map<number, typeof list>()
-  for (const b of list) {
-    const k = startOfDay(new Date(b.start)).getTime()
-    byDay.set(k, [...(byDay.get(k) ?? []), b])
+  const [day, setDay] = useState(() => {
+    const d = new Date(`${date}T00:00`)
+    return startOfDay(Number.isNaN(d.getTime()) ? new Date() : d)
+  })
+  const [adding, setAdding] = useState(false)
+  const dayBox = useRef<HTMLElement>(null)
+  // På telefon ligger dagen under kalenderen, så den rulles frem, hvis den er skjult
+  const pick = (d: Date) => {
+    setDay(d)
+    requestAnimationFrame(() => dayBox.current?.scrollIntoView({ block: 'nearest' }))
   }
+  const booked = db.bookings.filter((b) => b.status === 'booket')
+  const today = startOfDay(new Date())
+  const list = booked.filter((b) => startOfDay(new Date(b.start)).getTime() === day.getTime()).sort((a, b) => a.start.localeCompare(b.start))
+  const later = upcoming(db).filter((b) => !list.includes(b)).slice(0, 6)
+  const past = day < today
   const name = (id: string) => db.profiles.find((p) => p.id === id)?.name ?? 'Ukendt'
+  const face = (id: string) => <Avatar name={name(id)} photo={db.profiles.find((p) => p.id === id)?.photo} size={32} />
   return (
     <>
       <PageHead
@@ -263,6 +275,18 @@ function Calendar() {
           </button>
         }
       />
+      {adding && (
+        <Modal title="Læg et møde ind" onClose={() => setAdding(false)}>
+          <MeetingForm
+            date={day}
+            onDone={(text, start) => {
+              setAdding(false)
+              setDay(startOfDay(start))
+              toast(text)
+            }}
+          />
+        </Modal>
+      )}
       <div className="stack-lg">
         {editing && (
           <AvailabilityEditor
@@ -275,62 +299,100 @@ function Calendar() {
             }}
           />
         )}
+        <div className="cal-grid">
+          {/* key: vis den rigtige måned, når mødet blev lagt på en anden dag */}
+          <MonthCalendar key={`${day.getFullYear()}-${day.getMonth()}`} className="cal-big" booked={booked.map((b) => b.start)} selected={day} onPick={pick} />
+          <section ref={dayBox} className="panel tight cal-day" aria-live="polite">
+            <div className="panel-head">
+              <h3>{dayLong(day)}</h3>
+              {!past && (
+                <button className="btn sm" onClick={() => setAdding(true)}>
+                  <Icon name="plus" size={16} />
+                  Nyt møde
+                </button>
+              )}
+            </div>
+            {list.length === 0 ? (
+              <Empty>{past ? 'Der var ingen møder den dag.' : 'Ingen møder den dag.'}</Empty>
+            ) : (
+              <ul className="list">
+                {list.map((b) => {
+                  const end = new Date(new Date(b.start).getTime() + b.minutes * 60000)
+                  return (
+                    <li key={b.id} className="cal-meet">
+                      <span className="when">
+                        {time(b.start)}–{time(end)}
+                      </span>
+                      {face(b.clientId)}
+                      <span className="grow">
+                        <button type="button" className="cal-name" onClick={() => nav(`admin/kunder/${b.clientId}`)}>
+                          {name(b.clientId)}
+                        </button>
+                        <span className="small muted">
+                          {b.kind}
+                          {!!extraPrice(db, b) && `, ekstra møde til ${kr(extraPrice(db, b))}`}
+                        </span>
+                        {b.note && <span className="booking-note">“{b.note}”</span>}
+                      </span>
+                      {end.getTime() > Date.now() && (
+                        <span className="row">
+                          {b.kind === 'Videokald' && <VideoCallButton clientId={b.clientId} me="trainer" label="Start" />}
+                          <ConfirmButton className="btn quiet sm" onConfirm={() => (cancelBooking(b.id), toast('Mødet er aflyst'))} confirmText="Aflys mødet">
+                            Aflys
+                          </ConfirmButton>
+                        </span>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+        {later.length > 0 && (
+          <section className="panel tight">
+            <div className="panel-head">
+              <h3>Andre kommende møder</h3>
+            </div>
+            <ul className="list">
+              {later.map((b) => (
+                <li key={b.id} className="cal-meet">
+                  {face(b.clientId)}
+                  <span className="grow">
+                    <b>{name(b.clientId)}</b>
+                    <span className="small muted">
+                      {b.kind}, {relative(b.start)}
+                    </span>
+                  </span>
+                  <button className="btn quiet sm" onClick={() => setDay(startOfDay(new Date(b.start)))}>
+                    Vis dagen
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {!editing && (
           <section className="panel">
             <p className="label" style={{ marginBottom: 8 }}>
               Faste ledige tider
             </p>
-            <div className="row" style={{ gap: 8 }}>
-              {db.availability
-                .slice()
-                .sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start))
-                .map((w) => (
-                  <span key={w.id} className="pill">
-                    {WEEKDAYS[w.weekday - 1]} <span className="mono">{w.start.replace(':', '.')}–{w.end.replace(':', '.')}</span>
-                  </span>
-                ))}
-            </div>
+            {db.availability.length === 0 ? (
+              <p className="small muted">Du har ikke lagt nogen ledige tider ind. Kunderne kan først booke selv, når du gør det under Ret ledige tider.</p>
+            ) : (
+              <div className="row" style={{ gap: 8 }}>
+                {db.availability
+                  .slice()
+                  .sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start))
+                  .map((w) => (
+                    <span key={w.id} className="pill">
+                      {WEEKDAYS[w.weekday - 1]} <span className="mono">{w.start.replace(':', '.')}–{w.end.replace(':', '.')}</span>
+                    </span>
+                  ))}
+              </div>
+            )}
           </section>
         )}
-        <section className="panel tight">
-          <div className="panel-head">
-            <h3>Kommende møder</h3>
-          </div>
-          {list.length === 0 ? (
-            <Empty>Ingen bookinger endnu.</Empty>
-          ) : (
-            <ul className="list">
-              {[...byDay.entries()].map(([k, bs]) => (
-                <li key={k}>
-                  <p className="label" style={{ marginBottom: 6, letterSpacing: '0.04em' }}>
-                    {dayLong(new Date(k))}
-                  </p>
-                  <div className="stack" style={{ gap: 8 }}>
-                    {bs.map((b) => (
-                      <div key={b.id} className="row-between">
-                        <span className="row">
-                          <span className="when">
-                            {time(b.start)}–{time(new Date(new Date(b.start).getTime() + b.minutes * 60000))}
-                          </span>
-                          <button className="btn quiet sm" onClick={() => nav(`admin/kunder/${b.clientId}`)}>
-                            {name(b.clientId)}
-                          </button>
-                          <span className={`pill ${b.kind === 'Opstartsmøde' ? 'accent' : ''}`}>{b.kind}</span>
-                          {!!extraPrice(db, b) && <span className="pill">Ekstra, {kr(extraPrice(db, b))}</span>}
-                          {b.kind === 'Videokald' && <VideoCallButton clientId={b.clientId} me="trainer" label="Start" />}
-                          {b.note && <span className="booking-note">“{b.note}”</span>}
-                        </span>
-                        <ConfirmButton onConfirm={() => (cancelBooking(b.id), toast('Mødet er aflyst'))} confirmText="Aflys mødet">
-                          Aflys
-                        </ConfirmButton>
-                      </div>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
     </>
   )

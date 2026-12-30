@@ -389,8 +389,6 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 .notice.info > .ico { color: var(--accent-text); }
 
 /* Tidsvælger */
-.days { display: flex; flex-direction: column; gap: 16px; }
-.day-slots { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; align-items: start; }
 .slots { display: flex; flex-wrap: wrap; gap: 8px; }
 .slot { font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; transition: background 0.2s; }
 .slot:hover { border-color: var(--accent); }
@@ -442,7 +440,6 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
   .bottom-nav button[aria-current='page'] .badge { background: var(--accent-ink); color: var(--accent); }
   .main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 8px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom, 0px)); }
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
-  .day-slots { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .page-head { margin-bottom: 18px; }
 }
 

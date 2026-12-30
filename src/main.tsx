@@ -15,5 +15,6 @@ import './client-app.css'
 import './apple.css'
 import './navigation.css'
 import './viewbar.css'
+import './calendar.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

@@ -1,7 +1,7 @@
 // Byggeklodser til forsiderne i appen: store tal-kort, fremskridtskort, månedskalender og en tidsplan.
 import React, { useState } from 'react'
 import { Icon } from './icons'
-import { cap, startOfDay } from '../lib/util'
+import { cap, cls, dayLong, startOfDay } from '../lib/util'
 
 export type Tint = 'sage' | 'butter' | 'lilac' | 'blush' | 'sand'
 
@@ -41,17 +41,20 @@ export function ProgressCard({ title, meta, value, max, onClick }: { title: stri
   )
 }
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+export const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 const fMonth = new Intl.DateTimeFormat('da-DK', { month: 'long', year: 'numeric' })
 const WEEKDAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn']
 
 /**
  * Månedskalender. `done` = dage med gennemført træning (farvet), `booked` = dage med møde (mørk).
- * Dagen i dag har en stiplet ring.
+ * Dagen i dag har en ring. Med `onPick` kan dagene trykkes på, `selected` er den valgte dag.
+ * `free` = de eneste dage, der kan vælges (dage med ledige tider). `until` = sidste dag, man kan bladre frem til.
  */
-export function MonthCalendar({ done = [], booked = [], tint = 'sage', onPick }: { done?: (string | Date)[]; booked?: (string | Date)[]; tint?: Tint; onPick?: (d: Date) => void }) {
-  const [offset, setOffset] = useState(0)
+export function MonthCalendar({ done = [], booked = [], tint = 'sage', onPick, selected, free, until, className }: { done?: (string | Date)[]; booked?: (string | Date)[]; tint?: Tint; onPick?: (d: Date) => void; selected?: Date | null; free?: Date[]; until?: Date; className?: string }) {
   const today = startOfDay(new Date())
+  const monthsAway = (d: Date) => (d.getFullYear() - today.getFullYear()) * 12 + d.getMonth() - today.getMonth()
+  const [offset, setOffset] = useState(() => (selected ? monthsAway(selected) : 0))
+  const freeSet = free && new Set(free.map(dayKey))
   const first = new Date(today.getFullYear(), today.getMonth() + offset, 1)
   const lead = (first.getDay() + 6) % 7
   const start = new Date(first)
@@ -65,14 +68,14 @@ export function MonthCalendar({ done = [], booked = [], tint = 'sage', onPick }:
     return d
   })
   return (
-    <div className="dash-cal">
+    <div className={cls('dash-cal', onPick && 'picks', className)}>
       <div className="dc-head">
         <b>{cap(fMonth.format(first))}</b>
         <span className="row" style={{ gap: 4 }}>
-          <button type="button" className="dc-nav" onClick={() => setOffset(offset - 1)} aria-label="Forrige måned">
+          <button type="button" className="dc-nav" disabled={!!free && offset <= 0} onClick={() => setOffset(offset - 1)} aria-label="Forrige måned">
             <Icon name="chevron-left" size={18} />
           </button>
-          <button type="button" className="dc-nav" onClick={() => setOffset(offset + 1)} aria-label="Næste måned">
+          <button type="button" className="dc-nav" disabled={!!until && offset >= monthsAway(until)} onClick={() => setOffset(offset + 1)} aria-label="Næste måned">
             <Icon name="chevron-right" size={18} />
           </button>
         </span>
@@ -89,12 +92,14 @@ export function MonthCalendar({ done = [], booked = [], tint = 'sage', onPick }:
             k === dayKey(today) && 'today',
             doneSet.has(k) && `done tint-${tint}`,
             bookedSet.has(k) && 'booked',
+            freeSet?.has(k) && 'free',
+            selected && k === dayKey(selected) && 'selected',
           ]
             .filter(Boolean)
             .join(' ')
-          const label = `${d.getDate()}.${doneSet.has(k) ? ', træning' : ''}${bookedSet.has(k) ? ', møde' : ''}`
+          const label = `${onPick ? dayLong(d) : `${d.getDate()}.`}${freeSet?.has(k) ? ', ledige tider' : ''}${doneSet.has(k) ? ', træning' : ''}${bookedSet.has(k) ? ', møde' : ''}`
           return onPick ? (
-            <button type="button" key={k} className={c} onClick={() => onPick(d)} aria-label={label}>
+            <button type="button" key={k} className={c} disabled={freeSet && !freeSet.has(k)} aria-pressed={!!selected && k === dayKey(selected)} onClick={() => onPick(d)} aria-label={label}>
               {d.getDate()}
             </button>
           ) : (

@@ -5,7 +5,6 @@ import {
   activeProgram,
   addNote,
   assignTemplate,
-  book,
   cancelBooking,
   deleteGoal,
   deleteNote,
@@ -30,13 +29,14 @@ import {
   per,
   extraPrice,
 } from '../../data/api'
-import type { BookingKind, FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
+import type { FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
 import { FOODS, FOOD_CATEGORIES, type Food } from '../../data/foods'
 import { dayTotals, fillFromFood, fmt, hasItems, mealTotals, unitOf } from '../../lib/nutrition'
 import { PhotoEditor } from '../../components/ProfilePhoto'
 import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, LoadButton, MG, Modal, NumInput, Sparkline, Tabs, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
-import { VolumeChart, ChatThread, GoalTree, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
+import { VolumeChart, ChatThread, GoalTree, ProgramView, VideoCallButton } from '../../components/shared'
+import { MeetingForm } from '../../components/Booking'
 import { dateLong, dayLong, duration, relative, time, uid } from '../../lib/util'
 import { exerciseTrend, fmtKg, trendLabel, weeklySetsByGroup, weeklyVolume } from '../../lib/training'
 
@@ -1050,8 +1050,6 @@ function NotesTab({ clientId }: { clientId: string }) {
 function MeetingsTab({ clientId }: { clientId: string }) {
   const db = useDb()
   const toast = useToast()
-  const [kind, setKind] = useState<BookingKind>('Træning')
-  const [slot, setSlot] = useState<string | null>(null)
   const all = db.bookings.filter((b) => b.clientId === clientId).sort((a, b) => b.start.localeCompare(a.start))
   const now = Date.now()
   return (
@@ -1089,28 +1087,8 @@ function MeetingsTab({ clientId }: { clientId: string }) {
         )}
       </section>
       <section className="panel stack">
-        <h3>Book for kunden</h3>
-        <div className="toggle-group">
-          {(['Træning', 'Videokald', 'Opfølgning', 'Opstartsmøde'] as BookingKind[]).map((k) => (
-            <button key={k} type="button" className="toggle" aria-pressed={kind === k} onClick={() => setKind(k)}>
-              {k}
-            </button>
-          ))}
-        </div>
-        <SlotPicker from={plusDays(0)} days={weeksAhead(db)} value={slot} onChange={setSlot} />
-        <div>
-          <button
-            className="btn"
-            disabled={!slot}
-            onClick={() => {
-              book(clientId, new Date(slot!), kind)
-              setSlot(null)
-              toast('Mødet er booket')
-            }}
-          >
-            Book tiden
-          </button>
-        </div>
+        <h3>Læg et møde ind</h3>
+        <MeetingForm clientId={clientId} onDone={(text) => toast(text)} />
       </section>
     </div>
   )

@@ -1,0 +1,39 @@
+/* Kalender til at vælge dage i: kundens booking, tilmeldingen og trænerens kalender.
+   Møder vises som en prik, så den valgte dag er den eneste udfyldte. */
+.dash-cal.picks .dc-day { position: relative; max-width: 44px; }
+body .dash-cal.picks .dc-day.booked { background: none; color: var(--ink); font-weight: 600; border-radius: 50%; }
+body .dash-cal.picks .dc-day.booked::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; }
+body .dash-cal.picks .dc-day.booked.done::after { background: linear-gradient(90deg, var(--c-green, currentColor) 50%, currentColor 50%); width: 10px; margin-left: -5px; border-radius: 3px; }
+@media (hover: hover) { body .dash-cal.picks .dc-day:not(:disabled):not(.selected):hover { background: var(--fill-hover); } }
+.dash-cal.picks .dc-day:disabled { cursor: default; color: var(--muted); opacity: 0.55; }
+.dash-cal.picks .dc-day.out:disabled { opacity: 0.3; }
+body .dash-cal.picks .dc-day.free { background: var(--fill); color: var(--ink); font-weight: 600; opacity: 1; }
+body .dash-cal.picks.picks .dc-day.selected { background: var(--ink); color: var(--bg); font-weight: 600; opacity: 1; }
+.dc-nav:disabled { opacity: 0.3; cursor: default; }
+
+/* Dag til venstre, tider til højre. Under hinanden på telefon. */
+.picker { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.picker-times { display: grid; gap: 16px; padding-top: 16px; }
+.picker-times h3 { margin: 0; font-size: 1.15rem; }
+.picker-times p { margin: 0 0 8px; }
+.picker-times .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.picker-times .slot { min-height: 44px; padding: 8px 4px; }
+
+/* Trænerens kalender */
+.cal-grid { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.cal-big .dc-day { max-width: 48px; }
+.cal-meet { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.cal-meet .grow { min-width: 0; display: grid; justify-items: start; }
+.cal-name { min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.cal-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cal-day { scroll-margin-block: 90px 110px; }
+
+.meet-form .field > input, .meet-form .field > select { width: 100%; }
+.meet-who { display: flex; align-items: center; gap: 10px; }
+.meet-who select { flex: 1; min-width: 0; width: 100%; }
+.meet-when { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+@media (max-width: 860px) {
+  .picker, .cal-grid { grid-template-columns: minmax(0, 1fr); }
+  .picker { gap: 8px; }
+}

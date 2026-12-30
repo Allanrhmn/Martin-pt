@@ -35,7 +35,8 @@ import {
   Terms,
   openCookieSettings,
 } from "./Legal";
-import { SlotPicker, plusDays } from "../../components/shared";
+import { SlotPicker } from "../../components/Booking";
+import { plusDays, weeksAhead } from "../../components/shared";
 import { dayLong, duration, time } from "../../lib/util";
 
 export function PublicSite() {
@@ -755,7 +756,8 @@ const STEPS = [
 
 function Signup() {
   const { nav } = useRouter();
-  const pkgs = useDb().pricing.packages.filter((p) => p.active && p.name && p.price);
+  const db = useDb();
+  const pkgs = db.pricing.packages.filter((p) => p.active && p.name && p.price);
   const [step, setStep] = useState(0);
   const [err, setErr] = useState("");
   const [f, setF] = useState({
@@ -1222,7 +1224,7 @@ function Signup() {
               )}
               <SlotPicker
                 from={plusDays(earlier ? 2 : 7)}
-                days={earlier ? 19 : 14}
+                days={Math.max(21, weeksAhead(db)) - (earlier ? 2 : 7)}
                 value={f.booking}
                 onChange={(v) => set("booking", v)}
                 highlightFrom={earlier ? plusDays(7) : undefined}

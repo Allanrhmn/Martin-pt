@@ -10,13 +10,14 @@ import { ActivityRings, Avatar, ConfirmButton, CopyText, Empty, LoadButton, Moda
 import { PushCard } from '../../components/PushCard'
 import { PhotoEditor } from '../../components/ProfilePhoto'
 import { Icon } from '../../components/icons'
-import { VolumeChart, ChatThread, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, goalOrder, isShortGoal, plusDays, weeksAhead } from '../../components/shared'
+import { VolumeChart, ChatThread, GoalTree, NutritionView, ProgramView, VideoCallButton, goalOrder, isShortGoal, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, relative, startOfDay, time, duration } from '../../lib/util'
 import { BAR_KG, estimatedMinutes, fmtKg, isBarbell, lastSetsForExercise, personalRecords, weekStreak, weeklyVolume } from '../../lib/training'
 import { bg, dayPhoto, photos } from '../../lib/images'
 import { Workout } from './Workout'
 import { ExerciseArt, ExerciseInfo } from '../../components/exercise'
 import { MonthCalendar, ProgressCard, ScheduleItem, StatTile } from '../../components/Dashboard'
+import { SlotPicker } from '../../components/Booking'
 
 export function ClientApp({ me }: { me: Profile }) {
   const db = useDb()
@@ -660,11 +661,9 @@ function Booking({ me }: { me: Profile }) {
             </div>
           </section>
           <section className="book-step">
-            <h2 className="step-h"><span className="step-n">2</span>Vælg et tidspunkt</h2>
+            <h2 className="step-h"><span className="step-n">2</span>Vælg en dag og en tid</h2>
             {hasSlots ? (
-              <div className="panel">
-                <SlotPicker from={plusDays(0)} days={days} value={slot} onChange={setSlot} limit={6} />
-              </div>
+              <SlotPicker from={plusDays(0)} days={days} value={slot} onChange={setSlot} booked={mine.map((b) => b.start)} />
             ) : (
               <div className="empty-help">
                 <Icon name="calendar" size={24} />
