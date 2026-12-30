@@ -27,6 +27,7 @@ export function Privacy() {
       <h2>Hvad vi gemmer</h2>
       <ul>
         <li>Navn, e-mail og telefonnummer.</li>
+        <li>Et profilbillede, hvis du eller {site.trainerName} tilføjer et. Du kan altid fjerne det igen.</li>
         <li>Dine svar fra tilmeldingen: mål, træningsvaner og erfaring.</li>
         <li>Oplysninger om skader og smerter, hvis du selv skriver dem. Det er helbredsoplysninger.</li>
         <li>Dit program, din træningslog, dagsform, kostvejledning, mål, bookinger, beskeder og noter fra træneren.</li>

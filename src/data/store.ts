@@ -246,7 +246,9 @@ const toSub = (r: any): Subscription => ({
   hasCustomer: !!r.stripe_customer_id,
 })
 
-const toProfile = (r: any): Profile => ({ id: r.id, role: r.role, name: r.name, email: r.email, phone: r.phone, photo: r.photo ?? undefined, createdAt: r.created_at })
+/** Kundens billede skal være et lille billede gemt i selve profilen, aldrig et link til en fremmed side */
+const clientPhoto = (p: unknown) => (typeof p === 'string' && p.length < 400_000 && /^data:image\/(jpeg|png|webp);base64,/.test(p) ? p : undefined)
+const toProfile = (r: any): Profile => ({ id: r.id, role: r.role, name: r.name, email: r.email, phone: r.phone, photo: r.role === 'client' ? clientPhoto(r.photo) : r.photo ?? undefined, createdAt: r.created_at })
 
 function mergeExercises(rows: any[]) {
   const own = new Map(rows.map((r) => [r.id as string, r.data]))
@@ -338,6 +340,9 @@ function applyChange(table: string, ev: string, row: any, oldRow: any) {
     return
   }
   if (table === 'profiles') {
+    // Realtime udelader store felter, der ikke er ændret. Behold så det billede, vi har.
+    const kept = db.profiles.find((p) => p.id === id)?.photo
+    if (ev !== 'DELETE' && row.photo === undefined) row = { ...row, photo: kept }
     next.profiles = ev === 'DELETE' ? db.profiles.filter((p) => p.id !== id) : [...db.profiles.filter((p) => p.id !== id), toProfile(row)]
   } else if (table === 'app_config') {
     if (ev !== 'DELETE') (next as any)[id] = id === 'settings' ? readSettings(row.data) : row.data

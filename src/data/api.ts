@@ -594,8 +594,11 @@ export interface Attention {
 /** Faste regler for "Kræver opmærksomhed" */
 export function attentionList(db: Db): Attention[] {
   const out: Attention[] = []
-  for (const c of clients(db)) {
-    const first = c.name.split(' ')[0]
+  const all = clients(db)
+  const firstOf = (name: string) => name.split(' ')[0]!
+  for (const c of all) {
+    // Deler flere kunder fornavn, vises hele navnet, så man kan se forskel
+    const first = all.some((x) => x.id !== c.id && firstOf(x.name).toLowerCase() === firstOf(c.name).toLowerCase()) ? c.name : firstOf(c.name)
     const unread = unreadForTrainer(db, c.id)
     if (unread) out.push({ clientId: c.id, kind: 'besked', text: `${first} venter på svar (${unread} ${unread === 1 ? 'besked' : 'beskeder'})` })
     const prog = activeProgram(db, c.id)
@@ -657,6 +660,14 @@ export function saveTrainer(t: TrainerProfile) {
     d.profiles.forEach((p) => {
       if (p.role === 'trainer') p.photo = t.photo || undefined
     })
+  })
+}
+
+/** Kundens profilbillede. Kunden kan rette sit eget, og træneren kan rette alles. null fjerner det. */
+export function saveProfilePhoto(id: string, photo: string | null) {
+  update((d) => {
+    const p = d.profiles.find((x) => x.id === id)
+    if (p) p.photo = photo ?? undefined
   })
 }
 

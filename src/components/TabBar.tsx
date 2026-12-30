@@ -14,6 +14,8 @@ export interface SearchItem {
   label: string
   sub: string
   icon: string
+  /** Vises i stedet for ikonet, fx kundens billede */
+  avatar?: React.ReactNode
   run: () => void
 }
 
@@ -172,7 +174,7 @@ const plain = (s: string) => s.toLowerCase().trim()
 function SearchSheet({ field, source, pages, onGo, onPick, onClose }: { field: React.RefObject<HTMLInputElement>; source: () => SearchItem[]; pages: NavItem[]; onGo: (path: string) => void; onPick: (run: () => void) => void; onClose: () => void }) {
   const [q, setQ] = useState('')
   const box = useRef<HTMLDivElement>(null)
-  const all = useMemo(() => [...pages.map((p) => ({ label: p.label, sub: 'Side', icon: p.icon, run: () => onGo(p.path) })), ...source()], [])
+  const all = useMemo((): SearchItem[] => [...pages.map((p) => ({ label: p.label, sub: 'Side', icon: p.icon, run: () => onGo(p.path) })), ...source()], [])
   // Løft feltet op over tastaturet
   useLayoutEffect(() => {
     const vv = window.visualViewport
@@ -204,7 +206,7 @@ function SearchSheet({ field, source, pages, onGo, onPick, onClose }: { field: R
         <div className="search-hits">
           {hits.map((h, n) => (
             <button key={n} onClick={() => onPick(h.run)}>
-              <Icon name={h.icon} size={20} />
+              {h.avatar ?? <Icon name={h.icon} size={20} />}
               <span>
                 <b>{h.label}</b>
                 <span className="small muted">{h.sub}</span>

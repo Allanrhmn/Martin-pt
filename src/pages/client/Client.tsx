@@ -8,6 +8,7 @@ import { PageHead, Shell, type NavItem } from '../../components/Shell'
 import type { SearchItem, Shortcut } from '../../components/TabBar'
 import { ActivityRings, Avatar, ConfirmButton, CopyText, Empty, LoadButton, Modal, PlateBar, useToast } from '../../components/ui'
 import { PushCard } from '../../components/PushCard'
+import { PhotoEditor } from '../../components/ProfilePhoto'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, NutritionView, ProgramView, SlotPicker, VideoCallButton, goalOrder, isShortGoal, plusDays, weeksAhead } from '../../components/shared'
 import { dateLong, dayLong, relative, startOfDay, time, duration } from '../../lib/util'
@@ -770,6 +771,10 @@ function Contact({ me }: { me: Profile }) {
   return (
     <>
       <PageHead title="Kontakt" />
+      <section className="panel stack" style={{ marginBottom: 16 }}>
+        <h3>Dit profilbillede</h3>
+        <PhotoEditor who={me} note={`Kun du og ${site.trainerName} kan se det.`} />
+      </section>
       <section className="panel stack">
         <div className="row" style={{ gap: 14 }}>
           <Avatar name={site.trainerName} photo={db.trainer.photo} size={64} />

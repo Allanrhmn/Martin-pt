@@ -119,10 +119,10 @@ export function MonthCalendar({ done = [], booked = [], tint = 'sage', onPick }:
 }
 
 /** Punkt i tidsplanen: ikon i en hvid cirkel og to linjer tekst */
-export function ScheduleItem({ icon, title, sub, tint, onClick, right }: { icon: string; title: React.ReactNode; sub?: React.ReactNode; tint: Tint; onClick?: () => void; right?: React.ReactNode }) {
+export function ScheduleItem({ icon, avatar, title, sub, tint, onClick, right }: { icon: string; /** Vises i stedet for ikonet, fx kundens billede */ avatar?: React.ReactNode; title: React.ReactNode; sub?: React.ReactNode; tint: Tint; onClick?: () => void; right?: React.ReactNode }) {
   const inner = (
     <>
-      <span className="si-ico"><Icon name={icon} size={20} /></span>
+      {avatar ?? <span className="si-ico"><Icon name={icon} size={20} /></span>}
       <span className="si-text">
         <b>{title}</b>
         {sub && <span className="small">{sub}</span>}

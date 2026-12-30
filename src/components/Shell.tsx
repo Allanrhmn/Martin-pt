@@ -145,11 +145,13 @@ export function Shell({ me, items, base, stage, search, noSwipe, children }: { m
         </nav>
         <div className="side-foot">
           <div className="row" style={{ gap: 10 }}>
-            <Avatar name={me.name} photo={me.photo} />
-            <div className="grow">
-              <b className="small" style={{ display: 'block' }}>{me.name}</b>
-              <span className="small muted">{me.role === 'trainer' ? 'Træner' : 'Kunde'}</span>
-            </div>
+            <button type="button" className="me" aria-label={`Din profil, ${me.name}`} onClick={() => go(me.role === 'trainer' ? 'profil' : 'kontakt')}>
+              <Avatar name={me.name} photo={me.photo} />
+              <span className="grow">
+                <b className="small" style={{ display: 'block' }}>{me.name}</b>
+                <span className="small muted">{me.role === 'trainer' ? 'Træner' : 'Kunde'}</span>
+              </span>
+            </button>
             <ThemeButton className="icon-btn sm" />
           </div>
           <button className="btn outline sm" aria-label={viewing ? 'Tilbage til admin' : 'Log ud'} title={viewing ? 'Tilbage til admin' : 'Log ud'} onClick={out}>

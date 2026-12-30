@@ -44,7 +44,7 @@ export function AdminApp({ me }: { me: Profile }) {
     { path: 'profil', label: 'Min profil', icon: 'user' },
   ]
   const search = (): SearchItem[] => [
-    ...all.map((c) => ({ label: c.name, sub: 'Kunde', icon: 'user', run: to(`kunder/${c.id}`) })),
+    ...all.map((c) => ({ label: c.name, sub: `Kunde, ${c.email}`, icon: 'user', avatar: <Avatar name={c.name} photo={c.photo} />, run: to(`kunder/${c.id}`) })),
     ...db.programs.filter((p) => p.isTemplate).map((p) => ({ label: p.name, sub: 'Skabelon', icon: 'clipboard', run: to(`programmer/${p.id}`) })),
     ...db.exercises.map((e) => ({ label: e.name, sub: `Øvelse, ${(e.muscle ?? e.group).toLowerCase()}`, icon: 'dumbbell', run: () => setExercise(e) })),
   ]
@@ -85,6 +85,10 @@ function Overview({ me }: { me: Profile }) {
   const next = all.filter((b) => new Date(b.start).getTime() < Date.now() + 7 * 86400000)
   const cs = clients(db)
   const name = (id: string) => db.profiles.find((p) => p.id === id)?.name ?? 'Ukendt'
+  const face = (id: string) => {
+    const c = cs.find((p) => p.id === id)
+    return c && <Avatar name={c.name} photo={c.photo} size={34} />
+  }
   const weekLogs = db.logs.filter((l) => l.finishedAt && daysAgo(l.startedAt) < 7).length
   const unread = cs.reduce((n, c) => n + unreadForTrainer(db, c.id), 0)
   const today = startOfDay(new Date()).getTime()
@@ -120,6 +124,7 @@ function Overview({ me }: { me: Profile }) {
                     key={i}
                     tint={ATT_TINT[a.kind] ?? 'sand'}
                     icon={ATT[a.kind][0]}
+                    avatar={face(a.clientId)}
                     title={a.text}
                     onClick={() => nav(`admin/kunder/${a.clientId}${ATT[a.kind][3]}`)}
                     right={<span className="pill solid">{ATT[a.kind][2]}</span>}
@@ -146,6 +151,7 @@ function Overview({ me }: { me: Profile }) {
                   key={b.id}
                   tint={b.kind === 'Videokald' ? 'sage' : 'sand'}
                   icon={b.kind === 'Videokald' ? 'video' : 'calendar'}
+                  avatar={face(b.clientId)}
                   title={`${name(b.clientId)}, ${b.kind}`}
                   sub={
                     <>

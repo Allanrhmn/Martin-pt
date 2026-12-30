@@ -33,6 +33,7 @@ import {
 import type { BookingKind, FoodItem, Goal, Meal, NutritionPlan } from '../../data/types'
 import { FOODS, FOOD_CATEGORIES, type Food } from '../../data/foods'
 import { dayTotals, fillFromFood, fmt, hasItems, mealTotals, unitOf } from '../../lib/nutrition'
+import { PhotoEditor } from '../../components/ProfilePhoto'
 import { ReadinessChip, Avatar, ConfirmButton, Empty, Field, LoadButton, MG, Modal, NumInput, Sparkline, Tabs, useToast } from '../../components/ui'
 import { Icon } from '../../components/icons'
 import { VolumeChart, ChatThread, GoalTree, ProgramView, SlotPicker, VideoCallButton, plusDays, weeksAhead } from '../../components/shared'
@@ -88,6 +89,7 @@ type Tab = 'profil' | 'program' | 'log' | 'kost' | 'maal' | 'noter' | 'beskeder'
 export function ClientDetail({ clientId }: { clientId: string }) {
   const db = useDb()
   const { parts, nav } = useRouter()
+  const [photo, setPhoto] = useState(false)
   const c = db.profiles.find((p) => p.id === clientId)
   if (!c) return <Empty>Kunden findes ikke længere.</Empty>
   const tab = (parts[3] as Tab) || 'profil'
@@ -110,7 +112,10 @@ export function ClientDetail({ clientId }: { clientId: string }) {
         Alle kunder
       </button>
       <div className="client-head glass">
-        <Avatar name={c.name} photo={c.photo} size={72} />
+        <button type="button" className="avatar-btn" aria-label={c.photo ? 'Skift profilbillede' : 'Tilføj profilbillede'} onClick={() => setPhoto(true)}>
+          <Avatar name={c.name} photo={c.photo} size={72} />
+          <span className="cam"><Icon name="image" size={15} /></span>
+        </button>
         <div className="grow" style={{ minWidth: 0 }}>
           <h1>{c.name}</h1>
           <span className="row small muted" style={{ gap: 14, marginTop: 4 }}>
@@ -135,6 +140,11 @@ export function ClientDetail({ clientId }: { clientId: string }) {
           <DeleteClientButton clientId={clientId} name={c.name} />
         </div>
       </div>
+      {photo && (
+        <Modal title={c.name} onClose={() => setPhoto(false)}>
+          <PhotoEditor who={c} size={96} note="Kun du og kunden kan se billedet. Kunden kan selv skifte eller fjerne det." />
+        </Modal>
+      )}
       <Tabs tabs={tabs} value={tab} onChange={(t) => nav(`admin/kunder/${clientId}/${t}`)} />
       <div style={{ marginTop: 20 }}>
         {tab === 'profil' && <ProfileTab clientId={clientId} />}
