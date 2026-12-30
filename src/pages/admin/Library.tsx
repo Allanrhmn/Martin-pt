@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from '../../router'
-import { useDb } from '../../data/store'
-import { MAX_VIDEO_MB, removeExerciseVideo, uploadExerciseVideo, deleteExercise, deleteProgram, emptyProgram, exerciseInUse, exerciseMap, publishProgram, saveExercise, saveProgram } from '../../data/api'
+import { flush, useDb, useSaveState } from '../../data/store'
+import { MAX_VIDEO_MB, removeExerciseVideo, uploadExerciseVideo, autosaveProgram, clientSees, deleteExercise, deleteProgram, emptyProgram, exerciseInUse, exerciseMap, publishEdit, publishProgram, sameProgram, saveExercise, saveProgram, workingCopy } from '../../data/api'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type Program } from '../../data/types'
 import { PageHead } from '../../components/Shell'
 import { ConfirmButton, Empty, Field, DurationInput, MG, Modal, NumInput, RestInput, Spinner, useToast } from '../../components/ui'
@@ -164,7 +164,7 @@ export function ExerciseLibrary() {
                 }
               : undefined
           }
-          usedIn={edit.id ? exerciseInUse(db, edit.id).length : 0}
+          usedIn={edit.id ? new Set(exerciseInUse(db, edit.id).map((p) => p.editOf ?? p.id)).size : 0}
         />
       )}
     </>
@@ -313,16 +313,17 @@ export function TemplateList() {
 export function ProgramEditorPage({ programId }: { programId: string }) {
   const db = useDb()
   const { nav } = useRouter()
-  const original = db.programs.find((p) => p.id === programId)
+  const found = db.programs.find((p) => p.id === programId)
+  const original = found?.editOf ? db.programs.find((p) => p.id === found.editOf) : found
   if (!original) return <Empty>Programmet findes ikke længere.</Empty>
-  return <ProgramEditor key={programId} original={original} onDone={() => nav(original.clientId ? `admin/kunder/${original.clientId}/program` : 'admin/programmer')} />
+  return <ProgramEditor key={original.id} original={original} onDone={() => nav(original.clientId ? `admin/kunder/${original.clientId}/program` : 'admin/programmer')} />
 }
 
 function ProgramEditor({ original, onDone }: { original: Program; onDone: () => void }) {
   const db = useDb()
   const toast = useToast()
   const exs = exerciseMap(db)
-  const [p, setP] = useState<Program>(() => structuredClone(original))
+  const [p, setP] = useState<Program>(() => workingCopy(db, original))
   const [pick, setPick] = useState<string | null>(null)
   const [active, setActive] = useState<string>(original.days[0]?.id ?? '')
   const wide = useWide()
@@ -336,7 +337,12 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
     toast(`${ex.name} tilføjet til ${p.days[di]!.name}`)
   }
   const client = original.clientId ? db.profiles.find((c) => c.id === original.clientId) : null
-  const dirty = JSON.stringify(p) !== JSON.stringify(original)
+  const { store, discard, waiting } = useAutosave(p)
+  const [opened] = useState(p)
+  // Kan kunden se programmet, er det udgivne udgangspunktet. Ellers er det programmet, som det så ud, da siden blev åbnet.
+  const live = clientSees(original)
+  const base = live ? original : opened
+  const changed = !sameProgram(p, base)
 
   const setDay = (di: number, fn: (d: Program['days'][number]) => Program['days'][number]) => setP({ ...p, days: p.days.map((d, i) => (i === di ? fn(d) : d)) })
   const moveItem = (di: number, ii: number, dir: -1 | 1) =>
@@ -349,26 +355,36 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
     })
 
   const first = client?.name.split(' ')[0] ?? 'Kunden'
-  const save = () => {
-    saveProgram({ ...p, name: p.name.trim() || 'Uden navn' })
-    toast(!client ? 'Skabelonen er gemt' : p.draft ? `Gemt som kladde. ${first} kan ikke se det endnu` : `Gemt. ${first} kan se ændringerne nu`)
+  const close = () => {
+    store()
     onDone()
   }
-  const saveAndPublish = () => {
-    saveProgram({ ...p, name: p.name.trim() || 'Uden navn' })
-    publishProgram(p.id)
-    toast(`${first} kan nu se programmet`)
+  const finish = () => {
+    if (changed) toast(!client ? 'Skabelonen er gemt' : live ? `Gemt. ${first} kan ikke se ændringerne endnu` : `Gemt som kladde. ${first} kan ikke se det endnu`)
+    close()
+  }
+  const publish = () => {
+    store()
+    if (live) publishEdit(original.id)
+    else publishProgram(original.id)
+    toast(live ? `${first} kan nu se ændringerne` : `${first} kan nu se programmet`)
     onDone()
   }
+  const publishButton = client && (!live || changed) && (
+    <button className="btn" onClick={publish}>
+      {live ? 'Udgiv ændringerne' : `Giv ${first} adgang`}
+    </button>
+  )
 
   return (
     <>
       <PageHead
         title={p.isTemplate ? 'Skabelon' : `Program til ${client?.name ?? ''}`}
-        back={{ label: client ? client.name : 'Alle skabeloner', onClick: onDone }}
+        back={{ label: client ? client.name : 'Alle skabeloner', onClick: close }}
         sub={
           <>
-            {p.draft && <span className="pill warn" style={{ marginRight: 8 }}>Kladde, {first} kan ikke se det</span>}
+            {original.draft && <span className="pill warn" style={{ marginRight: 8 }}>Kladde, {first} kan ikke se det</span>}
+            {live && changed && <span className="pill warn" style={{ marginRight: 8 }}>{first} kan ikke se ændringerne endnu</span>}
             Oprettet {dateLong(original.createdAt)}
           </>
         }
@@ -376,6 +392,7 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
           <>
             <ConfirmButton
               onConfirm={() => {
+                discard()
                 deleteProgram(original.id)
                 toast('Programmet er slettet')
                 onDone()
@@ -384,23 +401,15 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
             >
               Slet
             </ConfirmButton>
-            <button className="btn ghost" onClick={onDone}>
-              Annuller
-            </button>
-            {p.draft && client ? (
-              <>
-                <button className="btn ghost" onClick={save} disabled={!dirty}>
-                  Gem kladde
-                </button>
-                <button className="btn" onClick={saveAndPublish}>
-                  Gem og giv adgang
-                </button>
-              </>
-            ) : (
-              <button className="btn" onClick={save} disabled={!dirty}>
-                Gem
-              </button>
+            {changed && (
+              <ConfirmButton className="btn ghost" onConfirm={() => setP(structuredClone({ ...p, name: base.name, description: base.description, weeks: base.weeks, progression: base.progression, days: base.days }))} confirmText="Fortryd alt">
+                Fortryd ændringer
+              </ConfirmButton>
             )}
+            <button className={publishButton ? 'btn ghost' : 'btn'} onClick={finish}>
+              Færdig
+            </button>
+            {publishButton}
           </>
         }
       />
@@ -520,8 +529,8 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
           <button className="btn ghost" onClick={() => setP({ ...p, days: [...p.days, { id: uid('pd'), name: `Dag ${String.fromCharCode(65 + p.days.length)}`, items: [] }] })}>
             Tilføj dag
           </button>
-          <button className="btn" onClick={save} disabled={!dirty}>
-            Gem
+          <button className="btn ghost" onClick={finish}>
+            Færdig
           </button>
         </div>
       </div>
@@ -538,11 +547,10 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
         </aside>
       )}
       </div>
-      {dirty && (
+      {changed && (
         <div className="save-bar" role="status">
-          <span className="grow">Du har ændringer, der ikke er gemt</span>
-          <button className="btn ghost sm" onClick={onDone}>Annuller</button>
-          <button className="btn sm" onClick={save}>Gem</button>
+          <SaveText waiting={waiting} kind={!client ? 'skabelon' : live ? 'udgivet' : 'kladde'} />
+          {publishButton ? React.cloneElement(publishButton, { className: 'btn sm' }) : <button className="btn sm" onClick={finish}>Færdig</button>}
         </div>
       )}
       {pick && !wide && (
@@ -558,6 +566,48 @@ function ProgramEditor({ original, onDone }: { original: Program; onDone: () => 
         </Modal>
       )}
     </>
+  )
+}
+
+/** Gemmer programmet lidt efter hver ændring, og straks når siden forlades eller genindlæses */
+function useAutosave(p: Program) {
+  const latest = useRef(p)
+  const saved = useRef(p)
+  const off = useRef(false)
+  latest.current = p
+  const store = () => {
+    if (off.current || latest.current === saved.current) return
+    saved.current = latest.current
+    autosaveProgram(latest.current)
+  }
+  useEffect(() => {
+    if (p === saved.current) return
+    const t = window.setTimeout(store, 700)
+    return () => window.clearTimeout(t)
+  }, [p])
+  useEffect(() => {
+    const leave = () => (store(), void flush())
+    const hide = () => document.visibilityState === 'hidden' && leave()
+    window.addEventListener('beforeunload', leave)
+    window.addEventListener('pagehide', leave)
+    document.addEventListener('visibilitychange', hide)
+    return () => {
+      window.removeEventListener('beforeunload', leave)
+      window.removeEventListener('pagehide', leave)
+      document.removeEventListener('visibilitychange', hide)
+      store()
+    }
+  }, [])
+  // discard: programmet er slettet og må ikke gemmes igen, når siden lukker
+  return { store, discard: () => void (off.current = true), waiting: p !== saved.current }
+}
+
+function SaveText({ waiting, kind }: { waiting: boolean; kind: 'skabelon' | 'udgivet' | 'kladde' }) {
+  const state = useSaveState()
+  return (
+    <span className="grow">
+      {state === 'error' ? 'Ikke gemt på nettet endnu, prøver igen' : waiting || state === 'saving' ? 'Gemmer…' : kind === 'kladde' ? 'Gemt som kladde' : kind === 'udgivet' ? 'Gemt, ikke udgivet' : 'Gemt'}
+    </span>
   )
 }
 

@@ -233,6 +233,53 @@ export function emptyProgram(clientId: string | null): Program {
   }
 }
 
+const programContent = (p: Program) => ({ name: p.name, description: p.description, weeks: p.weeks, progression: p.progression, days: p.days })
+export const sameProgram = (a: Program, b: Program) => JSON.stringify(programContent(a)) === JSON.stringify(programContent(b))
+/** Kan kunden se programmet lige nu? */
+export const clientSees = (p: Program) => p.clientId != null && !p.draft
+/** Ændringer til programmet, som kunden ikke kan se endnu */
+export const pendingEdit = (db: Db, programId: string) => db.programs.find((p) => p.editOf === programId) ?? null
+/** Programmet, som træneren arbejder på det: med de ændringer, der ikke er udgivet */
+export function workingCopy(db: Db, p: Program): Program {
+  const edit = pendingEdit(db, p.id)
+  return structuredClone(edit ? { ...p, ...programContent(edit) } : p)
+}
+
+function applyEdit(d: Db, p: Program) {
+  const edit = pendingEdit(d, p.id)
+  if (!edit) return
+  Object.assign(p, programContent(edit), { updatedAt: nowIso() })
+  d.programs = d.programs.filter((x) => x !== edit)
+}
+
+/**
+ * Gem løbende, mens træneren retter. Kladder og skabeloner gemmes direkte. Kan kunden se programmet,
+ * lægges ændringerne i en kladde ved siden af, så kunden beholder den udgivne version.
+ */
+export function autosaveProgram(work: Program) {
+  update((d) => {
+    const p = d.programs.find((x) => x.id === work.id)
+    if (!p) return
+    const content = structuredClone({ ...programContent(work), name: work.name.trim() || 'Uden navn' })
+    if (!clientSees(p)) {
+      Object.assign(p, content, { updatedAt: nowIso() })
+      return
+    }
+    const old = pendingEdit(d, p.id)
+    const next: Program = { ...p, ...content, id: `${p.id}-ret`, editOf: p.id, fromTemplateId: null, active: false, draft: true, createdAt: old?.createdAt ?? nowIso(), updatedAt: nowIso() }
+    d.programs = d.programs.filter((x) => x.editOf !== p.id)
+    if (!sameProgram(p, next)) d.programs.push(next)
+  })
+}
+
+/** Vis ændringerne for kunden. Programmet beholder sit id, så kundens træningslog stadig passer. */
+export function publishEdit(programId: string) {
+  update((d) => {
+    const p = d.programs.find((x) => x.id === programId)
+    if (p) applyEdit(d, p)
+  })
+}
+
 /** Giv kunden adgang til en kladde. Den bliver kundens aktive program. */
 export function publishProgram(id: string) {
   update((d) => {
@@ -252,6 +299,8 @@ export function unpublishProgram(id: string) {
   update((d) => {
     const p = d.programs.find((x) => x.id === id)
     if (!p) return
+    // Nu er hele programmet en kladde, så ændringer behøver ikke ligge for sig
+    applyEdit(d, p)
     p.draft = true
     p.active = false
     p.updatedAt = nowIso()
@@ -273,7 +322,7 @@ export function saveProgram(p: Program) {
 
 export function deleteProgram(id: string) {
   update((d) => {
-    d.programs = d.programs.filter((p) => p.id !== id)
+    d.programs = d.programs.filter((p) => p.id !== id && p.editOf !== id)
   })
 }
 

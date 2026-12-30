@@ -16,6 +16,8 @@ import {
   saveNutrition,
   saveProgram,
   publishProgram,
+  publishEdit,
+  pendingEdit,
   unpublishProgram,
   toggleGoal,
   toggleNoteShared,
@@ -306,7 +308,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
   const templates = db.programs.filter((p) => p.isTemplate)
   const [tpl, setTpl] = useState(templates[0]?.id ?? '')
   const older = db.programs.filter((p) => p.clientId === clientId && !p.active && !p.draft).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  const drafts = db.programs.filter((p) => p.clientId === clientId && p.draft).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  const drafts = db.programs.filter((p) => p.clientId === clientId && p.draft && !p.editOf).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const firstName = db.profiles.find((x) => x.id === clientId)?.name.split(' ')[0] ?? 'Kunden'
   const unpaid = db.pricing.paymentsEnabled && !clientPay(db, clientId).paid
   const intake = db.intakes.find((x) => x.clientId === clientId)
@@ -388,6 +390,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
               <p className="small muted">
                 {prog.weeks} uger, opdateret {dateLong(prog.updatedAt)}
               </p>
+              {pendingEdit(db, prog.id) && <p className="small" style={{ marginTop: 6 }}>Du har ændringer, som {firstName} ikke kan se endnu.</p>}
             </div>
             <div className="row">
               <button className="btn quiet sm" onClick={() => (unpublishProgram(prog.id), toast('Programmet er skjult for kunden'))}>
@@ -396,9 +399,14 @@ function ProgramTab({ clientId }: { clientId: string }) {
               <button className="btn ghost sm" onClick={() => (saveAsTemplate(prog.id), toast('Gemt som skabelon'))}>
                 Gem som skabelon
               </button>
-              <button className="btn sm" onClick={() => nav(`admin/programmer/${prog.id}`)}>
-                Ret program
+              <button className={pendingEdit(db, prog.id) ? 'btn ghost sm' : 'btn sm'} onClick={() => nav(`admin/programmer/${prog.id}`)}>
+                {pendingEdit(db, prog.id) ? 'Ret videre' : 'Ret program'}
               </button>
+              {pendingEdit(db, prog.id) && (
+                <button className="btn sm" onClick={() => (publishEdit(prog.id), toast(`${firstName} kan nu se ændringerne`))}>
+                  Udgiv ændringerne
+                </button>
+              )}
             </div>
           </div>
           <ProgramView program={prog} db={db} />
@@ -417,7 +425,7 @@ function ProgramTab({ clientId }: { clientId: string }) {
               <li key={p.id} className="row-between">
                 <span>
                   <b>{p.name}</b>
-                  <span className="small muted">, {dateLong(p.createdAt)}</span>
+                  <span className="small muted">, {dateLong(p.createdAt)}{pendingEdit(db, p.id) && ', har ændringer der ikke er udgivet'}</span>
                 </span>
                 <span className="row">
                   <button className="btn ghost sm" onClick={() => (publishProgram(p.id), toast('Programmet er aktivt igen'))}>

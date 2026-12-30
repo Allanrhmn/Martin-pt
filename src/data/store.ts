@@ -3,7 +3,7 @@
 // og de rækker, der er ændret, sendes til Supabase lidt efter.
 // Ændringer fra andre (fx en ny besked) kommer ind via Realtime.
 import { useSyncExternalStore } from 'react'
-import type { Booking, Db, Message, Profile, Subscription } from './types'
+import type { Booking, Db, Message, Profile, Program, Subscription } from './types'
 import { DEFAULT_AVAILABILITY, DEFAULT_PRICING, DEFAULT_SETTINGS, DEFAULT_TRAINER, libraryExercises, readSettings } from './defaults'
 import { supabase } from '../lib/supabase'
 
@@ -136,15 +136,66 @@ export function reportError(msg: string) {
 
 // ---------- Skrivning ----------
 
-type Pending = { table: string; id: string; row: Record<string, unknown> | null }
+type Pending = { table: string; id: string; row: Record<string, unknown> | null; at?: number }
 const queue = new Map<string, Pending>()
 /** Rækker, vi selv har ændret for nylig. Realtime-ekko for dem ignoreres. */
 const recent = new Map<string, number>()
 let timer: number | undefined
 
+// Programmer ligger også i browseren, indtil databasen har bekræftet dem. Så overlever de en
+// genindlæsning, en lukket fane og et udfald på nettet, og de sendes igen af sig selv.
+const UNSAVED = 'energizeme-ikke-gemt:'
+const unsaved = new Set<string>()
+let failing = false
+let retryIn = 5000
+type Kept = { by: string | null; at: number; row: Pending['row'] }
+
+function keep(k: string, p: Pending) {
+  unsaved.add(k)
+  try {
+    localStorage.setItem(UNSAVED + k, JSON.stringify({ by: userId, at: p.at!, row: p.row } satisfies Kept))
+  } catch {}
+}
+/** Gemt (eller opgivet). En nyere ændring af samme program bliver liggende. */
+function settle(k: string, at?: number) {
+  if (!queue.has(k)) unsaved.delete(k)
+  try {
+    const kept = JSON.parse(localStorage.getItem(UNSAVED + k) ?? 'null') as Kept | null
+    if (kept && (at === undefined || kept.at === at)) localStorage.removeItem(UNSAVED + k)
+  } catch {}
+}
+/** Læg programmer, der aldrig nåede databasen, tilbage i spejlet og send dem igen */
+function restoreUnsaved() {
+  for (const key of Object.keys(localStorage).filter((x) => x.startsWith(UNSAVED))) {
+    const k = key.slice(UNSAVED.length)
+    let kept: Kept | null = null
+    try {
+      kept = JSON.parse(localStorage.getItem(key) ?? 'null')
+    } catch {}
+    if (kept && kept.by !== userId) continue
+    const id = k.slice('programs:'.length)
+    const server = db.programs.find((p) => p.id === id)
+    // Er programmet rettet senere et andet sted, gælder det nyeste
+    if (!kept || (server && Date.parse(server.updatedAt) > kept.at)) {
+      localStorage.removeItem(key)
+      continue
+    }
+    const rest = db.programs.filter((p) => p.id !== id)
+    db = { ...db, programs: kept.row ? [...rest, kept.row.data as Program] : rest }
+    enqueue({ table: 'programs', id, row: kept.row, at: kept.at })
+  }
+}
+
+/** Er programmerne gemt i databasen? 'error' betyder, at der prøves igen. */
+export const useSaveState = () => useSyncExternalStore(subscribe, () => (failing ? 'error' : unsaved.size ? 'saving' : 'saved'))
+
 function enqueue(p: Pending) {
   if (preview) return savePreview()
   const k = `${p.table}:${p.id}`
+  if (p.table === 'programs') {
+    p.at ??= Date.now()
+    keep(k, p)
+  }
   queue.set(k, p)
   recent.set(k, Date.now())
   window.clearTimeout(timer)
@@ -160,23 +211,51 @@ export function flush() {
   queue.clear()
   if (!batch.length) return flushing
   flushing = flushing.then(async () => {
+    let failed = false
+    let sent = false
     for (const p of batch) {
+      const k = `${p.table}:${p.id}`
       const q = p.row
         ? p.table === 'profiles'
           ? supabase.from('profiles').update(p.row).eq('id', p.id)
           : supabase.from(p.table).upsert(p.row)
         : supabase.from(p.table).delete().eq('id', p.id)
       const { error } = await q
-      recent.set(`${p.table}:${p.id}`, Date.now())
+      recent.set(k, Date.now())
+      if (p.table === 'programs') {
+        // 23503: kunden er slettet, så programmet kan aldrig gemmes
+        if (!error || error.code === '23503') {
+          sent = true
+          settle(k, p.at)
+          continue
+        }
+        console.error(p.table, error)
+        failed = true
+        // Er der logget ud imens, venter ændringen i browseren til næste login
+        if (userId && !queue.has(k)) queue.set(k, p)
+        continue
+      }
       if (error) {
         console.error(p.table, error)
         reportError('Ændringen kunne ikke gemmes. Tjek din forbindelse og prøv igen.')
       }
     }
+    if (failed) {
+      if (!failing) reportError('Programmet kunne ikke gemmes på nettet endnu. Det ligger her i browseren, og vi prøver igen.')
+      failing = true
+      window.clearTimeout(timer)
+      timer = window.setTimeout(flush, retryIn)
+      retryIn = Math.min(retryIn * 2, 60000)
+    } else if (sent) {
+      failing = false
+      retryIn = 5000
+    }
+    if (failed || sent) emit()
   })
   return flushing
 }
 window.addEventListener('beforeunload', () => void flush())
+window.addEventListener('online', () => void flush())
 document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void flush())
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -226,6 +305,10 @@ export function update<T>(fn: (draft: Db) => T): T {
 
 /** Fjern en slettet kunde fra spejlet uden at sende noget til Supabase (databasen har allerede slettet alt). */
 export function removeClientLocal(id: string) {
+  for (const p of db.programs.filter((x) => x.clientId === id)) {
+    queue.delete(`programs:${p.id}`)
+    settle(`programs:${p.id}`)
+  }
   const next: Db = { ...db, profiles: db.profiles.filter((p) => p.id !== id) }
   for (const d of DOCS) (next as any)[d.key] = (db[d.key] as AnyDoc[]).filter((x) => x.clientId !== id)
   db = next
@@ -419,13 +502,18 @@ async function onUser(id: string | null) {
   if (preview) return
   if (id) {
     await loadAll()
+    restoreUnsaved()
     listen()
     void import('../lib/push').then((m) => m.resyncPush())
   } else {
     channel?.unsubscribe()
     channel = null
-    const keep = { trainer: db.trainer, settings: db.settings, availability: db.availability, pricing: db.pricing, busy: db.busy }
-    db = { ...emptyDb(), ...keep }
+    // Programmer, der ikke nåede at blive gemt, ligger i browseren til næste login
+    for (const k of [...queue.keys()]) if (k.startsWith('programs:')) queue.delete(k)
+    unsaved.clear()
+    failing = false
+    const shared = { trainer: db.trainer, settings: db.settings, availability: db.availability, pricing: db.pricing, busy: db.busy }
+    db = { ...emptyDb(), ...shared }
   }
   status = 'ready'
   emit()

@@ -116,6 +116,8 @@ export interface Program {
   active: boolean
   /** Kladde: kunden kan ikke se programmet, før træneren giver adgang */
   draft?: boolean
+  /** Ændringer til et program, kunden allerede kan se. Id'et er programmet, de hører til. Altid en kladde, til træneren udgiver dem. */
+  editOf?: string
   createdAt: string
   updatedAt: string
 }
