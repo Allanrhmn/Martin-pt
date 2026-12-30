@@ -38,7 +38,13 @@ export const site = {
       year: 2025,
       image: { src: '/img/diplom-uefa-c1.webp', width: 1406, height: 1988 },
     },
-  ] as { title: string; issuer: string; year: number; image?: { src: string; width: number; height: number } }[],
+    {
+      // Der står intet årstal på beviset. Tilføj year, når det kendes.
+      title: 'Fitnessinstruktør',
+      issuer: 'GymDanmark og DGI',
+      image: { src: '/img/bevis-fitnessinstruktoer.webp', width: 1398, height: 2048 },
+    },
+  ] as { title: string; issuer: string; year?: number; image?: { src: string; width: number; height: number } }[],
   /** Tal under knapperne i toppen af forsiden. Tæller op, når siden åbnes. years = trænerens antal år fra "Min profil". */
   stats: [
     { value: 290, suffix: '+', label: 'øvelser med video' },

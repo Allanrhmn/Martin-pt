@@ -468,7 +468,8 @@ function Certificates() {
               <span>
                 <b>{c.title}</b>
                 <span className="small muted">
-                  {c.issuer}, {c.year}
+                  {c.issuer}
+                  {c.year ? `, ${c.year}` : ""}
                 </span>
               </span>
             </>
@@ -494,7 +495,7 @@ function Certificates() {
             src={open.image.src}
             width={open.image.width}
             height={open.image.height}
-            alt={`${open.title} til ${site.trainerName}, udstedt af ${open.issuer} i ${open.year}`}
+            alt={`${open.title} til ${site.trainerName}, udstedt af ${open.issuer}${open.year ? ` i ${open.year}` : ""}`}
           />
         </Modal>
       )}
